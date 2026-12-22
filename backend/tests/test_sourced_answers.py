@@ -216,3 +216,53 @@ async def test_the_export_lists_the_sources(handbook, ana, ask, run_worker, clie
     url = f"/api/conversations/{answer.conversation_id}/export"
     export = await sync_to_async(lambda: client_for(ana).get(url).content.decode())()
     assert "1. handbook, Expenses, page 2" in export
+
+
+async def test_the_same_question_in_two_projects(
+    knowledge, ana, ask, run_worker, client_for, upload
+):
+    """The exit test of phase 3: each answer knows its own project, and nothing of the other."""
+    chats = {}
+
+    @sync_to_async
+    def prepare(name, amount):
+        client = client_for(ana)
+        project = client.post("/api/projects", {"name": name}).json()["id"]
+        client.post(f"/api/projects/{project}/instructions", {"text": f"Speak of {name}."})
+        [notebook] = client.get(f"/api/knowledge/libraries?project={project}").json()
+        upload(client, notebook["id"], f"{name}.txt", f"The zebra budget is {amount}.")
+        chats[name] = Conversation.objects.create(user=ana, project_id=project)
+
+    await prepare("Bridge", "eleven")
+    await prepare("Tunnel", "seventy")
+    gateway = Gateway(text("It is known [1]."), DONE)
+    started = await run_worker(gateway)
+    for name in chats:
+        answer = await ask(ana, "What is the zebra budget?", EVERYTHING, chat=chats[name])
+        await wait_until(answer, "complete")
+        assert (await read(client_for, ana, answer))["instructions_version"] == 1
+    await stop_worker(started)
+    bridge, tunnel = (json.dumps(request["messages"]) for request in gateway.requests)
+    assert "eleven" in bridge
+    assert "Speak of Bridge." in bridge
+    assert "seventy" in tunnel
+    assert "Speak of Tunnel." in tunnel
+    assert not any(word in bridge for word in ("Tunnel", "seventy"))
+    assert not any(word in tunnel for word in ("Bridge", "eleven"))
+
+
+async def test_a_question_is_not_answered_after_leaving_the_project(
+    knowledge, ana, ben, ask, run_worker
+):
+    from projects.models import Project
+
+    project = await Project.objects.acreate(name="Bridge", owner=ana)
+    chat = await Conversation.objects.acreate(user=ana, project=project)
+    answer = await ask(ana, "Hello", None, chat=chat)
+    await Project.objects.aupdate(owner=ben)
+    gateway = Gateway(text("Secret"), DONE)
+    started = await run_worker(gateway)
+    await wait_until(answer, "failed")
+    await stop_worker(started)
+    assert "no longer have access" in answer.error
+    assert gateway.requests == []

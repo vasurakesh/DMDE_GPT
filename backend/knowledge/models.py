@@ -5,10 +5,11 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import OuterRef, Q, Subquery
 
-from access.grants import granted_ids
+from access.grants import granted_ids, grants_on
 from access.models import AccessGrant
 from core.models import BaseModel
 from models_registry.models import RegisteredModel
+from projects.models import PROJECT, Project
 
 LIBRARY = "library"
 DOCUMENT = "document"
@@ -16,10 +17,21 @@ DOCUMENT = "document"
 
 class LibraryQuerySet(models.QuerySet):
     def visible_to(self, user, level=AccessGrant.Level.VIEW):
-        """Every read of a library starts here: its owner, and those it is shared with."""
+        """Every read of a library starts here: its owner, and those it is shared with.
+
+        A notebook follows its project, and nothing else opens it.
+        """
+        own = Q(owner=user) | Q(pk__in=granted_ids(user, LIBRARY, level))
         return self.filter(
-            Q(owner=user) | Q(pk__in=granted_ids(user, LIBRARY, level)), deleted_at=None
+            (Q(project=None) & own)
+            | Q(project__in=Project.objects.visible_to(user, level).values("pk")),
+            deleted_at=None,
         )
+
+    def of_project(self, project):
+        """The project's notebooks, and the libraries that are connected to it."""
+        connected = KnowledgeLibrary.linked_projects.through.objects.filter(project=project)
+        return self.filter(Q(project=project) | Q(pk__in=connected.values("knowledgelibrary")))
 
 
 class KnowledgeLibrary(BaseModel):
@@ -28,6 +40,12 @@ class KnowledgeLibrary(BaseModel):
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="libraries"
     )
+    # A library inside a project is called a notebook. It belongs to the project, not to a person.
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, null=True, blank=True, related_name="notebooks"
+    )
+    # Projects whose answers may use this library, for those members who can open it themselves.
+    linked_projects = models.ManyToManyField(Project, related_name="linked_libraries", blank=True)
     # Files added in a chat go here. Each person has one, and it cannot be shared.
     is_personal = models.BooleanField(default=False)
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
@@ -46,22 +64,40 @@ class KnowledgeLibrary(BaseModel):
     def __str__(self):
         return self.name
 
+    @property
+    def holder_id(self):
+        """The person who may always do everything here."""
+        return self.project.owner_id if self.project_id else self.owner_id
+
+    def grants(self):
+        if self.project_id:
+            return grants_on(PROJECT, self.project_id)
+        return grants_on(LIBRARY, self.pk)
+
 
 class DocumentQuerySet(models.QuerySet):
+    def live(self):
+        """Not deleted, by itself or together with its library or project."""
+        return self.filter(
+            deleted_at=None, library__deleted_at=None, library__project__deleted_at=None
+        )
+
     def visible_to(self, user, level=AccessGrant.Level.VIEW):
         """Every read of a document starts here.
 
         A document follows its library. A restricted one is open only to the library's owner and
-        managers, and to those named on the document itself.
+        managers, and to those named on the document itself. In a notebook they also have to be
+        members of the project.
         """
         managed = KnowledgeLibrary.objects.visible_to(user, AccessGrant.Level.MANAGE).values("pk")
         library = KnowledgeLibrary.objects.visible_to(user, level).values("pk")
-        return self.filter(
+        reachable = Q(library__project=None) | Q(
+            library__project__in=Project.objects.visible_to(user).values("pk")
+        )
+        return self.live().filter(
             Q(library__in=managed)
             | Q(is_restricted=False, library__in=library)
-            | Q(is_restricted=True, pk__in=granted_ids(user, DOCUMENT, level)),
-            deleted_at=None,
-            library__deleted_at=None,
+            | (Q(is_restricted=True, pk__in=granted_ids(user, DOCUMENT, level)) & reachable)
         )
 
     def with_latest(self):

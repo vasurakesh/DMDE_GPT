@@ -23,7 +23,6 @@ from knowledge.models import (
     KnowledgeLibrary,
     RetrievalSettings,
 )
-from knowledge.retrieval import Sources
 from knowledge.vectors import Scope, index_name, store
 from models_registry.models import RegisteredModel
 
@@ -70,7 +69,9 @@ def grant(principal="everyone", level="view", **who):
 
 
 def found(user, query, **sources):
-    return [hit.part.text for hit in retrieval.search(user, [query], Sources(**sources))]
+    return [
+        hit.part.text for hit in retrieval.search(user, [query], retrieval.choose(user, **sources))
+    ]
 
 
 def share(commit, client, library, *grants):
@@ -91,7 +92,7 @@ def test_an_upload_can_be_searched_and_opened_at_its_page(
     assert detail["latest"]["page_count"] == 2
     assert detail["current_version"] == detail["versions"][0]["id"]
 
-    [hit] = retrieval.search(ana, ["When must receipts be handed in?"], Sources())
+    [hit] = retrieval.search(ana, ["When must receipts be handed in?"], retrieval.choose(ana))
     assert hit.part.page == 2
     chunk = client.get(f"/api/knowledge/chunks/{hit.part.pk}").json()
     assert chunk["heading_path"] == ["Expenses"]

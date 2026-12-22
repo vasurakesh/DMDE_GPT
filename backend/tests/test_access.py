@@ -16,7 +16,9 @@ from knowledge.models import (
     IngestionJob,
     KnowledgeLibrary,
 )
+from memory.models import Memory, Note
 from models_registry.models import ModelProvider, RegisteredModel
+from projects.models import Project
 
 ALL = {
     "super_admin",
@@ -108,6 +110,32 @@ ENDPOINTS = {
     ("PATCH", "admin/knowledge/settings"): ADMINS,
     ("GET", "admin/libraries"): ADMINS,
     ("PATCH", "admin/libraries/{library}"): ADMINS,
+    ("GET", "projects"): ALL,
+    ("POST", "projects"): CHATTERS,
+    ("GET", "projects/{project}"): ALL,
+    ("PATCH", "projects/{project}"): CHATTERS,
+    ("DELETE", "projects/{project}"): CHATTERS,
+    ("GET", "projects/{project}/members"): ALL,
+    ("PUT", "projects/{project}/members"): CHATTERS,
+    ("POST", "projects/{project}/leave"): ALL,
+    ("GET", "projects/{project}/instructions"): ALL,
+    ("POST", "projects/{project}/instructions"): CHATTERS,
+    ("GET", "projects/{project}/activity"): ALL,
+    ("PUT", "projects/{project}/libraries/{library}"): CHATTERS,
+    ("DELETE", "projects/{project}/libraries/{library}"): CHATTERS,
+    ("GET", "admin/projects"): ADMINS,
+    ("PATCH", "admin/projects/{project}"): ADMINS,
+    ("GET", "memories"): ALL,
+    ("POST", "memories"): CHATTERS,
+    ("DELETE", "memories"): CHATTERS,
+    ("GET", "memories/{memory}"): ALL,
+    ("PATCH", "memories/{memory}"): CHATTERS,
+    ("DELETE", "memories/{memory}"): CHATTERS,
+    ("GET", "notes"): ALL,
+    ("POST", "notes"): CHATTERS,
+    ("GET", "notes/{note}"): ALL,
+    ("PATCH", "notes/{note}"): CHATTERS,
+    ("DELETE", "notes/{note}"): CHATTERS,
     ("GET", "admin/audit"): {"super_admin", "admin"},
     ("GET", "admin/overview"): VIEWERS,
 }
@@ -123,6 +151,10 @@ _NAMES = {
     "knowledge/documents/": "{document}",
     "knowledge/versions/": "{version}",
     "knowledge/chunks/": "{chunk}",
+    "admin/projects/": "{project}",
+    "projects/": "{project}",
+    "memories/": "{memory}",
+    "notes/": "{note}",
 }
 
 
@@ -133,7 +165,7 @@ def _routes(patterns, prefix=""):
             for start, name in _NAMES.items():
                 if route.startswith("api/" + start):
                     route = route.replace("<uuid:pk>", name)
-            route = route.replace("<int:number>", "1")
+            route = route.replace("<int:number>", "1").replace("<uuid:library>", "{library}")
             yield route.removeprefix("api/"), pattern.callback.cls
         else:
             yield from _routes(pattern.url_patterns, route)
@@ -181,7 +213,7 @@ def _documents_of(user) -> dict:
 def paths(make_user, model, file_store, monkeypatch):
     monkeypatch.setattr(search_queue, "ask", lambda *args, **kwargs: [])
     # These tests are about who may call what, so background work does not need to run.
-    for task in (tasks.process, tasks.sync_document, tasks.sync_library):
+    for task in (tasks.process, tasks.sync_document, tasks.sync_library, tasks.sync_project):
         monkeypatch.setattr(task, "delay", lambda *args: None)
     owned = {}
 
@@ -196,14 +228,20 @@ def paths(make_user, model, file_store, monkeypatch):
         spare = RegisteredModel.objects.create(
             provider=engine, engine_name="spare", display_name="Spare", is_active=True
         )
+        documents = _documents_of(user)
+        project = Project.objects.create(name="Mine", owner=user)
+        project.linked_libraries.add(documents["library"])
         owned.update(
+            project=project.pk,
+            memory=Memory.objects.create(scope="user", user=user, text="Mine").pk,
+            note=Note.objects.create(author=user, title="Mine").pk,
             user=other.pk,
             provider=engine.pk,
             model=spare.pk,
             chat=chat.pk,
             message=answer.pk,
             group=UserGroup.objects.create(name=f"Group of {user}").pk,
-            **_documents_of(user),
+            **documents,
         )
         return "/api/" + path.format(**owned)
 
@@ -246,7 +284,7 @@ def test_signed_out_is_refused(method, path, db, client):
     [
         k
         for k in ENDPOINTS
-        if re.search("{(chat|message|library|document|version|chunk)}", k[1])
+        if re.search("{(chat|message|library|document|version|chunk|project|memory|note)}", k[1])
         and not k[1].startswith("admin/")
     ],
     ids=str,

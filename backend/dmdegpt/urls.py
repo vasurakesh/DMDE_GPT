@@ -16,8 +16,10 @@ urlpatterns = [
     path("api/schema", SchemaView.as_view()),
     path("api/", include("accounts.urls")),
     path("api/", include("models_registry.urls")),
+    path("api/", include("projects.urls")),
     path("api/", include("chat.urls")),
     path("api/", include("knowledge.urls")),
+    path("api/", include("memory.urls")),
     path("api/", include("audit.urls")),
     path("api/", include("core.urls")),
 ]

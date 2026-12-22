@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -9,6 +10,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from audit.service import record
+from core.ids import as_uuid
 
 from . import service
 from .models import Conversation, Message
@@ -39,18 +41,28 @@ class ConversationListView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         chats = Conversation.objects.visible_to(self.request.user).filter(is_temporary=False)
+        if project := self.request.query_params.get("project"):
+            chats = chats.filter(project=as_uuid(project))
         if search := self.request.query_params.get("search", "").strip():
             matches = Message.objects.filter(conversation=OuterRef("pk"), content__icontains=search)
             chats = chats.filter(Q(title__icontains=search) | Exists(matches))
-        return chats.order_by("-is_pinned", "-last_message_at")
+        return chats.select_related("project").order_by("-is_pinned", "-last_message_at")
 
-    @extend_schema(parameters=[OpenApiParameter("search", str)])
+    @extend_schema(
+        parameters=[
+            OpenApiParameter("search", str),
+            OpenApiParameter("project", OpenApiTypes.UUID, description="Only chats in it."),
+        ]
+    )
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
     def perform_create(self, serializer):
+        data = serializer.validated_data
         serializer.instance = service.create_conversation(
-            self.request.user, is_temporary=serializer.validated_data.get("is_temporary", False)
+            self.request.user,
+            is_temporary=data.get("is_temporary", False),
+            project=data.get("project"),
         )
 
 
@@ -60,7 +72,15 @@ class ConversationDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "options"]
 
     def get_queryset(self):
-        return Conversation.objects.visible_to(self.request.user)
+        return Conversation.objects.visible_to(self.request.user).select_related("project")
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        change = serializer.validated_data
+        project = change.pop("project", serializer.instance.project)
+        if project != serializer.instance.project:
+            service.move_into(self.request, serializer.instance, project)
+        serializer.save()
 
     def perform_destroy(self, instance):
         service.delete(self.request, instance)

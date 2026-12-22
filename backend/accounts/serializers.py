@@ -23,6 +23,9 @@ class PreferencesSerializer(serializers.Serializer):
     )
     default_model = serializers.UUIDField(allow_null=True, default=None)
     reasoning_level = serializers.ChoiceField(choices=REASONING_CHOICES, default="auto")
+    use_memory = serializers.BooleanField(
+        default=True, help_text="Answers use what the person has saved about themselves."
+    )
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -49,7 +52,12 @@ class MeSerializer(serializers.ModelSerializer):
     @extend_schema_field(PreferencesSerializer)
     def get_preferences(self, user):
         return PreferencesSerializer(
-            {"custom_instructions": "", "default_model": None, "reasoning_level": "auto"}
+            {
+                "custom_instructions": "",
+                "default_model": None,
+                "reasoning_level": "auto",
+                "use_memory": True,
+            }
             | user.preferences
         ).data
 

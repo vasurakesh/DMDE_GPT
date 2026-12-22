@@ -11,7 +11,15 @@ SYSTEM_PROMPT = (
     "You are DMDEGPT, an AI assistant that runs entirely inside the user's organization. "
     "You have no internet access. Answer in the language the user writes in. Use Markdown, "
     "fenced code blocks with a language name, and $...$ or $$...$$ for mathematics. "
-    "If you are not sure of something, say so. Never invent sources or citations."
+    "If you are not sure of something, say so. Never invent sources or citations. "
+    "You cannot save anything for later conversations yourself. If the user asks you to remember "
+    "something, tell them to use the Remember button below their message."
+)
+
+
+TOO_LONG = (
+    "This message, together with your instructions and those of the project, is too long for the "
+    "selected model."
 )
 
 
@@ -40,7 +48,7 @@ def build(
     *,
     context_tokens: int,
     reserve: int,
-    custom: str,
+    background: str,
     rules: str = "",
     asked: str | None = None,
 ) -> ModelContext:
@@ -49,8 +57,8 @@ def build(
     `asked` replaces the text of the question, to send passages from documents along with it.
     """
     system = f"{SYSTEM_PROMPT}\n\n{rules}" if rules else SYSTEM_PROMPT
-    if custom:
-        system += f"\n\nThe user asked you to follow these preferences:\n{custom}"
+    if background:
+        system += f"\n\n{background}"
     budget = context_tokens - reserve - estimate_tokens(system) - MESSAGE_OVERHEAD
     history = [(m.role, m.content) for m in branch(question) if m.content]
     if asked is not None:

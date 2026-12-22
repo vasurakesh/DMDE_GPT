@@ -1,12 +1,13 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from access.grants import grants_on
+from access.grants import level_of
 from access.models import AccessGrant
-from accounts.models import User, UserGroup
+from access.serializers import GrantListSerializer
+from accounts.models import User
+from core.fields import VisibleProjectField
 
 from .models import (
-    LIBRARY,
     Document,
     DocumentChunk,
     DocumentVersion,
@@ -24,12 +25,18 @@ class LibrarySerializer(serializers.ModelSerializer):
     document_count = serializers.IntegerField(read_only=True, default=0)
     level = serializers.SerializerMethodField(help_text="What the person asking may do here.")
     is_shared = serializers.SerializerMethodField()
+    project = VisibleProjectField(
+        required=False, allow_null=True, help_text="Set for a notebook, which is part of a project."
+    )
+    project_name = serializers.CharField(source="project.name", default=None, read_only=True)
 
     class Meta:
         model = KnowledgeLibrary
         fields = [
             "id",
             "name",
+            "project",
+            "project_name",
             "description",
             "is_personal",
             "owner_name",
@@ -42,19 +49,15 @@ class LibrarySerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.ChoiceField(choices=Level.choices))
     def get_level(self, library):
-        user = self.context["request"].user
-        if library.owner_id == user.pk:
-            return Level.MANAGE
-        groups = {g.pk for g in user.user_groups.all()}
-        mine = {
-            g.level
-            for g in grants_on(LIBRARY, library.pk)
-            if g.principal == "everyone" or g.user_id == user.pk or g.group_id in groups
-        }
-        return next((lv for lv in (Level.MANAGE, Level.EDIT) if lv in mine), Level.VIEW)
+        return level_of(self.context["request"].user, library.holder_id, library.grants())
 
     def get_is_shared(self, library) -> bool:
-        return grants_on(LIBRARY, library.pk).exists()
+        return library.grants().exists()
+
+    def validate_project(self, project):
+        if self.instance is not None:
+            raise serializers.ValidationError("This can only be chosen for a new notebook.")
+        return project
 
 
 class JobSerializer(serializers.ModelSerializer):
@@ -92,6 +95,10 @@ class VersionSerializer(serializers.ModelSerializer):
 
 class DocumentSerializer(serializers.ModelSerializer):
     library_name = serializers.CharField(source="library.name", read_only=True)
+    project = serializers.UUIDField(source="library.project_id", read_only=True, allow_null=True)
+    project_name = serializers.CharField(
+        source="library.project.name", default=None, read_only=True
+    )
     latest = serializers.SerializerMethodField(help_text="The newest version, ready or not.")
     tags = serializers.ListField(
         child=serializers.CharField(max_length=40), max_length=20, required=False
@@ -103,6 +110,8 @@ class DocumentSerializer(serializers.ModelSerializer):
             "id",
             "library",
             "library_name",
+            "project",
+            "project_name",
             "title",
             "tags",
             "is_restricted",
@@ -143,53 +152,8 @@ class UploadSerializer(serializers.Serializer):
     file = serializers.FileField(allow_empty_file=True, max_length=None)
 
 
-class GrantSerializer(serializers.Serializer):
-    principal = serializers.ChoiceField(choices=AccessGrant.Principal.choices)
-    user = serializers.PrimaryKeyRelatedField(
-        queryset=User.objects.filter(is_active=True), allow_null=True, default=None
-    )
-    group = serializers.PrimaryKeyRelatedField(
-        queryset=UserGroup.objects.all(), allow_null=True, default=None
-    )
-    level = serializers.ChoiceField(choices=Level.choices)
-    name = serializers.SerializerMethodField()
-
-    def get_name(self, grant) -> str:
-        if isinstance(grant, dict):
-            return ""
-        if grant.user:
-            return grant.user.display_name
-        return grant.group.name if grant.group else "Everyone"
-
-    def validate(self, data):
-        given = {"user": data["user"] is not None, "group": data["group"] is not None}
-        wanted = {kind: data["principal"] == kind for kind in given}
-        if given != wanted:
-            raise serializers.ValidationError("Name exactly the person or the group.")
-        return data
-
-
-def _once(grants):
-    keys = [(g["principal"], g["user"], g["group"]) for g in grants]
-    if len(set(keys)) < len(keys):
-        raise serializers.ValidationError("Someone is listed twice.")
-    return grants
-
-
-class LibraryAccessSerializer(serializers.Serializer):
-    owner_name = serializers.CharField(read_only=True)
-    grants = GrantSerializer(many=True)
-
-    def validate_grants(self, grants):
-        return _once(grants)
-
-
-class DocumentAccessSerializer(serializers.Serializer):
+class DocumentAccessSerializer(GrantListSerializer):
     is_restricted = serializers.BooleanField()
-    grants = GrantSerializer(many=True)
-
-    def validate_grants(self, grants):
-        return _once(grants)
 
 
 class PrincipalSerializer(serializers.Serializer):
@@ -243,6 +207,7 @@ class SearchSerializer(serializers.Serializer):
     query = serializers.CharField(max_length=1000)
     libraries = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
     documents = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
+    projects = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
     limit = serializers.IntegerField(min_value=1, max_value=50, default=10)
 
 

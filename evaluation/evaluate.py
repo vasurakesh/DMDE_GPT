@@ -4,7 +4,7 @@
 Run it before and after changing a search setting or a model, and compare the figures:
 
     DMDEGPT_PASSWORD=... evaluation/evaluate.py --url https://dmdegpt.example.lan \\
-        --ca /opt/dmdegpt-0.2.0/certs/ca.crt --user yourname [--answers]
+        --ca /opt/dmdegpt-0.3.0/certs/ca.crt --user yourname [--answers]
 
 It needs only Python, and the permission to upload. It makes a library called "Evaluation" for that
 person and keeps it for the next run. With --answers it has the default model answer every question

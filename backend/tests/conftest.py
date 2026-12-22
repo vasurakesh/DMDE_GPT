@@ -163,6 +163,7 @@ def knowledge(db, file_store, engine, monkeypatch):
     monkeypatch.setattr(tasks.process, "delay", ingest.run)
     monkeypatch.setattr(tasks.sync_document, "delay", tasks.sync_document)
     monkeypatch.setattr(tasks.sync_library, "delay", tasks.sync_library)
+    monkeypatch.setattr(tasks.sync_project, "delay", tasks.sync_project)
     yield engine
     for name in {index_name(embedding)}:
         store().drop(name)

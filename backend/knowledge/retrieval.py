@@ -9,9 +9,10 @@ from django.db.models import F, Q
 from access.grants import tags_for
 from core.tokens import estimate_tokens
 from models_registry.models import RegisteredModel
+from projects.models import Project
 
 from . import inference
-from .models import Document, DocumentChunk, RetrievalSettings
+from .models import Document, DocumentChunk, KnowledgeLibrary, RetrievalSettings
 from .vectors import Scope, index_name, store
 
 log = structlog.get_logger(__name__)
@@ -21,14 +22,11 @@ WHOLE_DOCUMENTS = 5
 
 @dataclass
 class Sources:
-    """What the person chose to search. Empty lists mean everything they can read."""
+    """What to search. Everything has to be asked for, so that an empty choice finds nothing."""
 
     libraries: list[str] = field(default_factory=list)
     documents: list[str] = field(default_factory=list)
-
-    @property
-    def is_everything(self) -> bool:
-        return not self.libraries and not self.documents
+    is_everything: bool = False
 
 
 @dataclass
@@ -59,6 +57,43 @@ class Passage:
 PASSAGE_OVERHEAD = 60  # The title, the headings and the tags around a passage.
 
 
+def choose(user, libraries=(), documents=(), projects=(), *, inside: Project | None = None):
+    """Turn a person's choice into Sources. An empty choice means everything within reach.
+
+    `inside` is the project that the question belongs to. Nothing outside of it is searched, apart
+    from the person's own files when they were named.
+    """
+    chosen = bool(libraries or documents or projects)
+    if inside is None:
+        if not chosen:
+            return Sources(is_everything=True)
+        visible = Project.objects.visible_to(user).filter(pk__in=projects)
+        of_projects = [pk for project in visible for pk in _library_ids(user, project)]
+        return Sources(list(dict.fromkeys([*_ids(libraries), *of_projects])), _ids(documents))
+    here = _library_ids(user, inside)
+    if not chosen or projects:
+        return Sources(here)
+    return Sources(
+        [pk for pk in _ids(libraries) if pk in here],
+        _ids(documents_inside(user, inside).filter(pk__in=documents).values_list("pk", flat=True)),
+    )
+
+
+def _library_ids(user, project) -> list[str]:
+    libraries = KnowledgeLibrary.objects.visible_to(user).of_project(project)
+    return _ids(libraries.values_list("pk", flat=True))
+
+
+def documents_inside(user, project):
+    """What a question in a project may name: its documents, and the person's own files."""
+    libraries = KnowledgeLibrary.objects.visible_to(user)
+    personal = libraries.filter(owner=user, is_personal=True)
+    return Document.objects.visible_to(user).filter(
+        Q(library__in=libraries.of_project(project).values("pk"))
+        | Q(library__in=personal.values("pk"))
+    )
+
+
 def readable_documents(user, sources: Sources):
     """The person's choice, less whatever they may not read, as it is at this moment."""
     documents = Document.objects.visible_to(user).filter(current_version__isnull=False)
@@ -72,6 +107,8 @@ def search(user, queries: list[str], sources: Sources, *, limit: int | None = No
 
     The first query is the question itself, and the one that the reranker judges by.
     """
+    if not (sources.is_everything or sources.libraries or sources.documents):
+        return []
     options = RetrievalSettings.load()
     model = options.search_model
     if model is None or not model.is_active:

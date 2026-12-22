@@ -15,7 +15,9 @@ WAIT_SECONDS = 90
 MAX_WAITING = 200
 
 
-def ask(user, query: str, *, libraries: list, documents: list, limit: int) -> list[dict]:
+def ask(
+    user, query: str, *, libraries: list, documents: list, projects: list, limit: int
+) -> list[dict]:
     client, reply = valkey.client(), f"knowledge:result:{uuid.uuid4().hex}"
     if client.llen(QUEUE) > MAX_WAITING:
         raise ServiceUnavailable("Too many searches are waiting. Try again shortly.")
@@ -28,6 +30,7 @@ def ask(user, query: str, *, libraries: list, documents: list, limit: int) -> li
                 "query": query,
                 "libraries": [str(pk) for pk in libraries],
                 "documents": [str(pk) for pk in documents],
+                "projects": [str(pk) for pk in projects],
                 "limit": limit,
             }
         ),
@@ -52,7 +55,7 @@ def handle(raw: str):
     job = json.loads(raw)
     try:
         user = User.objects.get(pk=job["user"], is_active=True)
-        sources = retrieval.Sources(job["libraries"], job["documents"])
+        sources = retrieval.choose(user, job["libraries"], job["documents"], job["projects"])
         hits = retrieval.search(user, [job["query"]], sources, limit=job["limit"])
         result = {"hits": [{"chunk": str(h.part.pk), "score": h.score} for h in hits]}
     except InferenceError as error:

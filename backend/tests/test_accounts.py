@@ -28,6 +28,8 @@ def test_sign_in_and_out(make_user):
         "chat.use",
         "knowledge.read",
         "knowledge.use",
+        "projects.read",
+        "projects.use",
     ]
     assert client.get("/api/auth/session").json()["user"]["username"] == "ana"
     assert client.post("/api/auth/logout").status_code == 204

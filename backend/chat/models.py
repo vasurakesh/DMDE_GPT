@@ -5,17 +5,29 @@ from django.utils import timezone
 
 from core.models import BaseModel
 from models_registry.models import ReasoningLevel, RegisteredModel
+from projects.models import Project, ProjectInstruction
 
 
 class ConversationQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Every read of a conversation starts here. Only its owner can see it."""
-        return self.filter(user=user, deleted_at=None).exclude(expires_at__lt=timezone.now())
+        """Every read of a conversation starts here. Only its owner can see it.
+
+        One in a project is closed as well while its owner is not a member of that project.
+        """
+        open_projects = Project.objects.visible_to(user).values("pk")
+        return self.filter(
+            models.Q(project=None) | models.Q(project__in=open_projects),
+            user=user,
+            deleted_at=None,
+        ).exclude(expires_at__lt=timezone.now())
 
 
 class Conversation(BaseModel):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="conversations"
+    )
+    project = models.ForeignKey(
+        Project, on_delete=models.CASCADE, null=True, blank=True, related_name="conversations"
     )
     title = models.CharField(max_length=200, blank=True)
     is_pinned = models.BooleanField(default=False)
@@ -93,6 +105,10 @@ class Message(BaseModel):
     grounding = models.CharField(max_length=10, choices=Grounding.choices, blank=True)
     # True when only parts of the chosen documents fitted the model.
     sources_partial = models.BooleanField(default=False)
+    # The version of the project's instructions that the answer was given.
+    instruction = models.ForeignKey(
+        ProjectInstruction, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
     attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -106,10 +122,9 @@ class Message(BaseModel):
         return f"{self.role} {self.pk}"
 
 
-class Citation(BaseModel):
-    """The exact passage behind a number in an answer."""
+class CitationBase(BaseModel):
+    """The exact passage behind a number in a text."""
 
-    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="citations")
     number = models.PositiveSmallIntegerField()
     # The title and the quote outlive the document, so that an old answer can still be understood.
     chunk = models.ForeignKey(
@@ -126,7 +141,14 @@ class Citation(BaseModel):
     is_weak = models.BooleanField(default=False)
 
     class Meta:
+        abstract = True
         ordering = ["number"]
+
+
+class Citation(CitationBase):
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="citations")
+
+    class Meta(CitationBase.Meta):
         constraints = [
             models.UniqueConstraint(fields=["message", "number"], name="citation_number_once")
         ]

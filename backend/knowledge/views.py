@@ -14,14 +14,16 @@ from rest_framework.views import APIView
 
 from access.grants import grants_on
 from access.models import AccessGrant
+from access.serializers import AccessSerializer
 from accounts.models import User, UserGroup
 from audit.service import record
+from core.ids import as_uuid
 from models_registry.models import RegisteredModel
+from projects.models import Project
 
 from . import changes, files, inference, ingest, search_queue, service
 from .models import (
     DOCUMENT,
-    LIBRARY,
     Document,
     DocumentChunk,
     DocumentVersion,
@@ -36,7 +38,6 @@ from .serializers import (
     DocumentDetailSerializer,
     DocumentSerializer,
     KnowledgeStatusSerializer,
-    LibraryAccessSerializer,
     LibraryOwnerSerializer,
     LibrarySerializer,
     PrincipalSerializer,
@@ -52,6 +53,7 @@ from .vectors import VectorStoreError, index_name, store
 _READ = ["knowledge.read"]
 _USE = ["knowledge.use"]
 _ADMIN = ["knowledge.admin"]
+_PROJECTS = ["projects.use", "knowledge.use"]
 Level = AccessGrant.Level
 _DOCUMENTS = Count("documents", filter=Q(documents__deleted_at=None))
 
@@ -63,12 +65,14 @@ def _library(request, pk) -> KnowledgeLibrary:
 def _counted(user):
     """Documents that are closed to this person are not counted either."""
     count = Count("documents", filter=Q(documents__in=Document.objects.visible_to(user)))
-    libraries = KnowledgeLibrary.objects.visible_to(user).select_related("owner")
+    libraries = KnowledgeLibrary.objects.visible_to(user).select_related("owner", "project")
     return libraries.annotate(document_count=count)
 
 
 def _document(request, pk) -> Document:
-    documents = Document.objects.visible_to(request.user).select_related("library__owner")
+    documents = Document.objects.visible_to(request.user).select_related(
+        "library__owner", "library__project"
+    )
     return get_object_or_404(documents, pk=pk)
 
 
@@ -76,6 +80,12 @@ def _version(request, pk) -> DocumentVersion:
     visible = Document.objects.visible_to(request.user)
     versions = DocumentVersion.objects.select_related("document__library", "job")
     return get_object_or_404(versions, pk=pk, document__in=visible)
+
+
+def _asked_project(request) -> Project | None:
+    if pk := request.query_params.get("project"):
+        return get_object_or_404(Project.objects.visible_to(request.user), pk=as_uuid(pk))
+    return None
 
 
 def _upload(request):
@@ -90,11 +100,27 @@ class LibraryListView(generics.ListCreateAPIView):
     pagination_class = None
 
     def get_queryset(self):
-        return _counted(self.request.user).order_by("-is_personal", "name")
+        if getattr(self, "swagger_fake_view", False):
+            return KnowledgeLibrary.objects.none()
+        libraries = _counted(self.request.user)
+        if project := _asked_project(self.request):
+            libraries = libraries.of_project(project)
+        return libraries.order_by("-is_personal", "name")
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                "project",
+                OpenApiTypes.UUID,
+                description="Its notebooks, and the connected libraries that you can open.",
+            )
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return super().get(request, *args, **kwargs)
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
-        record("libraries.create", request=self.request, target=serializer.instance)
+        service.create_library(self.request, serializer)
 
 
 class LibraryDetailView(generics.RetrieveUpdateDestroyAPIView):
@@ -117,20 +143,21 @@ class LibraryAccessView(APIView):
     required_permissions = {"GET": _USE, "PUT": _USE}
 
     def _answer(self, library):
-        rows = {"owner_name": library.owner.display_name, "grants": grants_on(LIBRARY, library.pk)}
-        return Response(LibraryAccessSerializer(rows).data)
+        holder = library.project.owner if library.project else library.owner
+        rows = {"owner_name": holder.display_name, "grants": library.grants()}
+        return Response(AccessSerializer(rows).data)
 
-    @extend_schema(responses=LibraryAccessSerializer)
+    @extend_schema(responses=AccessSerializer)
     def get(self, request, pk):
         library = _library(request, pk)
         service.require(request.user, library, Level.MANAGE)
         return self._answer(library)
 
-    @extend_schema(request=LibraryAccessSerializer, responses=LibraryAccessSerializer)
+    @extend_schema(request=AccessSerializer, responses=AccessSerializer)
     def put(self, request, pk):
         library = _library(request, pk)
         service.require(request.user, library, Level.MANAGE)
-        form = LibraryAccessSerializer(data=request.data)
+        form = AccessSerializer(data=request.data)
         form.is_valid(raise_exception=True)
         service.set_library_access(request, library, form.validated_data["grants"])
         return self._answer(library)
@@ -143,7 +170,7 @@ class _DocumentList(generics.ListAPIView):
         return Document.objects.visible_to(self.request.user)
 
     def get_queryset(self):
-        documents = self.documents().select_related("library")
+        documents = self.documents().select_related("library__project")
         params = self.request.query_params
         if search := params.get("search", "").strip():
             documents = documents.filter(Q(title__icontains=search) | Q(tags__contains=[search]))
@@ -201,7 +228,14 @@ class DocumentListView(_DocumentList):
 
     required_permissions = {"GET": _READ}
 
-    @extend_schema(parameters=_FILTERS)
+    def documents(self):
+        project = _asked_project(self.request)
+        if project is None:
+            return super().documents()
+        libraries = KnowledgeLibrary.objects.visible_to(self.request.user).of_project(project)
+        return super().documents().filter(library__in=libraries.values("pk"))
+
+    @extend_schema(parameters=[*_FILTERS, OpenApiParameter("project", OpenApiTypes.UUID)])
     def get(self, request, *args, **kwargs):
         return super().get(request, *args, **kwargs)
 
@@ -227,7 +261,7 @@ class DocumentDetailView(generics.RetrieveUpdateDestroyAPIView):
     http_method_names = ["get", "patch", "delete", "options"]
 
     def get_queryset(self):
-        return Document.objects.visible_to(self.request.user).select_related("library")
+        return Document.objects.visible_to(self.request.user).select_related("library__project")
 
     def perform_update(self, serializer):
         service.require(self.request.user, serializer.instance, Level.EDIT)
@@ -414,6 +448,25 @@ class SearchView(APIView):
         return Response(SearchHitSerializer(rows, many=True).data)
 
 
+class ProjectLibraryView(APIView):
+    """A library that answers in a project may use, for those members who can open it."""
+
+    required_permissions = {"PUT": _PROJECTS, "DELETE": _PROJECTS}
+
+    def _project(self, request, pk) -> Project:
+        return get_object_or_404(Project.objects.visible_to(request.user), pk=pk)
+
+    @extend_schema(request=None, responses={204: None})
+    def put(self, request, pk, library):
+        service.link_library(request, self._project(request, pk), _library(request, library))
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk, library):
+        service.unlink_library(request, self._project(request, pk), library)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class PrincipalsView(APIView):
     """People and groups to share with, by name."""
 
@@ -450,9 +503,7 @@ class KnowledgeStatusView(APIView):
 
 
 def _status() -> dict:
-    jobs = IngestionJob.objects.filter(
-        version__document__deleted_at=None, version__document__library__deleted_at=None
-    )
+    jobs = IngestionJob.objects.filter(version__document__in=Document.objects.live())
     options = RetrievalSettings.load()
     embedding = inference.default_model(RegisteredModel.Role.EMBEDDING)
     reranking = inference.default_model(RegisteredModel.Role.RERANKING)
@@ -473,8 +524,10 @@ def _status() -> dict:
         .values_list("taken", flat=True)[:200]
     )
     return {
-        "documents": Document.objects.filter(deleted_at=None, library__deleted_at=None).count(),
-        "libraries": KnowledgeLibrary.objects.filter(deleted_at=None).count(),
+        "documents": Document.objects.live().count(),
+        "libraries": KnowledgeLibrary.objects.filter(
+            deleted_at=None, project__deleted_at=None
+        ).count(),
         "file_bytes": files.used_bytes(),
         "vectors": vectors,
         "waiting": jobs.filter(status=IngestionJob.Status.QUEUED).count(),
@@ -508,7 +561,7 @@ class LibraryOwnersView(generics.ListAPIView):
     required_permissions = {"GET": _ADMIN}
     serializer_class = LibraryOwnerSerializer
     queryset = (
-        KnowledgeLibrary.objects.filter(deleted_at=None, is_personal=False)
+        KnowledgeLibrary.objects.filter(deleted_at=None, is_personal=False, project=None)
         .select_related("owner")
         .annotate(document_count=_DOCUMENTS)
         .order_by("name")
