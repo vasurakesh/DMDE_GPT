@@ -317,7 +317,7 @@ test("learning keeps track of cards and quizzes, and the tutor asks back", async
   await page.getByRole("link", { name: "Ask the tutor" }).click();
   await expect(page.getByRole("button", { name: "Tutor" })).toHaveAttribute("aria-pressed", "true");
   await chooseReasoning(page, "Fast");
-  await send(page, "Explain why it rains.");
+  await send(page, "Explain in one sentence why it rains.");
   await page.waitForURL(/\/c\//);
   await expect(await finishedAnswer(page)).not.toBeEmpty();
 });

@@ -128,7 +128,8 @@ included. For a nightly backup, add this to root's crontab:
 
 ## Upgrading
 
-1. Make a backup.
+1. Make a backup, and check that 25 GB of disk space are free. If there is less, the installer stops while
+   it loads the images, and the old version keeps running.
 2. Unpack the new bundle next to the old one.
 3. Copy `.env`, `secrets/`, `certs/` and `models/` from the old directory to the new one.
 4. Run `sudo ./install.sh` there. Data stays in Docker volumes and is migrated.
