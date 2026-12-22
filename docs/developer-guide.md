@@ -4,7 +4,7 @@
 |---|---|
 | `backend/` | Django: API, database, chat worker, ingestion worker, scheduler |
 | `gateway/` | FastAPI: model queues and engine adapters |
-| `parser/` | Reads files in a container without a network: Docling, Tesseract, LibreOffice |
+| `parser/` | Reads files, and makes and reads Office files, in containers without a network: Docling, Tesseract, LibreOffice |
 | `inference/` | The llama.cpp server for the embedding and reranking models |
 | `frontend/` | React and TypeScript, and the nginx configuration |
 | `deploy/` | Everything that is copied to a server |
@@ -56,6 +56,42 @@ A project's members are rows of `access.AccessGrant`, like those of a library. A
 `KnowledgeLibrary` with a project, and only the project decides who may open it.
 `knowledge.tasks.sync_project` writes changed rights to the search index.
 
+## How an artifact is stored and changed
+
+An `artifacts.Artifact` has a kind and its content as JSON. `artifacts/content.py` describes the
+content of each kind. The editor sends the whole content with the `revision` it started from, and
+gets a 409 when somebody else was faster. `artifacts.service` keeps the versions.
+
+Work that takes time is a `StudioJob`: writing with the AI (`generate.py` for new artifacts,
+`assist.py` in an editor), importing and exporting. The `studio-worker` runs it, and the browser asks
+for its state. An answer of a model is checked before it is stored, and in an editor the person
+decides whether to use it.
+
+`artifacts.converter` puts a job in a folder that only the `converter` container shares. That runs
+the same image as the parser, and `parser/dmdeparser/office/` makes and reads the files.
+
+| Editor | Built on | Directory in `frontend/src` |
+|---|---|---|
+| Documents | TipTap, prosemirror-suggest-changes | `artifacts/document` |
+| Presentations | Our own | `artifacts/slides` |
+| Spreadsheets | Univer | `artifacts/sheet` |
+| Whiteboards | Excalidraw, dagre | `artifacts/whiteboard` |
+| Dashboards and charts | Chart.js | `artifacts/dashboard`, `charts` |
+| Apps | A sandboxed frame | `artifacts/app`, and `frontend/app-frame` |
+| Flashcards and quizzes | Our own | `learning` |
+
+An app is posted into `/app-frame/index.html`. The sandbox gives that page an origin of its own, and
+`app-frame/headers.conf` a policy that allows no connection. No browser has a policy against WebRTC
+yet, so `frame.js` takes it away before the app starts. That is a hurdle and not a wall, because a
+script can get it back from a frame inside the app. The test in `e2e/phase4.spec.ts` tries every
+other way out.
+
+Excalidraw names a CDN for its fonts. `vite-plugins.ts` replaces that address, and stops the build if
+one is left after an update.
+
+To add a kind of artifact: add it to `Artifact.Kind`, `content.py`, `generate.py`, and in the frontend
+to `kinds.ts` and `EDITORS` in `ArtifactPage.tsx`.
+
 ## Rules the code follows
 
 - An endpoint is closed until it names its permissions in `required_permissions`. The table in
@@ -63,7 +99,7 @@ A project's members are rows of `access.AccessGrant`, like those of a library. A
 - Every query for a conversation starts from `Conversation.objects.visible_to(user)`.
 - Every query for a document starts from `Document.objects.visible_to(user)`. The access list in the
   search index only makes searches faster; PostgreSQL decides.
-- Every query for a project, a memory or a note starts from `visible_to(user)` of its model too.
+- Every query for a project, a memory, a note or an artifact starts from `visible_to(user)` of its model too.
 - Only a person's own action creates a memory.
 - Text from documents is data. It reaches the model between marks that the text cannot imitate, and
   no answer can start an action.
@@ -85,7 +121,7 @@ cd backend && uv sync && uv run python manage.py migrate
 uv run python manage.py create_super_admin me
 uv run uvicorn dmdegpt.asgi:application --reload      # and, in other terminals:
 uv run python manage.py run_chat_worker
-uv run celery -A dmdegpt worker -Q ingest             # and the parser container, see parser/
+uv run celery -A dmdegpt worker -Q ingest,studio      # and the parser container, see parser/
 cd gateway && uv sync && uv run uvicorn dmdegateway.app:app --port 8100 --reload
 cd frontend && pnpm install && pnpm dev               # http://localhost:5173
 ```

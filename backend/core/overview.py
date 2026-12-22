@@ -91,7 +91,7 @@ def _services(status: dict) -> list[dict]:
 
 def _worker_rows() -> list[dict]:
     # The main process of a worker answers, even when all of its tasks are long ones.
-    workers = {"ingest@dmdegpt": "Document processing", "studio@dmdegpt": "Studio"}
+    workers = {"ingest@dmdegpt": "Document processing", "studio@dmdegpt": "Studio worker"}
     try:
         found = current_app.control.inspect(list(workers), timeout=1, limit=len(workers)).ping()
     except Exception:

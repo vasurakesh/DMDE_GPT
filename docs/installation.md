@@ -9,7 +9,7 @@ You need two machines: one with internet access to prepare the bundle, and the s
 - Without a GPU, use only small models, for trying things out. For real use, plan an NVIDIA GPU
   with enough memory for the model file plus its context.
 - Memory: 16 GB for the services, plus what the chat model needs. Reading documents alone may
-  use 8 GB (`PARSER_MEMORY_GB`).
+  use 8 GB (`PARSER_MEMORY_GB`), and making Office files 4 GB (`CONVERTER_MEMORY_GB`).
 - Free disk space: 40 GB, plus the chat model twice (the file, and the copy inside Ollama), plus
   about three times the size of the documents that people will upload.
 
