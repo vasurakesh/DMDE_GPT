@@ -222,7 +222,7 @@ class RetrievalSettings(models.Model):
     )
     candidates = models.PositiveSmallIntegerField(default=24, validators=_between(5, 100))
     passages = models.PositiveSmallIntegerField(default=6, validators=_between(1, 30))
-    minimum_score = models.FloatField(default=0.03, validators=_between(0, 1))
+    minimum_score = models.FloatField(default=0.005, validators=_between(0, 1))
     expand_queries = models.BooleanField(default=True)
     part_tokens = models.PositiveSmallIntegerField(default=300, validators=_between(100, 1000))
     section_tokens = models.PositiveSmallIntegerField(default=1300, validators=_between(300, 6000))

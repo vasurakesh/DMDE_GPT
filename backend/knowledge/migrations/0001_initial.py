@@ -336,7 +336,7 @@ class Migration(migrations.Migration):
                 (
                     "minimum_score",
                     models.FloatField(
-                        default=0.03,
+                        default=0.005,
                         validators=[
                             django.core.validators.MinValueValidator(0),
                             django.core.validators.MaxValueValidator(1),

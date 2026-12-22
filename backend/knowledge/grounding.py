@@ -10,6 +10,7 @@ from .retrieval import Passage
 NOT_FOUND = "I could not verify this from the selected sources."
 SUPPORTED = 0.5  # Share of a sentence's words that must be in the passage it cites.
 RERANK_SUPPORTED = 0.2
+CORRECTED = 0.75  # The same share, when it is another passage than the one the model named.
 QUOTE_LENGTH = 600
 
 RULES = f"""
@@ -72,8 +73,9 @@ def check_citations(
 ) -> tuple[str, list[CitationDraft]]:
     """Point every citation at the exact part it came from, and number them in reading order.
 
-    A number that belongs to no passage is removed. A citation whose passage does not seem to
-    support its sentence stays, but is marked as weak.
+    A number that belongs to no passage is removed. Small models mix numbers up, so a citation
+    whose passage does not support its sentence moves to the passage that clearly does. If there
+    is none, the citation stays, but is marked as weak.
     """
     drafts: dict[tuple, CitationDraft] = {}
 
@@ -86,7 +88,7 @@ def check_citations(
             labels = []
             for number in numbers:
                 if 1 <= number <= len(passages):
-                    draft = _judge(sentence, passages[number - 1], rerank)
+                    draft = _judge(sentence, passages, number - 1, rerank)
                     key = (draft.part.pk, draft.is_weak)
                     known = drafts.setdefault(key, draft)
                     if known is draft:
@@ -110,23 +112,39 @@ def _sentence_before(before: str, after: str) -> str:
         return " ".join([cells[0], cells[-1]]) if cells else ""
     clean = _MARKERS.sub("", line).rstrip()
     sentences = re.split(r"(?<=[.!?。\uff01\uff1f।])\s+", clean)
+    sentences = [sentence for sentence in sentences if _WORD.search(sentence)]
     found = sentences[-1].strip() if sentences else ""
-    if _WORD.search(found):
+    if len(sentences) > 1 and len(_words(found)) < 3 and not re.search(r"\d", found):
+        # "See [1]." speaks of the sentence before it.
+        found = f"{sentences[-2].strip()} {found}"
+    if found:
         return found
     return after.split("\n", 1)[0].strip()
 
 
-def _judge(sentence, passage, rerank) -> CitationDraft:
-    scores = [overlap(sentence, _with_place(part)) for part in passage.parts]
-    best = max(range(len(scores)), key=scores.__getitem__)
-    score, weak = scores[best], scores[best] < SUPPORTED
-    if weak and rerank and sentence:
+def _judge(sentence, passages, named: int, rerank) -> CitationDraft:
+    passage = passages[named]
+    best, score = _closest(sentence, passage)
+    if score >= SUPPORTED:
+        return CitationDraft(0, best, passage, round(score, 3), False)
+    others = [(*_closest(sentence, other), other) for other in passages if other is not passage]
+    if others:
+        part, share, other = max(others, key=lambda found: found[1])
+        if share >= CORRECTED:
+            return CitationDraft(0, part, other, round(share, 3), False)
+    if rerank and sentence:
         # Other words, or another language. The reranker compares meaning.
         judged = rerank(sentence, [_with_place(part) for part in passage.parts])
         if max(judged) >= RERANK_SUPPORTED:
-            best = max(range(len(judged)), key=judged.__getitem__)
-            score, weak = judged[best], False
-    return CitationDraft(0, passage.parts[best], passage, round(score, 3), weak)
+            best = passage.parts[max(range(len(judged)), key=judged.__getitem__)]
+            return CitationDraft(0, best, passage, round(max(judged), 3), False)
+    return CitationDraft(0, best, passage, round(score, 3), True)
+
+
+def _closest(sentence: str, passage: Passage) -> tuple[DocumentChunk, float]:
+    scores = [overlap(sentence, _with_place(part)) for part in passage.parts]
+    best = max(range(len(scores)), key=scores.__getitem__)
+    return passage.parts[best], scores[best]
 
 
 def _with_place(part) -> str:

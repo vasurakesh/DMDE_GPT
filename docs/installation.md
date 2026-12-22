@@ -8,21 +8,25 @@ You need two machines: one with internet access to prepare the bundle, and the s
   Compose 2.30 or newer should work but have not been tested.
 - Without a GPU, use only small models, for trying things out. For real use, plan an NVIDIA GPU
   with enough memory for the model file plus its context.
-- Free disk space: 25 GB, plus the model files twice (the file, and the copy inside Ollama).
+- Memory: 16 GB for the services, plus what the chat model needs. Reading documents alone may
+  use 8 GB (`PARSER_MEMORY_GB`).
+- Free disk space: 40 GB, plus the chat model twice (the file, and the copy inside Ollama), plus
+  about three times the size of the documents that people will upload.
 
 ## 1. Prepare the bundle on the connected machine
 
 You need Docker and a copy of this repository.
 
 ```sh
-scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.1.0.tar
+scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.2.0.tar
+scripts/download-search-models.sh       # two small models for searching in documents, 1.3 GB
 scripts/download-host-packages.sh       # only if the server does not have Docker yet
 ```
 
 Behind a proxy that inspects HTTPS, set `BUILD_CA=/path/to/authority.crt` first.
 
-Download the model as a GGUF file from a source you trust, and note its published SHA-256.
-Copy the bundle, its `.sha256` file, the packages and the model to the server on approved media.
+Download the chat model as a GGUF file from a source you trust, and note its published SHA-256.
+Copy the bundle, its `.sha256` file, the packages and the models to the server on approved media.
 
 ## 2. Install Docker, if it is missing
 
@@ -37,9 +41,9 @@ step has not been tested by us yet, because our test machine has no GPU.
 ## 3. Install DMDEGPT
 
 ```sh
-sha256sum --check dmdegpt-0.1.0.tar.sha256
-sudo tar -xf dmdegpt-0.1.0.tar -C /opt
-cd /opt/dmdegpt-0.1.0
+sha256sum --check dmdegpt-0.2.0.tar.sha256
+sudo tar -xf dmdegpt-0.2.0.tar -C /opt
+cd /opt/dmdegpt-0.2.0
 sudo ./install.sh --hostname dmdegpt.example.lan --admin yourname
 ```
 
@@ -54,7 +58,7 @@ authority on people's computers, or replace `certs/server.crt` and `certs/server
 certificate from your organization and run `sudo docker compose restart nginx`. The key must be
 readable by user 101.
 
-## 4. Add a model
+## 4. Add a chat model
 
 ```sh
 sha256sum /media/usb/model.gguf        # compare with the published value
@@ -68,6 +72,51 @@ If the model can reason, add the engine's setting for each level. Examples:
 - levels: `--reasoning '{"fast": "low", "balanced": "medium", "deep": "high", "maximum": "high"}'`
 
 You can change all of this later under Administration, Models.
+
+## 5. Turn on search in documents
+
+Two more models find passages in documents: one places texts by meaning (embedding), the other puts
+the passages found in order (reranking). They run in their own service, `inference`, also when your
+chat models are on another server.
+
+```sh
+sudo cp /media/usb/Qwen3-Embedding-0.6B-Q8_0.gguf /media/usb/qwen3-reranker-0.6b-q8_0.gguf models/
+sudo ./import-model.sh models/Qwen3-Embedding-0.6B-Q8_0.gguf qwen3-embedding --role embedding \
+  --display-name "Qwen3 Embedding 0.6B" \
+  --query-prefix 'Instruct: Given a question, find passages that answer it\nQuery: '
+sudo ./import-model.sh models/qwen3-reranker-0.6b-q8_0.gguf qwen3-reranker --role reranking \
+  --display-name "Qwen3 Reranker 0.6B"
+```
+
+Without the second model the search works, but it cannot leave out passages that do not fit.
+
+The search models use the processor. RERANK_SPEED
+
+**Scanned pages.** `DMDEGPT_OCR_LANGUAGES` in `.env` names the languages to recognize, such as
+`eng,deu,fra`. The image contains 125 languages. Run `sudo ./install.sh` after a change. It applies
+to files added from then on.
+
+## 6. Check that nothing can reach the internet
+
+```sh
+sudo ./verify-offline.sh
+```
+
+Every container tries to open connections to public addresses, and the script fails if one
+succeeds. Run it while the server still has a connection, if it ever has one: that is when the
+result means most.
+
+## Malware scanning
+
+Optional. Files are then checked with ClamAV before anything reads them, and wait if the scanner is
+not running.
+
+1. Build the bundle with `scripts/build-bundle.sh --with-image clamav/clamav:stable`.
+2. On a connected machine, run `docker run --rm -v "$PWD/clamav:/var/lib/clamav" clamav/clamav:stable
+   freshclam`, and copy the `clamav` directory into the installation directory. Repeat this as
+   often as you can: old signatures miss new malware. ClamAV loads new files by itself.
+3. Append `:compose.clamav.yaml` to `COMPOSE_FILE` in `.env` and run `sudo ./install.sh`. ClamAV
+   needs about 2 GB of memory and a few minutes to start.
 
 ## Using an Ollama server you already have
 
@@ -100,16 +149,6 @@ such server is supported. To change its address, run the same command again.
 "Answers at the same time" should match `OLLAMA_NUM_PARALLEL` on the Ollama server. With several
 models, `OLLAMA_MAX_LOADED_MODELS` there decides how many stay in memory at once. If only one does,
 switching between models makes people wait while it loads.
-
-## 5. Check that nothing can reach the internet
-
-```sh
-sudo ./verify-offline.sh
-```
-
-Every container tries to open connections to public addresses, and the script fails if one
-succeeds. Run it while the server still has a connection, if it ever has one: that is when the
-result means most.
 
 ## Using vLLM
 

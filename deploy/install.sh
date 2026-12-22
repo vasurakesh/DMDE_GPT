@@ -71,6 +71,8 @@ done
 if [ ! -f certs/server.crt ]; then
   ./make-certificate.sh "$(get_env DMDEGPT_HOSTNAME)"
 fi
+# nginx runs as user 101. A key that was copied here may belong to someone else.
+chown 101 certs/server.key 2>/dev/null || chmod 444 certs/server.key
 
 say "Starting the services"
 compose up --detach --wait --wait-timeout 300 --remove-orphans

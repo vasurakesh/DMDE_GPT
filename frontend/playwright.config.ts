@@ -7,6 +7,7 @@ export default defineConfig({
   timeout: 120_000,
   expect: { timeout: 30_000 }, // A small model on a processor needs a while.
   use: {
+    actionTimeout: 30_000,
     ...devices["Desktop Chrome"],
     baseURL: process.env.E2E_URL ?? "https://localhost",
     ignoreHTTPSErrors: true, // The certificate comes from the installation's own authority.

@@ -3,6 +3,7 @@
 import json
 import threading
 import time
+import uuid
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from django.utils import timezone
 
 from accounts.models import UserGroup
 from audit.models import AuditLog
+from core import valkey
 from knowledge import files, ingest, parser_client, retrieval, scanner, tasks
 from knowledge.access_tags import document_acl
 from knowledge.models import (
@@ -448,3 +450,9 @@ def test_index_backup_and_restore(knowledge, ana, client_for, library, upload, t
     assert found(ana, "vacation") == []
     ingest.reindex(seconds=60)
     assert found(ana, "vacation") != []
+
+
+def test_waiting_for_a_slow_search_outlasts_the_usual_time_limit():
+    key = f"test:{uuid.uuid4().hex}"
+    threading.Timer(5.5, lambda: valkey.client().rpush(key, "found")).start()
+    assert valkey.wait_for(key, 10) == "found"

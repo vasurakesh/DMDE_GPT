@@ -245,7 +245,7 @@ function Pages({ version, count, mark }: { version: Version; count: number; mark
             value={page}
             onChange={(e) => go(e.target.valueAsNumber)}
           />
-          of {count}
+          <span className="whitespace-nowrap">of {count}</span>
         </label>
         <IconButton label="Next page" disabled={page === count} onClick={() => go(page + 1)}>
           <ChevronRight className="size-4" />

@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import uuid
 
 import httpx
 import pytest
@@ -257,3 +258,14 @@ async def test_others_cannot_listen(question, make_user, username):
 async def test_other_websites_cannot_connect(question):
     _, connected = await _connect(question, origin="https://evil.example")
     assert not connected
+
+
+def test_waiting_for_a_slow_model_does_not_break_the_stream():
+    async def wait():
+        client = valkey.async_client()
+        try:
+            return await client.xread({f"test:{uuid.uuid4().hex}": "0"}, block=5500)
+        finally:
+            await client.aclose()
+
+    assert not asyncio.run(wait())

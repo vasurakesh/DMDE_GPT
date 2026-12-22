@@ -3,11 +3,16 @@
 A private AI workspace that runs entirely on your own servers. After installation it needs no
 internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
-## What works now (phase 1, version 0.1.0)
+## What works now (phases 1 and 2, version 0.2.0)
 
 - **Chat** with local models: streaming answers, stop, regenerate, edit, branches, temporary
   chats, search, pinning, Markdown export, code, tables and mathematics.
 - **Reasoning levels** (Auto, Fast, Balanced, Deep, Maximum) for models that support them.
+- **Documents**: libraries with upload, versions, OCR and access rights for people and groups. PDF,
+  Office files, scans, tables, text and code.
+- **Search** by meaning and by exact words at the same time, only in what a person may read.
+- **Answers from documents** whose citations open the page and mark the passage. Citations that do
+  not seem to fit are marked. Comparison of up to five documents, and of two versions of one.
 - **Accounts** with seven roles, lockout, login history and sign-out of other browsers.
 - **Audit log** that the application cannot change, with a check that finds tampering.
 - **Models** served by Ollama or vLLM, chosen and configured in the browser.
@@ -16,9 +21,8 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
 ## Not built yet
 
-Documents and knowledge bases, OCR, deep research, agents, the code workspace, projects, the
-document editor, images, plugins, LDAP sign-in, groups and sharing, and monitoring with
-Prometheus and Grafana. The application shows no buttons for them.
+Deep research, agents, the code workspace, projects, the document editor, images, plugins, LDAP
+sign-in, and monitoring with Prometheus and Grafana. The application shows no buttons for them.
 
 ## Documentation
 
@@ -34,11 +38,15 @@ Prometheus and Grafana. The application shows no buttons for them.
 | nginx | HTTPS and the web pages; the only open ports | edge, app |
 | web | API and answer streams (Django) | app, data |
 | chat-worker | Runs answers, watches the gateway | data, ai |
+| ingest-worker | Prepares documents for the search | data, ai |
+| parser | Reads files; it has no network at all | none |
 | scheduler | Clean-up, nightly audit check | data |
 | model-gateway | Queues requests for each model, speaks to the engines | ai, engine |
 | ollama, vllm | Run the models | engine |
+| inference | Runs the search models (llama.cpp) | engine |
 | remote-ollama | Optional: passes requests to one Ollama server on another machine | engine, lan |
-| postgres, valkey | Data, queue and streams | data |
+| postgres, valkey, qdrant | Data; queue and streams; search index | data |
+| clamav | Optional: checks uploads for malware | data |
 
 All networks except `edge` and the optional `lan` are internal to Docker and have no route out. `edge` has no address
 translation, so nginx can answer browsers but cannot open connections to the outside.

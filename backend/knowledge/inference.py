@@ -11,6 +11,10 @@ from models_registry.models import RegisteredModel
 EMBED_BATCH = 16
 
 
+# A person is waiting. The order without the reranker is good enough to go on with.
+RERANK_SECONDS = 60
+
+
 class InferenceError(Exception):
     """The message is safe to show to a person."""
 
@@ -20,14 +24,13 @@ def _client() -> httpx.Client:
     return httpx.Client(
         base_url=settings.GATEWAY_URL,
         headers={"Authorization": f"Bearer {settings.GATEWAY_TOKEN}"},
-        timeout=httpx.Timeout(900, connect=5),
         trust_env=False,
     )
 
 
-def _post(path: str, body: dict) -> dict:
+def _post(path: str, body: dict, *, seconds: float = 900) -> dict:
     try:
-        response = _client().post(path, json=body)
+        response = _client().post(path, json=body, timeout=httpx.Timeout(seconds, connect=5))
     except httpx.HTTPError as error:
         raise InferenceError("The AI model gateway does not respond.") from error
     if response.status_code != 200:
@@ -67,7 +70,7 @@ def rerank(model, query: str, documents: list[str], *, user_id="") -> list[float
         "query": query,
         "documents": documents,
     }
-    return _post("/v1/rerank", body)["scores"]
+    return _post("/v1/rerank", body, seconds=RERANK_SECONDS)["scores"]
 
 
 def generate(model, messages: list[dict], *, user_id="") -> str:

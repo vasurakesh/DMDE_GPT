@@ -32,10 +32,10 @@ def ask(user, query: str, *, libraries: list, documents: list, limit: int) -> li
             }
         ),
     )
-    answer = client.blpop([reply], timeout=WAIT_SECONDS)
+    answer = valkey.wait_for(reply, WAIT_SECONDS)
     if answer is None:
         raise ServiceUnavailable("The search took too long. Try again.")
-    result = json.loads(answer[1])
+    result = json.loads(answer)
     if error := result.get("error"):
         raise ServiceUnavailable(error)
     return result["hits"]

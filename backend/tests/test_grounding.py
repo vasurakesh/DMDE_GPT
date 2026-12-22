@@ -66,6 +66,17 @@ def test_a_citation_that_does_not_fit_is_marked():
     assert [weak for *_, weak in drafts] == [True]
 
 
+def test_a_mixed_up_number_moves_to_the_passage_that_says_it():
+    text, drafts = check("Unused vacation expires on 31 March [2].")
+    assert text == "Unused vacation expires on 31 March [1]."
+    assert drafts == [(1, "Handbook-2", False)]
+
+
+def test_a_sentence_that_only_names_its_source_is_judged_with_the_one_before():
+    _, drafts = check("Unused vacation expires on 31 March. This is stated in [1].")
+    assert drafts == [(1, "Handbook-2", False)]
+
+
 def test_the_wrong_figure_does_not_pass():
     _, drafts = check("Employees receive 40 holidays [1].")
     assert drafts[0][2]

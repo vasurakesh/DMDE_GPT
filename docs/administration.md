@@ -1,6 +1,6 @@
 # Administration
 
-Run commands in the installation directory, such as `/opt/dmdegpt-0.1.0`.
+Run commands in the installation directory, such as `/opt/dmdegpt-0.2.0`.
 
 ## Accounts and roles
 
@@ -24,6 +24,44 @@ sudo docker compose exec web python manage.py create_super_admin NAME
   needs. With Ollama the memory is multiplied by the number of parallel answers.
 - A model that was used cannot be removed, because old answers refer to it. Turn it off instead.
 
+- **What it does**: people talk to chat models. Embedding and reranking models only serve the
+  search in documents. After choosing another embedding model, every document is indexed again in
+  the background, and the old index answers until that has finished.
+
+## Groups
+
+Under Administration, Groups, put people together, for example by department. Libraries and single
+documents can be shared with a group. Someone who leaves a group loses access at once.
+
+## Documents
+
+People with the permission to use Knowledge make libraries, upload files and decide who may read
+them. Uploaded files are private until they are shared. Administrators do not see the contents of
+other people's libraries; they see how many documents there are, and can give a library to a new
+owner when its owner has left.
+
+Administration, Knowledge shows what is waiting, what failed and why, and the search settings:
+
+- **Passages found by a search** and **Passages given to the model**: higher finds more, and
+  takes longer. On a server without a GPU, try 10 instead of 24 for the first one.
+- **Lowest score of the reranker**: raise it if answers use passages that do not fit, lower it if
+  the search misses passages that you know are there.
+
+Measure before and after a change with [evaluation/evaluate.py](../evaluation/evaluate.py), which
+asks a fixed set of questions about known documents.
+
+Deleted documents disappear from searches at once, and from the disk after
+`DMDEGPT_DELETED_DOCUMENT_DAYS`. A question to the model never lets it do anything: it can only
+write text. Documents can still contain text that tries to mislead it, so people should open the
+source of an answer that matters.
+
+| Files | Read as |
+|---|---|
+| PDF, DOCX, DOC, ODT, PPTX, PPT, ODP | Pages, with the layout; scanned pages through OCR |
+| PNG, JPEG, TIFF | A scanned page |
+| XLSX, XLS, ODS, CSV, TSV | Tables, with the names of the sheets |
+| TXT, LOG, Markdown, HTML, EPUB | Text |
+
 ## Settings
 
 Edit `.env`, then run `sudo ./install.sh`. The file explains each setting.
@@ -35,11 +73,12 @@ sudo ./backup.sh /mnt/backup-disk
 sudo ./restore.sh /mnt/backup-disk/dmdegpt-20270101-020000.tar.gz --yes
 ```
 
-A backup holds every conversation and all keys, so store it encrypted on another machine. Model
-files are not included. For a nightly backup, add this to root's crontab:
+A backup holds every conversation, every document and all keys, so store it encrypted on another
+machine. The search index is included, so nothing has to be indexed again. Model files are not
+included. For a nightly backup, add this to root's crontab:
 
 ```
-0 2 * * * /opt/dmdegpt-0.1.0/backup.sh /mnt/backup-disk
+0 2 * * * /opt/dmdegpt-0.2.0/backup.sh /mnt/backup-disk
 ```
 
 ## Upgrading
@@ -78,4 +117,8 @@ crash and after the server restarts. An answer that was being written then start
 | A model stays "Not available" | The name on the model server is not the installed name |
 | Answers are cut off at the end | Raise "Longest answer" for the model |
 | "Its oldest messages were left out" | Raise the context size if memory allows |
+| Documents stay at "Waiting" | `ingest-worker`, `parser` or `clamav` is not running, or a large file is ahead |
+| "Document search has not been set up yet" | No embedding model: see the installation manual |
+| Searches take many seconds | The reranker runs on the processor: find fewer passages |
+| A scanned page has no or wrong text | Add its language to `DMDEGPT_OCR_LANGUAGES` and upload it again |
 | Sign-in fails with status 400 | The address is not `DMDEGPT_HOSTNAME`: change it in `.env` |
