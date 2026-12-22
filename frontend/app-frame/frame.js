@@ -11,6 +11,8 @@
     addEventListener("securitypolicyviolation", (problem) => {
       tell({ error: `The app may not use ${problem.blockedURI || "this"} (${problem.effectiveDirective}).` });
     });
+    // No browser has a policy against these connections yet, so the app does not get them.
+    for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport"]) delete window[name];
     document.write(event.data.html);
     document.close();
   };

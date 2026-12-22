@@ -44,7 +44,7 @@
   list-style: decimal;
   padding-left: 26px;
 }
-.paper :is(li, td, th) > :is(p, ul, ol) {
+.paper .ProseMirror :is(li, td, th) > :is(p, ul, ol) {
   margin-bottom: 2pt;
 }
 .paper a {

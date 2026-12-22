@@ -340,6 +340,18 @@ def test_a_presentation_can_be_edited_in_powerpoint_and_comes_back(made, load):
     assert second["elements"][0]["rows"] == [["Part", "Cost"], ["Deck", "12"]]
 
 
+def test_a_chart_leaves_out_a_column_of_words(made):
+    rows = [["Month", "Team", "Cost"], ["Jan", "North", 1], ["Feb", "South", 2]]
+    cells = {y: {x: {"v": v} for x, v in enumerate(row)} for y, row in enumerate(rows)}
+    area = {"startRow": 0, "endRow": 2, "startColumn": 0, "endColumn": 2}
+    content = {
+        "charts": [{"sheet": "s", "type": "bar", "range": area}],
+        "workbook": {"sheetOrder": ["s"], "sheets": {"s": {"name": "S", "cellData": cells}}},
+    }
+    sheet = openpyxl.load_workbook(made(content, "sheet", "xlsx").open("rb"))["S"]
+    assert [one.val.numRef.f for one in sheet._charts[0].series] == ["S!$C$2:$C$3"]
+
+
 def test_a_spreadsheet_keeps_values_formulas_and_looks(made, load):
     path = made(SHEET, "sheet", "xlsx")
     sheet = openpyxl.load_workbook(path.open("rb"))["Costs 2026"]

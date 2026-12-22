@@ -1,5 +1,5 @@
 /* These lead to addresses outside, which nobody can reach from here. */
-.whiteboard :is(.HelpDialog__header, .library-menu-browse-button, [data-testid="toolbar-embeddable"], .encrypted-icon) {
+.whiteboard :is(.HelpDialog__header, .library-menu-browse-button, [data-testid="toolbar-embeddable"], .default-sidebar-trigger, .encrypted-icon) {
   display: none !important;
 }
 .whiteboard .excalidraw {

@@ -60,3 +60,8 @@ describe("cleaning", () => {
     expect(clean([[" 5 ", "2026-12-22", "10%"]], all, (_row, column) => column === 0).cells).toEqual([]);
   });
 });
+
+test("a chart leaves out a column of words", () => {
+  const made = chartData([["Month", "Team", "Cost"], ["Jan", "North", 1], ["Feb", "South", 2]], { type: "bar", title: "" });
+  expect(made.series).toEqual([{ name: "Cost", values: [1, 2] }]);
+});

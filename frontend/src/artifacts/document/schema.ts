@@ -9,7 +9,7 @@ import {
   toggleSuggestChanges,
   transformToSuggestionTransaction,
 } from "@handlewithcare/prosemirror-suggest-changes";
-import { type AnyExtension, Extension, Mark, mergeAttributes, Node } from "@tiptap/core";
+import { type AnyExtension, type Command, Extension, Mark, mergeAttributes, Node } from "@tiptap/core";
 import { Blockquote } from "@tiptap/extension-blockquote";
 import { Document } from "@tiptap/extension-document";
 import { Highlight } from "@tiptap/extension-highlight";
@@ -102,12 +102,16 @@ const Suggestions = Extension.create({
   addCommands() {
     // These commands dispatch on their own, so they do not take part in a chain.
     const { editor } = this;
-    const run = (command: typeof applySuggestions) => () => {
+    const run = (command: typeof applySuggestions): Command => ({ tr }) => {
+      tr.setMeta("preventDispatch", true);
       command(editor.view.state, (tr) => editor.view.dispatch(tr.setMeta(suggestChangesKey, { skip: true })));
       return true;
     };
     return {
-      toggleTracking: () => () => toggleSuggestChanges(editor.view.state, editor.view.dispatch.bind(editor.view)),
+      toggleTracking: () => ({ tr }) => {
+        tr.setMeta("preventDispatch", true);
+        return toggleSuggestChanges(editor.view.state, editor.view.dispatch.bind(editor.view));
+      },
       acceptChange: (id) => run(applySuggestion(id)),
       rejectChange: (id) => run(revertSuggestion(id)),
       acceptAllChanges: () => run(applySuggestions),

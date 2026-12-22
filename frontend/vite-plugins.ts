@@ -10,6 +10,11 @@ const CHART = at("./node_modules/chart.js/dist/chart.umd.min.js");
 /** The whiteboard loads its fonts at run time. They have to come from this server and not from a CDN. */
 export const whiteboardFonts = (): Plugin => ({
   name: "whiteboard-fonts",
+  // The library also names a CDN as the second place to look. It gets the address of this server instead.
+  transform(code, id) {
+    if (!id.includes("/@excalidraw/excalidraw/") || !code.includes("https://esm.sh/")) return;
+    return { code: code.replaceAll(/`https:\/\/esm\.sh\/.*?\/dist\/prod\/`/g, "`${location.origin}/whiteboard/`"), map: null };
+  },
   configureServer(server) {
     server.middlewares.use("/whiteboard", (request, response, next) => {
       const path = (request.url ?? "").split("?")[0]!;
@@ -18,7 +23,10 @@ export const whiteboardFonts = (): Plugin => ({
       createReadStream(FONTS + path).on("error", next).pipe(response);
     });
   },
-  async generateBundle() {
+  async generateBundle(_options, bundle) {
+    for (const file of Object.values(bundle)) {
+      if (file.type === "chunk" && file.code.includes("https://esm.sh/")) this.error("The whiteboard still names a CDN for its fonts.");
+    }
     for (const path of globSync("fonts/**/*.woff2", { cwd: FONTS })) {
       this.emitFile({ type: "asset", fileName: `whiteboard/${path}`, source: await readFile(FONTS + path) });
     }

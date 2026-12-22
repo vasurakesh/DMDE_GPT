@@ -7,6 +7,7 @@ import { useCan } from "@/auth/session";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Confirm } from "@/ui/Dialog";
+import { ErrorBoundary } from "@/ui/ErrorBoundary";
 import { formatDateTime } from "@/ui/format";
 import { IconButton } from "@/ui/IconButton";
 import { Menu, MenuItem } from "@/ui/Menu";
@@ -288,16 +289,18 @@ function Opened({ artifact, onReload }: { artifact: Artifact; onReload: () => Pr
       )}
       <div className="relative flex min-h-0 flex-1">
         <div className="min-w-0 flex-1" aria-label={label} role="region">
-          <Suspense fallback={<Loading />}>
-            <Editor
-              key={old ? `version-${old.number}` : "now"}
-              artifact={artifact}
-              content={old ? old.content : content}
-              canEdit={artifact.can_edit && !old && saving.state !== "conflict"}
-              onChange={onChange}
-              onDownloads={onDownloads}
-            />
-          </Suspense>
+          <ErrorBoundary text="The editor stopped because of an error. What was saved is safe.">
+            <Suspense fallback={<Loading />}>
+              <Editor
+                key={old ? `version-${old.number}` : "now"}
+                artifact={artifact}
+                content={old ? old.content : content}
+                canEdit={artifact.can_edit && !old && saving.state !== "conflict"}
+                onChange={onChange}
+                onDownloads={onDownloads}
+              />
+            </Suspense>
+          </ErrorBoundary>
         </div>
         {versions && (
           <VersionsPanel

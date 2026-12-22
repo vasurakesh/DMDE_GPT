@@ -41,6 +41,8 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
   const dark = useDark();
   const elements = useMemo(() => (content.diagram ? convertToExcalidrawElements(draw(content.diagram)) : content.elements), [content]);
   const version = useRef<number | null>(null);
+  /** Whether the board was made to fit into the window. That is done once, on opening. */
+  const shown = useRef(false);
   const tell = useRef(onChange);
   tell.current = onChange;
   const title = useRef(artifact.title);
@@ -66,6 +68,8 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
   }, [board, canEdit, content.diagram, onDownloads]);
 
   const changed = (now: readonly ExcalidrawElement[]) => {
+    if (board && now.length && !shown.current) board.scrollToContent(undefined, { fitToContent: true });
+    if (board) shown.current = true;
     const next = hashElementsVersion(now);
     const before = version.current;
     version.current = next;
@@ -92,6 +96,7 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
             appState: { currentItemRoughness: 0, currentItemFontFamily: PLAIN_FONT, currentItemStrokeWidth: 2 },
             scrollToContent: true,
           }}
+          autoFocus
           onChange={changed}
           theme={dark ? "dark" : "light"}
           viewModeEnabled={!canEdit}

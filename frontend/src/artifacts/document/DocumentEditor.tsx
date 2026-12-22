@@ -96,7 +96,7 @@ export default function DocumentEditor({ artifact, content, canEdit, onChange }:
     editor,
     selector: ({ editor: e }) => ({
       tracking: !!e && isSuggestChangesEnabled(e.state),
-      words: (e?.storage.characterCount.words() as number | undefined) ?? 0,
+      words: (e?.storage.characterCount?.words?.() as number | undefined) ?? 0,
     }),
   }) ?? { tracking: false, words: 0 };
   if (!editor) return null;

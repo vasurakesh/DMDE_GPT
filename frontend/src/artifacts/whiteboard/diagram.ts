@@ -46,11 +46,12 @@ const SIDEWAYS = new Set(["mindmap", "process"]);
 
 /** Gives every part of a diagram a place, and draws it with the shapes of the whiteboard. */
 export function draw({ style, nodes, links }: Diagram, { x: left = 0, y: top = 0 } = {}): ExcalidrawElementSkeleton[] {
-  const graph = new graphlib.Graph({ compound: true, multigraph: true });
-  graph.setGraph({ rankdir: SIDEWAYS.has(style) ? "LR" : "TB", nodesep: 40, ranksep: 70, edgesep: 20, marginx: 0, marginy: 0 });
-  graph.setDefaultEdgeLabel(() => ({}));
   const groups = [...new Set(nodes.map((node) => node.group ?? "").filter(Boolean))];
-  const inGroups = style !== "mindmap" && groups.length > 0;
+  // A frame around every single part says nothing.
+  const inGroups = style !== "mindmap" && groups.length > 0 && groups.length < nodes.length;
+  const graph = new graphlib.Graph({ compound: true, multigraph: true });
+  graph.setGraph({ rankdir: SIDEWAYS.has(style) ? "LR" : "TB", nodesep: 40, ranksep: inGroups ? 100 : 70, edgesep: 20, marginx: 0, marginy: 0 });
+  graph.setDefaultEdgeLabel(() => ({}));
   if (inGroups) for (const group of groups) graph.setNode(`group:${group}`, {});
   for (const node of nodes) {
     graph.setNode(node.id, sizeOf(node));

@@ -63,6 +63,10 @@ export function Stage(props: Props) {
   const element = slide.elements.find((one) => one.id === selected);
 
   useKeys(box, props);
+  // The arrow keys and Delete then work on what was just added or chosen.
+  useEffect(() => {
+    if (selected) box.current?.focus();
+  }, [selected, box]);
   const drag = (event: PointerEvent, one: SlideElement) => {
     if (event.button !== 0 || typing === one.id) return;
     onSelect(one.id);

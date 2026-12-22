@@ -36,7 +36,7 @@ export function CleanDialog({ workbook, onClose }: { workbook: Workbook; onClose
         else sheet.getRange(startRow + row, startColumn, 1, width).deleteCells(Dimension.ROWS);
       }
     }
-    toast(`${found.cells.length} cells changed and ${found.rows.length} rows removed.`);
+    toast(`Cells changed: ${found.cells.length}. Rows removed: ${found.rows.length}.`);
     onClose();
   };
   return (

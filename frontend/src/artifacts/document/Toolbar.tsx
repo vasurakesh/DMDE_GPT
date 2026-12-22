@@ -190,6 +190,7 @@ export function DocumentToolbar({ editor, tracking, panel, onImage, onLink, onPa
       </ColorChoice>
       <Menu
         align="start"
+        returnFocus={false}
         trigger={
           <button type="button" aria-label="More formatting" className="hover:bg-hover h-8 rounded-md px-1">
             <ChevronDown className={icon} />
@@ -222,6 +223,7 @@ export function DocumentToolbar({ editor, tracking, panel, onImage, onLink, onPa
       </ToolButton>
       <Menu
         align="start"
+        returnFocus={false}
         trigger={
           <button type="button" aria-label="Alignment" className="hover:bg-hover inline-flex h-8 items-center rounded-md px-1.5">
             <Align className={icon} />
@@ -247,6 +249,7 @@ export function DocumentToolbar({ editor, tracking, panel, onImage, onLink, onPa
       </ToolButton>
       <Menu
         align="start"
+        returnFocus={false}
         trigger={
           <button type="button" className="hover:bg-hover inline-flex h-8 items-center gap-1 rounded-md px-1.5">
             <Plus className={icon} aria-hidden />
@@ -279,6 +282,7 @@ export function DocumentToolbar({ editor, tracking, panel, onImage, onLink, onPa
       {now.table && (
         <Menu
           align="start"
+          returnFocus={false}
           trigger={
             <button type="button" className="hover:bg-hover inline-flex h-8 items-center gap-1 rounded-md px-1.5">
               <TableIcon className={icon} aria-hidden />
@@ -310,7 +314,7 @@ export function DocumentToolbar({ editor, tracking, panel, onImage, onLink, onPa
       </ToolButton>
       <ToolButton label="Track changes" active={tracking} onClick={() => editor.commands.toggleTracking()}>
         <FilePlus2 className={icon} />
-        <span className="max-lg:sr-only">Track changes</span>
+        <span className="max-2xl:sr-only">Track changes</span>
       </ToolButton>
       <ToolButton label="Comments and changes" active={panel === "review"} onClick={onPanel}>
         <MessageSquareText className={icon} />

@@ -145,7 +145,18 @@ class _Writer:
             return
         chart = self.book.add_chart(_CHARTS[about["type"]])
         is_round = about["type"] in {"pie", "doughnut"}
-        for place, column in enumerate(range(left + 1, (left + 1 if is_round else right) + 1)):
+        cells = [
+            (column, cell)
+            for row, line in _numbered(sheet.get("cellData"))
+            if top < row <= bottom
+            for column, cell in _numbered(line)
+        ]
+        # A column of words has nothing to draw. The page leaves it out as well.
+        drawn = sorted({c for c, cell in cells if left < c <= right and _is_number(cell.get("v"))})
+        drawn = drawn or list(range(left + 1, right + 1))
+        if is_round:
+            drawn = drawn[:1]
+        for place, column in enumerate(drawn):
             series = {
                 "name": [name, top, column],
                 "categories": [name, top + 1, left, bottom, left],
@@ -162,7 +173,7 @@ class _Writer:
                 series[kind] = {"color": color}
             chart.add_series(series)
         chart.set_title({"name": clean(about["title"])} if about.get("title") else {"none": True})
-        if not is_round and right - left == 1:
+        if not is_round and len(drawn) == 1:
             chart.set_legend({"none": True})
         chart.set_size({"width": 560, "height": 320})
         columns = [c for _, line in _numbered(sheet.get("cellData")) for c, _ in _numbered(line)]

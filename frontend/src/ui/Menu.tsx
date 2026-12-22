@@ -13,9 +13,11 @@ interface MenuProps {
   align?: "start" | "end";
   side?: "top" | "bottom";
   className?: string;
+  /** False when a choice moves the focus somewhere else, such as into the text of an editor. */
+  returnFocus?: boolean;
 }
 
-export function Menu({ trigger, children, align = "end", side = "bottom", className }: MenuProps) {
+export function Menu({ trigger, children, align = "end", side = "bottom", className, returnFocus = true }: MenuProps) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
@@ -25,6 +27,7 @@ export function Menu({ trigger, children, align = "end", side = "bottom", classN
           side={side}
           sideOffset={6}
           collisionPadding={8}
+          onCloseAutoFocus={(event) => !returnFocus && event.preventDefault()}
           className={cn(
             "bg-raised z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 overflow-y-auto rounded-xl border p-1 shadow-lg",
             className,

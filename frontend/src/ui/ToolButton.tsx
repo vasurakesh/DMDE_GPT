@@ -60,6 +60,7 @@ export function ColorChoice({ label, value, choices, none, onChange, children }:
   return (
     <Menu
       align="start"
+      returnFocus={false}
       className="p-2"
       trigger={
         <button

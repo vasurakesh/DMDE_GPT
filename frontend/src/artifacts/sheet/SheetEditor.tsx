@@ -57,7 +57,8 @@ export default function SheetEditor({ content, artifact, canEdit, onChange }: Ed
     let touched = false;
     let timer: ReturnType<typeof setTimeout>;
     const listener = opened.addEvent(opened.Event.CommandExecuted, ({ id }) => {
-      if (!id.includes(".mutation.")) return;
+      // The box in which a cell is typed is a small document. The cell changes when the typing is done.
+      if (!id.includes(".mutation.") || id.startsWith("doc.")) return;
       // Formulas are calculated on opening too, and that alone is no change.
       if (!touched && id.startsWith("formula.")) return;
       touched = true;

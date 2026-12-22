@@ -132,7 +132,7 @@ export default function SlidesEditor({ artifact, content, canEdit, onChange }: E
                   {layouts.map((layout) => (
                     <MenuItem key={layout.id} onSelect={() => insert(fromLayout(layout))}>
                       <span>
-                        <span className="mb-1 block overflow-hidden rounded border">
+                        <span aria-hidden className="mb-1 block overflow-hidden rounded border">
                           <SlideView slide={fromLayout(layout)} theme={theme} artifact={artifact.id} scale={112 / WIDTH} isEditing />
                         </span>
                         {layout.name}
@@ -188,7 +188,7 @@ export default function SlidesEditor({ artifact, content, canEdit, onChange }: E
                   <ToolButton label="Table" onClick={() => add(fill({ type: "table", x: 240, y: 220, w: 800, h: 156 }))}>
                     <TableIcon className={icon} />
                   </ToolButton>
-                  <Menu align="start" trigger={<MenuButton icon={<Shapes className={icon} />} label="Shape" />}>
+                  <Menu align="start" returnFocus={false} trigger={<MenuButton icon={<Shapes className={icon} />} label="Shape" />}>
                     {SHAPES.map(([shape, name]) => (
                       <MenuItem
                         key={shape}

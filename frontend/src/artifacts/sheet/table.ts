@@ -35,11 +35,14 @@ export const areaName = (area: Area) => {
 
 export function chartData(rows: Cell[][], { type, title }: Pick<SheetChart, "type" | "title">): ChartData {
   const [head = [], ...lines] = rows;
+  const all = head.slice(1).map((name, index) => ({ name: String(name ?? ""), values: lines.map((row) => numberOf(row[index + 1])) }));
+  // A column of words has nothing to draw. The Excel export leaves it out as well.
+  const drawn = all.filter((one) => one.values.some((value) => value !== null));
   return {
     type,
     title,
     categories: lines.map((row) => String(row[0] ?? "")),
-    series: head.slice(1).map((name, index) => ({ name: String(name ?? ""), values: lines.map((row) => numberOf(row[index + 1])) })),
+    series: drawn.length ? drawn : all,
   };
 }
 

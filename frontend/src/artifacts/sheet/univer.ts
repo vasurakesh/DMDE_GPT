@@ -28,7 +28,7 @@ export function openWorkbook(container: HTMLElement, data: IWorkbookData, { canE
     locales: { [LocaleType.EN_US]: mergeLocales(coreText, sortText, filterText, findText, conditionalText, validationText) },
     darkMode: dark,
     presets: [
-      UniverSheetsCorePreset({ container, header: canEdit, toolbar: canEdit, contextMenu: canEdit, disableAutoFocus: true }),
+      UniverSheetsCorePreset({ container, header: canEdit, toolbar: canEdit, contextMenu: canEdit }),
       UniverSheetsSortPreset(),
       UniverSheetsFilterPreset(),
       UniverSheetsFindReplacePreset(),
