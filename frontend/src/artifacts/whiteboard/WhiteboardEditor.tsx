@@ -5,7 +5,7 @@ import { convertToExcalidrawElements, Excalidraw, exportToBlob, exportToCanvas, 
 import type { ExcalidrawElement, NonDeletedExcalidrawElement } from "@excalidraw/excalidraw/element/types";
 import type { BinaryFiles, ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { FileJson, FileText, Image as ImageIcon, Shapes, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useCan } from "@/auth/session";
 import { Button } from "@/ui/Button";
@@ -25,7 +25,7 @@ declare global {
 window.EXCALIDRAW_ASSET_PATH = "/whiteboard/";
 
 export interface WhiteboardContent {
-  elements: ExcalidrawElement[];
+  elements?: ExcalidrawElement[];
   files?: BinaryFiles;
   /** What the AI model planned. It gets its shapes when the board is opened for the first time. */
   diagram?: Diagram;
@@ -33,13 +33,14 @@ export interface WhiteboardContent {
 
 const PADDING = 24;
 const LARGEST = 8000;
+/** The tools lie over the board, so what is shown gets some room around it. */
+const FIT = { fitToViewport: true, viewportZoomFactor: 0.75, maxZoom: 1 } as const;
 
 export default function WhiteboardEditor({ artifact, content, canEdit, onChange, onDownloads }: EditorProps<WhiteboardContent>) {
   const [board, setBoard] = useState<ExcalidrawImperativeAPI | null>(null);
   const [ai, setAi] = useState(false);
   const canUse = useCan()("artifacts.use");
   const dark = useDark();
-  const elements = useMemo(() => (content.diagram ? convertToExcalidrawElements(draw(content.diagram)) : content.elements), [content]);
   const version = useRef<number | null>(null);
   /** Whether the board was made to fit into the window. That is done once, on opening. */
   const shown = useRef(false);
@@ -49,8 +50,17 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
 
   useEffect(() => {
     if (!board) return;
-    // From now on the shapes are what counts, and the plan is no longer needed.
-    if (content.diagram && canEdit) tell.current(() => read(board));
+    let stop = false;
+    if (content.diagram) {
+      const { diagram } = content;
+      void fontReady().then(() => {
+        if (stop) return;
+        board.updateScene({ elements: convertToExcalidrawElements(draw(diagram)), captureUpdate: "NEVER" });
+        board.scrollToContent(undefined, FIT);
+        // From now on the shapes are what counts, and the plan is no longer needed.
+        if (canEdit) tell.current(() => read(board));
+      });
+    }
     onDownloads([
       { label: "PNG picture", Icon: ImageIcon, run: async () => downloadBlob(await exportToBlob(await picture(board)), fileName(title.current, "png")) },
       { label: "SVG drawing", Icon: Shapes, run: async () => downloadBlob(await toSvg(board), fileName(title.current, "svg")) },
@@ -64,11 +74,14 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
         },
       },
     ]);
-    return () => onDownloads([]);
-  }, [board, canEdit, content.diagram, onDownloads]);
+    return () => {
+      stop = true;
+      onDownloads([]);
+    };
+  }, [board, canEdit, content, onDownloads]);
 
   const changed = (now: readonly ExcalidrawElement[]) => {
-    if (board && now.length && !shown.current) board.scrollToContent(undefined, { fitToContent: true });
+    if (board && now.length && !shown.current) board.scrollToContent(undefined, FIT);
     if (board) shown.current = true;
     const next = hashElementsVersion(now);
     const before = version.current;
@@ -83,7 +96,7 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
     const [, top, right] = old.length ? getCommonBounds(old) : [0, 0, -120];
     const made = convertToExcalidrawElements(draw(diagram, { x: right + 120, y: top }));
     board.updateScene({ elements: [...old, ...made], captureUpdate: "IMMEDIATELY" });
-    board.scrollToContent(made, { fitToViewport: true, viewportZoomFactor: 0.8 });
+    board.scrollToContent(made, FIT);
   };
   return (
     <div className="relative flex h-full">
@@ -91,7 +104,7 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
         <Excalidraw
           excalidrawAPI={setBoard}
           initialData={{
-            elements,
+            elements: content.elements ?? [],
             files: content.files ?? {},
             appState: { currentItemRoughness: 0, currentItemFontFamily: PLAIN_FONT, currentItemStrokeWidth: 2 },
             scrollToContent: true,
@@ -108,7 +121,7 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
             canEdit && canUse ? (
               <Button size="sm" aria-pressed={ai} onClick={() => setAi(!ai)}>
                 <Sparkles className="text-accent size-4" aria-hidden />
-                AI help
+                <span className="max-md:sr-only">AI help</span>
               </Button>
             ) : null
           }
@@ -127,6 +140,15 @@ export default function WhiteboardEditor({ artifact, content, canEdit, onChange,
       )}
     </div>
   );
+}
+
+/** Shapes get the size of their text when they are made, so its font has to be there before. */
+async function fontReady() {
+  for (let tries = 0; tries < 40; tries += 1) {
+    // The library makes its fonts known a moment after it starts.
+    if ((await document.fonts.load("20px Nunito")).length) return;
+    await new Promise((done) => setTimeout(done, 50));
+  }
 }
 
 function read(board: ExcalidrawImperativeAPI): WhiteboardContent {

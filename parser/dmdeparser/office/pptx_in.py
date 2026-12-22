@@ -3,13 +3,16 @@
 Animations, SmartArt and drawings are left out. DMDEGPT keeps the original file for that reason.
 """
 
+import re
 import uuid
 from pathlib import Path
 
+from lxml import etree
 from pptx import Presentation
-from pptx.enum.dml import MSO_FILL
+from pptx.enum.dml import MSO_FILL, MSO_THEME_COLOR
 from pptx.enum.shapes import MSO_SHAPE, MSO_SHAPE_TYPE, PP_PLACEHOLDER
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.opc.constants import RELATIONSHIP_TYPE
 from pptx.oxml.ns import qn
 
 from ..blocks import ParseError
@@ -35,6 +38,14 @@ _CHARTS = (
     ("COLUMN_STACKED", "stacked"),
     ("COLUMN", "bar"),
 )
+# The names that the slide editor has too. Other colours of a theme get their value.
+_NAMED = {"bg1": "background", "tx1": "text", "accent1": "accent"}
+_OFFICE = {"lt1": "#ffffff", "dk1": "#000000", "lt2": "#e8e8e8", "dk2": "#0e2841"} | {
+    f"accent{n}": color
+    for n, color in enumerate(
+        ("#156082", "#e97132", "#196b24", "#0f9ed5", "#a02b93", "#4ea72e"), start=1
+    )
+}
 MAX_SLIDES = 500
 
 
@@ -50,7 +61,63 @@ def read(path: Path, assets: Path) -> dict:
     scale = min(WIDTH / deck.slide_width, HEIGHT / deck.slide_height)
     move = (WIDTH - deck.slide_width * scale) / 2, (HEIGHT - deck.slide_height * scale) / 2
     slides = [_slide(slide, pictures, (scale, scale, *move)) for slide in deck.slides]
-    return {"slides": slides}
+    theme, colors = _theme(deck)
+    for slide in slides:
+        for about in (slide, *slide["elements"]):
+            for key in {"background", "color", "fill"} & about.keys():
+                about[key] = _NAMED.get(about[key]) or colors.get(about[key]) or about[key]
+    return {"theme": theme, "slides": slides}
+
+
+def _theme(deck) -> tuple[dict, dict]:
+    """The colours and the font of a presentation, and the values of its named colours."""
+    master = deck.slide_master
+    values, font = dict(_OFFICE), "Calibri"
+    try:
+        blob = master.part.part_related_by(RELATIONSHIP_TYPE.THEME).blob
+        root = etree.fromstring(blob, etree.XMLParser(resolve_entities=False, no_network=True))
+        for one in root.find(f".//{qn('a:clrScheme')}"):
+            found = one[0].get("lastClr") or one[0].get("val") or ""
+            if re.fullmatch(r"[0-9A-Fa-f]{6}", found):
+                values[etree.QName(one).localname] = f"#{found.lower()}"
+        latin = root.find(f".//{qn('a:minorFont')}/{qn('a:latin')}")
+        font = clean(latin.get("typeface")) or font
+    except (KeyError, AttributeError, TypeError, IndexError, etree.XMLSyntaxError):
+        pass  # The colours of Office stand in for a theme that cannot be read.
+    places = master._element.find(qn("p:clrMap"))
+    places = dict(places.attrib) if places is not None else {}
+    usual = {"bg1": "lt1", "tx1": "dk1", "bg2": "lt2", "tx2": "dk2"}
+    colors = values | {
+        name: values.get(places.get(name, at), values[at]) for name, at in usual.items()
+    }
+    back, text, accent = colors["bg1"], colors["tx1"], colors["accent1"]
+    theme = {
+        "id": "file",
+        "name": "From the file",
+        "background": back,
+        "surface": _mix(back, text, 0.07),
+        "text": text,
+        "muted": _mix(back, text, 0.65),
+        "accent": accent,
+        "onAccent": "#ffffff" if _light(accent) < 0.6 else "#0b1220",
+        "series": [colors[f"accent{n}"] for n in range(1, 7)],
+        "font": font,
+    }
+    return theme, colors
+
+
+def _parts(color: str) -> list[int]:
+    return [int(color[at : at + 2], 16) for at in (1, 3, 5)]
+
+
+def _mix(first: str, second: str, share: float) -> str:
+    pairs = zip(_parts(first), _parts(second), strict=True)
+    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in pairs)
+
+
+def _light(color: str) -> float:
+    red, green, blue = _parts(color)
+    return (0.299 * red + 0.587 * green + 0.114 * blue) / 255
 
 
 def _slide(slide, pictures, place) -> dict:
@@ -103,6 +170,8 @@ def _shape(shape, pictures, place) -> list[dict]:
         fill = _fill(shape)
         if fill:
             look = {"align": "center", "valign": "middle"} if not text else {}
+            if fill == "accent" and text.get("color") == "text":
+                text["color"] = "onAccent"  # What PowerPoint writes on its shapes.
             return [element | look | text | {"type": "shape", "shape": name, "fill": fill}]
     if not text:
         return []
@@ -168,11 +237,26 @@ def _fill(shape) -> str | None:
     return "accent" if style is not None and not has_none else None
 
 
+_SCHEME = {
+    MSO_THEME_COLOR.BACKGROUND_1: "bg1",
+    MSO_THEME_COLOR.BACKGROUND_2: "bg2",
+    MSO_THEME_COLOR.TEXT_1: "tx1",
+    MSO_THEME_COLOR.TEXT_2: "tx2",
+    MSO_THEME_COLOR.LIGHT_1: "lt1",
+    MSO_THEME_COLOR.LIGHT_2: "lt2",
+    MSO_THEME_COLOR.DARK_1: "dk1",
+    MSO_THEME_COLOR.DARK_2: "dk2",
+} | {getattr(MSO_THEME_COLOR, f"ACCENT_{n}"): f"accent{n}" for n in range(1, 7)}
+
+
 def _color(color) -> str | None:
-    try:
-        return f"#{str(color.rgb).lower()}" if color is not None and color.type else None
-    except AttributeError:  # A colour of the theme has only a name.
+    """A value, or the name of a colour of the theme."""
+    if color is None or not color.type:
         return None
+    try:
+        return f"#{str(color.rgb).lower()}"
+    except AttributeError:
+        return _SCHEME.get(color.theme_color)
 
 
 def _chart(chart) -> dict | None:

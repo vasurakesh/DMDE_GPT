@@ -53,6 +53,7 @@ export default function DocumentEditor({ artifact, content, canEdit, onChange }:
     },
     [artifact.id, toast],
   );
+  const [, setIsReady] = useState(false);
   const parts = useMemo(() => [...extensions(artifact.id), Target], [artifact.id]);
   const editor = useEditor({
     extensions: parts,
@@ -76,6 +77,8 @@ export default function DocumentEditor({ artifact, content, canEdit, onChange }:
         return true;
       },
     },
+    // The number of words is known only now, and has to be shown.
+    onCreate: () => setIsReady(true),
     onUpdate: () => save(),
   });
   const editorNow = useRef(editor);

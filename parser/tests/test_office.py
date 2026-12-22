@@ -9,6 +9,9 @@ import pytest
 from docx import Document
 from PIL import Image
 from pptx import Presentation
+from pptx.enum.dml import MSO_THEME_COLOR
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.util import Pt
 
 from dmdeparser import office
 from dmdeparser.blocks import ParseError
@@ -338,6 +341,41 @@ def test_a_presentation_can_be_edited_in_powerpoint_and_comes_back(made, load):
     assert (title["x"], title["w"], title["size"]) == (60, 1160, 44)
     assert second["background"] == "#0f172a"
     assert second["elements"][0]["rows"] == [["Part", "Cost"], ["Deck", "12"]]
+
+
+def test_a_presentation_brings_its_own_colours(tmp_path, load):
+    deck = Presentation()
+    slide = deck.slides.add_slide(deck.slide_layouts[5])
+    slide.shapes.title.text = "Hello"
+    slide.shapes.title.text_frame.paragraphs[0].runs[
+        0
+    ].font.color.theme_color = MSO_THEME_COLOR.ACCENT_2
+    box = slide.shapes.add_shape(MSO_SHAPE.OVAL, 0, 0, Pt(90), Pt(90))
+    box.text_frame.text = "Go"
+    path = tmp_path / "own.pptx"
+    deck.save(str(path))
+    content = load(path, "pptx")[0]
+    theme = content["theme"]
+    # These are the colours of the empty presentation of python-pptx.
+    assert (theme["background"], theme["text"], theme["accent"]) == (
+        "#ffffff",
+        "#000000",
+        "#4f81bd",
+    )
+    title, shape = content["slides"][0]["elements"]
+    assert title["color"] == "#c0504d"
+    assert (shape["fill"], shape["color"]) == ("accent", "onAccent")
+
+
+def test_the_lines_of_a_table_have_the_colour_of_the_slide(made):
+    theme = {"background": "#111827", "text": "#ffffff", "accent": "#7cb0f5"}
+    table = {"type": "table", "x": 0, "y": 0, "w": 200, "h": 80, "rows": [["A"], ["1"]]}
+    content = {"theme": theme, "slides": [{"elements": [table]}]}
+    [shape] = Presentation(made(content, "slides", "pptx").open("rb")).slides[0].shapes
+    about = shape.table.cell(1, 0)._tc.tcPr
+    names = [one.tag.split("}")[1] for one in about]
+    assert names == ["lnL", "lnR", "lnT", "lnB", "solidFill"]
+    assert about[0][0][0].get("val") == "111827"
 
 
 def test_a_chart_leaves_out_a_column_of_words(made):

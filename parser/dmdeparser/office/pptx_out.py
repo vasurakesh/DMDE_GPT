@@ -191,6 +191,18 @@ class _Slide:
                 cell.fill.solid()
                 name = "accent" if is_header else ("surface" if row_index % 2 else "background")
                 cell.fill.fore_color.rgb = self._color(name, "background")
+                self._border(cell)
+
+    def _border(self, cell):
+        """Thin lines in the colour of the slide, where PowerPoint would draw white ones."""
+        about = cell._tc.get_or_add_tcPr()
+        for place, side in enumerate(("a:lnL", "a:lnR", "a:lnT", "a:lnB")):
+            line = about.makeelement(qn(side), {"w": str(UNIT)})
+            fill = line.makeelement(qn("a:solidFill"), {})
+            color = str(self._color("background", "background"))
+            fill.append(fill.makeelement(qn("a:srgbClr"), {"val": color}))
+            line.append(fill)
+            about.insert(place, line)
 
     def _shape(self, element):
         x, y, w, h = self._box(element)

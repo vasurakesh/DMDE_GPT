@@ -23,7 +23,7 @@ export function LearningPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <div className="mr-auto">
+        <div className="mr-auto basis-72 grow">
           <h1 className="text-xl font-semibold">Learning</h1>
           <p className="text-muted">Flashcards and quizzes from your documents. Only you see your progress.</p>
         </div>
@@ -84,12 +84,17 @@ function Shown({ overview }: { overview: Overview }) {
             {schedule.map((one) => {
               const at = new Date(`${one.date}T12:00`);
               return (
-                <li key={one.date} title={`${date.format(at)}: ${one.cards} cards`} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                <li key={one.date} title={`${date.format(at)}: ${one.cards} cards`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                   <span className="text-muted text-xs tabular-nums">{one.cards || ""}</span>
                   <span aria-hidden className="bg-accent w-full max-w-10 rounded-t" style={{ height: `${(one.cards / most) * 70}%`, minHeight: one.cards ? 3 : 0 }} />
                   <span className="text-muted text-xs">
                     <span className="sr-only">{date.format(at)}</span>
-                    <span aria-hidden>{day.format(at)}</span>
+                    <span aria-hidden className="max-sm:hidden">
+                      {day.format(at)}
+                    </span>
+                    <span aria-hidden className="sm:hidden">
+                      {day.format(at).slice(0, 1)}
+                    </span>
                   </span>
                 </li>
               );
