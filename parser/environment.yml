@@ -12,6 +12,8 @@ dependencies:
   - pypdfium2
   - pillow
   - openpyxl
+  - python-docx
+  - python-pptx
   - beautifulsoup4
   - marko
   - tesseract

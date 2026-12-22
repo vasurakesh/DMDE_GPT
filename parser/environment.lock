@@ -306,3 +306,6 @@ https://conda.anaconda.org/conda-forge/noarch/rtree-1.4.1-pyh11ca60a_0.conda#73f
 https://conda.anaconda.org/conda-forge/linux-64/ruff-0.17.8-hf19af3b_0.conda#9111a73291d2ec76c937219bc9e9046a
 https://conda.anaconda.org/conda-forge/linux-64/scipy-1.18.1-py313hb5f73ae_5.conda#4ccc3612c5fccec5afe080b6c442818f
 https://conda.anaconda.org/conda-forge/linux-64/tesseract-5.5.6-h9f0f3d7_0.conda#f7406b4eaa3268ccf76a49c624d44237
+https://conda.anaconda.org/conda-forge/noarch/python-docx-1.2.0-pyhff2d567_0.conda#acd1d843d04fec96fa33240eb4d70347
+https://conda.anaconda.org/conda-forge/noarch/python-pptx-1.0.2-pyhcf101f3_1.conda#925de3d2ef1ba95037e55e2c7e82b7ee
+https://conda.anaconda.org/conda-forge/noarch/xlsxwriter-3.2.9-pyhd8ed1ab_0.conda#fa127b9f29f64174437524d0d61432f4

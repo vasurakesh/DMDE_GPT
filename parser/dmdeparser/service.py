@@ -1,6 +1,9 @@
 """Watches the job folder. This folder is the parser's only contact with the rest of DMDEGPT.
 
 The ingest worker writes jobs/ID/input and jobs/ID/request.json, and creates jobs/ID/ready last.
+A second container, the converter, runs the same program on a folder of its own, for the files that
+people make and edit. An export or an import does not wait there behind a long scan.
+
 The parser answers with jobs/ID/output/ and creates jobs/ID/done last. The first line of `done`
 is "ok" or "error", and the second line explains an error.
 """
@@ -13,6 +16,7 @@ import resource
 import time
 from pathlib import Path
 
+from . import office
 from .blocks import ParseError
 from .convert import parse
 
@@ -32,6 +36,9 @@ def handle(folder: Path):
     output = folder / "output"
     output.mkdir(exist_ok=True)
     try:
+        if request.get("task", "parse") != "parse":
+            _office(request, folder, output)
+            return "ok"
         document = parse(
             folder / "input",
             extension=request["extension"],
@@ -50,6 +57,20 @@ def handle(folder: Path):
         # The message may quote the document, so only its kind is logged.
         log.error("parse_failed %s: %s", folder.name, type(error).__name__)
         return f"error\n{FAILED}"
+
+
+def _office(request: dict, folder: Path, output: Path):
+    if request["task"] == "import":
+        office.load(folder / "input", extension=request["extension"], output=output)
+    else:
+        office.export(
+            json.loads((folder / "input").read_text(encoding="utf-8")),
+            kind=request["kind"],
+            target=request["format"],
+            title=request["title"],
+            assets=folder / "assets",
+            output=output,
+        )
 
 
 def _child(pipe):
