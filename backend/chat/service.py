@@ -1,0 +1,143 @@
+"""Everything that changes a conversation."""
+
+from datetime import timedelta
+
+from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
+from audit.service import record
+from core import valkey
+from core.exceptions import Conflict
+from models_registry.models import RegisteredModel
+
+from . import streams
+from .models import Conversation, Message
+from .reasoning import recommend_level
+
+TITLE_LENGTH = 60
+
+
+def create_conversation(user, *, is_temporary=False) -> Conversation:
+    expires = None
+    if is_temporary:
+        expires = timezone.now() + timedelta(hours=settings.TEMPORARY_CHAT_HOURS)
+    return Conversation.objects.create(user=user, is_temporary=is_temporary, expires_at=expires)
+
+
+def choose_model(model_id) -> RegisteredModel:
+    models = RegisteredModel.objects.filter(
+        is_active=True, provider__is_enabled=True, role=RegisteredModel.Role.CHAT
+    )
+    model = (
+        models.filter(pk=model_id).first() if model_id else models.filter(is_default=True).first()
+    )
+    if model is None:
+        text = "This model is not available." if model_id else "No AI model has been set up yet."
+        raise ValidationError({"model": [text]})
+    return model
+
+
+@transaction.atomic
+def ask(request, conversation, *, content, parent_id, model_id, level) -> tuple[Message, Message]:
+    """Add a question under `parent_id` and queue its answer."""
+    conversation = _lock(conversation)
+    parent = None
+    if parent_id is not None:
+        parent = conversation.messages.filter(pk=parent_id, role=Message.Role.ASSISTANT).first()
+        if parent is None:
+            raise ValidationError({"parent": ["This message is not in the conversation."]})
+    question = Message.objects.create(
+        conversation=conversation, parent=parent, role=Message.Role.USER, content=content
+    )
+    if not conversation.title:
+        conversation.title = _title_from(content)
+    return question, _queue_answer(request, conversation, question, model_id, level)
+
+
+@transaction.atomic
+def regenerate(request, answer: Message, *, model_id, level) -> Message:
+    """Queue another answer to the same question and keep the old one."""
+    conversation = _lock(answer.conversation)
+    if answer.role != Message.Role.ASSISTANT:
+        raise ValidationError({"detail": ["Only an answer can be regenerated."]})
+    return _queue_answer(request, conversation, answer.parent, model_id, level)
+
+
+def _lock(conversation) -> Conversation:
+    locked = Conversation.objects.select_for_update().get(pk=conversation.pk)
+    if locked.messages.filter(status__in=Message.ACTIVE).exists():
+        raise Conflict("Wait for the current answer to finish, or stop it first.")
+    return locked
+
+
+def _queue_answer(request, conversation, question, model_id, level) -> Message:
+    model = choose_model(model_id)
+    if level == "auto":
+        level = recommend_level(question.content)
+    answer = Message.objects.create(
+        conversation=conversation,
+        parent=question,
+        role=Message.Role.ASSISTANT,
+        status=Message.Status.PENDING,
+        model=model,
+        reasoning_level=level if model.reasoning else "",
+    )
+    conversation.current_message = answer
+    conversation.last_message_at = timezone.now()
+    conversation.save()
+    # Who asked, when and which model. The text itself is not copied into the audit log.
+    record(
+        "chat.ask",
+        request=request,
+        target=conversation,
+        detail={"message": str(answer.pk), "model": model.display_name},
+    )
+    transaction.on_commit(lambda: enqueue(answer.pk))
+    return answer
+
+
+def enqueue(message_id):
+    try:
+        valkey.client().xadd(streams.JOBS, {"message_id": str(message_id)})
+    except Exception:
+        Message.objects.filter(pk=message_id).update(
+            status=Message.Status.FAILED, error="The chat queue is not available. Try again."
+        )
+        raise
+
+
+def stop(message: Message):
+    """Ask the worker to stop. It keeps what was written so far."""
+    if message.status in Message.ACTIVE:
+        valkey.client().set(streams.cancel_key(message.pk), "1", ex=streams.ACTIVE_TTL_SECONDS)
+
+
+def delete(request, conversation: Conversation):
+    with transaction.atomic():
+        conversation.deleted_at = timezone.now()
+        conversation.save(update_fields=["deleted_at"])
+        record("chat.delete", request=request, target=conversation)
+    for message in conversation.messages.filter(status__in=Message.ACTIVE):
+        stop(message)
+
+
+def _title_from(content: str) -> str:
+    line = " ".join(content.split())
+    if len(line) <= TITLE_LENGTH:
+        return line
+    return line[:TITLE_LENGTH].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
+def export_markdown(conversation: Conversation) -> str:
+    from .context import branch
+
+    parts = [f"# {conversation.title or 'Conversation'}"]
+    if conversation.current_message:
+        for message in branch(conversation.current_message):
+            name = "You" if message.role == Message.Role.USER else "DMDEGPT"
+            if message.model:
+                name += f" ({message.model.display_name})"
+            parts.append(f"## {name}\n\n{message.content}")
+    return "\n\n".join(parts) + "\n"
