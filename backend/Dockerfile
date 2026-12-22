@@ -8,7 +8,7 @@ RUN --mount=type=secret,id=build_ca \
     pip install --no-cache-dir --quiet uv==0.11.32 && uv sync --frozen --no-dev
 
 FROM python:3.13-slim
-RUN useradd --uid 10001 --no-create-home app && install -d -o app -g app /data/files /data/jobs
+RUN useradd --uid 10001 --no-create-home app && install -d -o app -g app /data/files /data/jobs /data/studio-jobs
 WORKDIR /app
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 COPY --from=build /app/.venv .venv

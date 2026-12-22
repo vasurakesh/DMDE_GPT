@@ -1,7 +1,7 @@
 import { ApiError, csrfToken } from "./client";
 
 /** Send a file. `fetch` cannot report how much of it has been sent, so this uses the older API. */
-export function upload<T>(path: string, file: File, onProgress: (percent: number) => void): Promise<T> {
+export function upload<T>(path: string, file: File, onProgress: (percent: number) => void, more: Record<string, string> = {}): Promise<T> {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("POST", `/api/${path}`);
@@ -24,6 +24,7 @@ export function upload<T>(path: string, file: File, onProgress: (percent: number
     };
     const form = new FormData();
     form.append("file", file);
+    for (const [name, value] of Object.entries(more)) form.append(name, value);
     request.send(form);
   });
 }

@@ -1,4 +1,4 @@
-import { ArrowUp, BookOpen, ChevronDown, Clock, Paperclip, Square } from "lucide-react";
+import { ArrowUp, BookOpen, ChevronDown, Clock, GraduationCap, Paperclip, Square } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import { FileInput } from "@/knowledge/UploadArea";
@@ -134,6 +134,18 @@ export function Composer(props: Props) {
               onChange={(value) => props.onLevel(value as ReasoningChoice)}
             />
           </Menu>
+        )}
+        {sources && (
+          <Button
+            variant="ghost"
+            aria-pressed={sources.mode === "tutor"}
+            title="Explains step by step, and checks whether you understood"
+            className={cn(picker, sources.mode === "tutor" && "bg-accent-soft text-ink")}
+            onClick={() => sources.setMode(sources.mode === "tutor" ? "ask" : "tutor")}
+          >
+            <GraduationCap className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">Tutor</span>
+          </Button>
         )}
         {temporary && (
           <Button

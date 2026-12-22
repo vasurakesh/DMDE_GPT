@@ -1,6 +1,6 @@
 [project]
 name = "dmdegpt-backend"
-version = "0.3.0"
+version = "0.4.0"
 description = "DMDEGPT web API and workers"
 requires-python = ">=3.13,<3.14"
 dependencies = [

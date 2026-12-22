@@ -5,7 +5,7 @@ import structlog
 from . import env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 DEBUG = env.flag("DMDEGPT_DEBUG", False)
 SECRET_KEY = env.text("DMDEGPT_SECRET_KEY")

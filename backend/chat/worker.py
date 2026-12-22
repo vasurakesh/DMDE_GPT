@@ -414,6 +414,7 @@ def _claim(message_id) -> dict | None:
                 context_tokens=model.context_tokens,
                 reserve=model.max_output_tokens,
                 background=known.text,
+                rules=context.TUTOR_RULES if question.mode == Message.Mode.TUTOR else "",
             )
         except context.ContextTooLarge:
             job["error"] = context.TOO_LONG

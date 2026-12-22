@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DMDEGPT API
-  version: 0.3.0
+  version: 0.4.0
 paths:
   /api/admin/audit:
     get:
@@ -3118,10 +3118,12 @@ components:
       enum:
       - ask
       - compare
+      - tutor
       type: string
       description: |-
         * `ask` - Answer
         * `compare` - Compare documents
+        * `tutor` - Teach step by step
     AnswerOptionsRequest:
       type: object
       properties:

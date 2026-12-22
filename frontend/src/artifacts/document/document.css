@@ -1,0 +1,154 @@
+/* The paper looks the same in the dark theme, because the file will look like this too. */
+.paper {
+  color-scheme: light;
+  background: #ffffff;
+  color: #152021;
+  font-family: Calibri, Carlito, "Inter Variable", sans-serif;
+  font-size: 11pt;
+  line-height: 1.35;
+}
+.paper .ProseMirror {
+  min-height: 60vh;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+.paper .ProseMirror :is(p, ul, ol, table, pre, blockquote, hr) {
+  margin-bottom: 8pt;
+}
+.paper :is(h1, h2, h3, h4) {
+  color: #111827;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 14pt 0 5pt;
+}
+.paper .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.paper h1 {
+  font-size: 20pt;
+}
+.paper h2 {
+  font-size: 16pt;
+}
+.paper h3 {
+  font-size: 13pt;
+}
+.paper h4 {
+  font-size: 12pt;
+}
+.paper ul {
+  list-style: disc;
+  padding-left: 24px;
+}
+.paper ol {
+  list-style: decimal;
+  padding-left: 26px;
+}
+.paper :is(li, td, th) > :is(p, ul, ol) {
+  margin-bottom: 2pt;
+}
+.paper a {
+  color: #0f5f9e;
+  text-decoration: underline;
+}
+.paper blockquote {
+  border-left: 3px solid #cbd5d5;
+  padding-left: 12px;
+  color: #445253;
+}
+.paper code {
+  font-family: "JetBrains Mono Variable", monospace;
+  font-size: 0.87em;
+}
+.paper pre {
+  background: #f3f6f6;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+}
+.paper table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+.paper :is(td, th) {
+  border: 1px solid #b9c4c4;
+  padding: 4px 7px;
+  position: relative;
+  text-align: left;
+  vertical-align: top;
+}
+.paper th {
+  background: #eef2f2;
+  font-weight: 700;
+}
+.paper .selectedCell::after {
+  background: #0f766e26;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.paper img {
+  display: block;
+  height: auto;
+  margin-bottom: 8pt;
+  max-width: 100%;
+}
+.paper img[data-align="center"] {
+  margin-inline: auto;
+}
+.paper img[data-align="right"] {
+  margin-left: auto;
+}
+.paper .ProseMirror-selectednode:is(img, [data-page-break]) {
+  outline: 2px solid #0f766e;
+}
+.paper [data-missing] {
+  color: #586768;
+}
+.paper [data-page-break] {
+  align-items: center;
+  color: #586768;
+  display: flex;
+  font-size: 9pt;
+  gap: 10px;
+  margin: 18px 0;
+}
+.paper [data-page-break]::before,
+.paper [data-page-break]::after {
+  border-top: 1px dashed #9aa9aa;
+  content: "";
+  flex: 1;
+}
+.paper ins {
+  background: #d9f2e1;
+  color: #125c30;
+  text-decoration: underline;
+}
+.paper del {
+  background: #fde7e4;
+  color: #a1281c;
+  text-decoration: line-through;
+}
+.paper [data-change="format"] {
+  background: #e4ecfb;
+}
+.paper [data-comment] {
+  background: #fdf0c4;
+  border-bottom: 2px solid #d9a514;
+}
+.paper .ai-target {
+  background: #cfe9e5;
+}
+.paper .is-editor-empty:first-child::before {
+  color: #8a9999;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.paper .page-text {
+  color: #586768;
+  font-size: 9pt;
+  white-space: pre-wrap;
+}

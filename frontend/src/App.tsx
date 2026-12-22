@@ -5,6 +5,8 @@ import { BrowserRouter, Route, Routes } from "react-router";
 import { AdminLayout } from "@/admin/AdminLayout";
 import { adminPages } from "@/admin/pages";
 import { queryClient } from "@/api/query";
+import { ArtifactPage } from "@/artifacts/ArtifactPage";
+import { ArtifactsPage } from "@/artifacts/ArtifactsPage";
 import { FirstPasswordPage } from "@/auth/FirstPasswordPage";
 import { LoginPage } from "@/auth/LoginPage";
 import { useSession } from "@/auth/session";
@@ -15,9 +17,10 @@ import { LibrariesPage } from "@/knowledge/LibrariesPage";
 import { LibraryPage } from "@/knowledge/LibraryPage";
 import { SearchPage } from "@/knowledge/SearchPage";
 import { Shell } from "@/layout/Shell";
+import { LearningPage } from "@/learning/LearningPage";
 import { NotesPage } from "@/memory/NoteList";
 import { NewNotePage, NotePage } from "@/memory/NotePage";
-import { ProjectActivity, ProjectChats, ProjectLayout, ProjectMemory, ProjectNotes } from "@/projects/ProjectPage";
+import { ProjectActivity, ProjectArtifacts, ProjectChats, ProjectLayout, ProjectMemory, ProjectNotes } from "@/projects/ProjectPage";
 import { ProjectSettings } from "@/projects/ProjectSettings";
 import { ProjectSources } from "@/projects/ProjectSources";
 import { ProjectsPage } from "@/projects/ProjectsPage";
@@ -56,12 +59,18 @@ function Pages() {
                 <Route path=":id" element={<ProjectLayout />}>
                   <Route index element={<ProjectChats />} />
                   <Route path="sources" element={<ProjectSources />} />
+                  <Route path="artifacts" element={<ProjectArtifacts />} />
                   <Route path="notes" element={<ProjectNotes />} />
                   <Route path="memory" element={<ProjectMemory />} />
                   <Route path="activity" element={<ProjectActivity />} />
                   <Route path="settings" element={<ProjectSettings />} />
                 </Route>
               </Route>
+              <Route path="artifacts">
+                <Route index element={<ArtifactsPage />} />
+                <Route path=":id" element={<ArtifactPage />} />
+              </Route>
+              <Route path="learning" element={<LearningPage />} />
               <Route path="notes">
                 <Route index element={<NotesPage />} />
                 <Route path="new" element={<NewNotePage />} />

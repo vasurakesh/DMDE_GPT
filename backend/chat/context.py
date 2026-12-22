@@ -16,6 +16,14 @@ SYSTEM_PROMPT = (
     "something, tell them to use the Remember button below their message."
 )
 
+TUTOR_RULES = """
+The user wants to learn and understand, so teach instead of only answering.
+- Explain in small steps and plain words, and give a short example.
+- End with one question that checks whether the user understood, and wait for the answer.
+- When the user answers it, say first whether that is right and why. Then go on, or explain the same
+  point in another way.
+- For an exercise, give a hint before the solution. Give the solution when the user asks for it.
+""".strip()
 
 TOO_LONG = (
     "This message, together with your instructions and those of the project, is too long for the "

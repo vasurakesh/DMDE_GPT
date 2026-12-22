@@ -1,6 +1,6 @@
 # Administration
 
-Run commands in the installation directory, such as `/opt/dmdegpt-0.3.0`.
+Run commands in the installation directory, such as `/opt/dmdegpt-0.4.0`.
 
 ## Accounts and roles
 
@@ -100,7 +100,7 @@ machine. The search index is included, so nothing has to be indexed again. Model
 included. For a nightly backup, add this to root's crontab:
 
 ```
-0 2 * * * /opt/dmdegpt-0.3.0/backup.sh /mnt/backup-disk
+0 2 * * * /opt/dmdegpt-0.4.0/backup.sh /mnt/backup-disk
 ```
 
 ## Upgrading

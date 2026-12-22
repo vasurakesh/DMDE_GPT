@@ -129,7 +129,8 @@ export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMo
     error,
     chips,
     canCompare,
-    mode: canCompare ? mode : ("ask" as const),
+    // Comparing needs several documents, and teaching goes with any sources or none.
+    mode: mode === "compare" && !canCompare ? ("ask" as const) : mode,
     setMode,
     allowed: can("knowledge.read"),
     canAttach: can("knowledge.use"),
