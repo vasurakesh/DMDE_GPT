@@ -90,7 +90,10 @@ sudo ./import-model.sh models/qwen3-reranker-0.6b-q8_0.gguf qwen3-reranker --rol
 
 Without the second model the search works, but it cannot leave out passages that do not fit.
 
-The search models use the processor. RERANK_SPEED
+The search models use the processor. On our test machine with four cores and no GPU, a search took
+about 15 seconds with the default settings, nearly all of it for the second model. More cores
+shorten this. Under Administration, Knowledge, "Passages found by a search" at 10 instead of 24
+made it about 7 seconds, and still found the right page first for all of our test questions.
 
 **Scanned pages.** `DMDEGPT_OCR_LANGUAGES` in `.env` names the languages to recognize, such as
 `eng,deu,fra`. The image contains 125 languages. Run `sudo ./install.sh` after a change. It applies
@@ -112,11 +115,16 @@ Optional. Files are then checked with ClamAV before anything reads them, and wai
 not running.
 
 1. Build the bundle with `scripts/build-bundle.sh --with-image clamav/clamav:stable`.
-2. On a connected machine, run `docker run --rm -v "$PWD/clamav:/var/lib/clamav" clamav/clamav:stable
-   freshclam`, and copy the `clamav` directory into the installation directory. Repeat this as
-   often as you can: old signatures miss new malware. ClamAV loads new files by itself.
+2. On a connected machine, download the signatures:
+
+   ```sh
+   mkdir clamav && docker run --rm -v "$PWD/clamav:/var/lib/clamav" clamav/clamav:stable freshclam
+   ```
+
+   Copy the `clamav` directory into the installation directory. Repeat this as often as you can:
+   old signatures miss new malware. ClamAV notices new files by itself.
 3. Append `:compose.clamav.yaml` to `COMPOSE_FILE` in `.env` and run `sudo ./install.sh`. ClamAV
-   needs about 2 GB of memory and a few minutes to start.
+   needs up to 2 GB of memory, and a minute to start.
 
 ## Using an Ollama server you already have
 

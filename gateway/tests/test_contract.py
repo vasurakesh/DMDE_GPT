@@ -106,6 +106,13 @@ async def test_answer_without_reasoning(gateway):
     assert joined(events, "content") == "Hello wörld"
 
 
+async def test_a_request_can_only_lower_the_temperature(gateway, engine):
+    for limit, expected in ((0.2, 0.2), (0.9, 0.5)):
+        await generate(gateway, max_temperature=limit)
+        sent = engine.requests[-1]
+        assert sent.get("options", sent)["temperature"] == expected
+
+
 async def test_disconnecting_stops_the_engine_and_frees_the_slot(gateway, engine):
     engine.mode = "slow"
     async with gateway.stream("POST", "/v1/generate", json=question()) as response:

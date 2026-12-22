@@ -17,6 +17,7 @@ from .models import Citation, Message
 # The rest is for the conversation so far, the rules and the question.
 PASSAGE_SHARE = 0.75
 MIN_PASSAGE_TOKENS = 400
+MAX_TEMPERATURE = 0.3  # Facts from documents need no imagination.
 
 
 class SourcesError(Exception):
@@ -70,7 +71,8 @@ def prepare(job) -> Prepared:
         raise SourcesError("This message is too long for the selected model.") from error
     from .worker import request_for
 
-    return Prepared(request_for(job, built.messages), passages, partial, built.trimmed)
+    request = request_for(job, built.messages) | {"max_temperature": MAX_TEMPERATURE}
+    return Prepared(request, passages, partial, built.trimmed)
 
 
 NOTHING_READY = (

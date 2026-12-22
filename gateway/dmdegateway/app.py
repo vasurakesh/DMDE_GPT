@@ -162,6 +162,9 @@ async def _events(state: GatewayState, body: GenerateRequest):
         async with queue.slot(body.user_id, body.priority):
             started = time.monotonic()
             finished = None
+            if body.max_temperature is not None:
+                cooler = min(model.temperature, body.max_temperature)
+                model = model.model_copy(update={"temperature": cooler})
             async for event in adapter.generate(model, body):
                 if isinstance(event, Finished):
                     finished = event

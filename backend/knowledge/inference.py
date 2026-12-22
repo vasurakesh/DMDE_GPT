@@ -80,6 +80,7 @@ def generate(model, messages: list[dict], *, user_id="") -> str:
         "user_id": str(user_id),
         "messages": messages,
         "reasoning_level": "fast" if "fast" in model.reasoning else None,
+        "max_temperature": 0.3,
     }
     parts, finished = [], False
     try:

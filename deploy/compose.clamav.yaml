@@ -11,6 +11,9 @@ services:
     environment:
       CLAMAV_NO_FRESHCLAMD: "true" # It cannot reach the internet. You bring the signatures.
       CLAMAV_NO_MILTERD: "true"
+      # Without these, files above ClamAV's own limits could not be checked.
+      CLAMD_CONF_StreamMaxLength: ${DMDEGPT_MAX_UPLOAD_MB:-200}M
+      CLAMD_CONF_MaxFileSize: ${DMDEGPT_MAX_UPLOAD_MB:-200}M
     volumes: ["./clamav:/var/lib/clamav"]
     networks: [data]
     healthcheck:
