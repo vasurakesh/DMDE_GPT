@@ -19,7 +19,7 @@
 5. `chat.consumers` sends that stream to the browser over a WebSocket. A browser that reconnects
    continues after the last piece it saw.
 
-If a worker dies, another one takes its jobs over after 45 seconds and starts the answer again.
+If a worker dies, another one takes its jobs over within about a minute and starts the answer again.
 
 ## Rules the code follows
 

@@ -8,7 +8,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 compose exec -T postgres pg_dump -U dmdegpt_owner -d dmdegpt --format=custom >"$work/database.dump"
-cp -r .env VERSION secrets certs "$work/"
+cp -a .env VERSION secrets certs "$work/"
 file="$target/dmdegpt-$(date +%Y%m%d-%H%M%S).tar.gz"
 tar -czf "$file" -C "$work" .
 sha256sum "$file" | awk '{print $1}' >"$file.sha256"

@@ -14,9 +14,9 @@ tar -xzf "$file" -C "$work"
 say "Stopping the services"
 compose down
 [ ! -d secrets ] || mv secrets "secrets.before-restore-$(date +%s)"
-cp -r "$work/secrets" secrets
-cp -r "$work/certs/." certs/
-cp "$work/.env" .env
+cp -a "$work/secrets" secrets
+cp -a "$work/certs/." certs/
+cp -a "$work/.env" .env
 
 say "Restoring the database"
 # The database is made again, so that it takes on the passwords in the backup.
@@ -27,4 +27,4 @@ compose exec -T postgres pg_restore -U dmdegpt_owner -d dmdegpt --exit-on-error 
 say "Starting the services"
 compose up --detach --wait --wait-timeout 300
 manage audit_verify
-say "The backup was restored."
+say "The backup was restored. The keys from before are in secrets.before-restore-*: delete them when all is well."
