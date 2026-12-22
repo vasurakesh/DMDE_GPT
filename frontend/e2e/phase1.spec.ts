@@ -105,7 +105,7 @@ test("administration pages show the real state", async ({ page }) => {
   await signIn(page, ADMIN, ADMIN_PASSWORD);
   await page.getByRole("link", { name: "Administration" }).click();
   const services = page.getByRole("table", { name: "Services" });
-  await expect(services.getByText("Working", { exact: true })).toHaveCount(5);
+  await expect(services.getByText("Working", { exact: true })).toHaveCount(8);
   await page.getByRole("link", { name: "Roles" }).click();
   await expect(page.getByRole("table", { name: /^Roles/ }).getByRole("row")).toHaveCount(8);
   await page.getByRole("link", { name: "Models", exact: true }).click();

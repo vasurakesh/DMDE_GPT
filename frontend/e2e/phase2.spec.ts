@@ -11,7 +11,9 @@ const row = (page: Page, title: string) => page.getByRole("row", { name: new Reg
 
 async function search(page: Page, text: string) {
   await page.goto(`/knowledge/search?${new URLSearchParams({ q: text })}`);
-  await expect(page.getByLabel("Searching")).toHaveCount(0, { timeout: 90_000 });
+  // Wait for the outcome, or a check that something is absent would pass while the search runs.
+  const outcome = page.getByText("Nothing fits this search").or(page.locator("main ol > li"));
+  await expect(outcome.first()).toBeVisible({ timeout: 90_000 });
 }
 
 test("documents are found, cited, compared, and closed to people without access", async ({
