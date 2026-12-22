@@ -1,0 +1,88 @@
+import { Check, Copy } from "lucide-react";
+import { type ComponentProps, memo, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
+import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+
+export function useCopy() {
+  const [copied, setCopied] = useState(false);
+  const copy = async (text: string) => {
+    await navigator.clipboard.writeText(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return { copied, copy };
+}
+
+function CodeBlock({ children, node, ...rest }: ComponentProps<"pre"> & { node?: unknown }) {
+  void node;
+  const ref = useRef<HTMLPreElement>(null);
+  const { copied, copy } = useCopy();
+  const className = (children as { props?: { className?: string } } | undefined)?.props?.className ?? "";
+  const language = /language-([\w+#-]+)/.exec(className)?.[1];
+  return (
+    <div className="bg-code overflow-hidden rounded-lg border">
+      <div className="text-muted flex items-center justify-between border-b px-3 py-1.5 text-xs">
+        <span>{language ?? "text"}</span>
+        <button
+          type="button"
+          className="hover:text-ink flex items-center gap-1.5"
+          onClick={() => copy(ref.current?.textContent ?? "")}
+        >
+          {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+          {copied ? "Copied" : "Copy code"}
+        </button>
+      </div>
+      <pre ref={ref} className="overflow-x-auto p-3 leading-relaxed" {...rest}>
+        {children}
+      </pre>
+    </div>
+  );
+}
+
+const components = {
+  pre: CodeBlock,
+  table: ({ children }: ComponentProps<"table">) => (
+    <div className="overflow-x-auto">
+      <table className="min-w-full">{children}</table>
+    </div>
+  ),
+  a: ({ children, href }: ComponentProps<"a">) => (
+    <a href={href} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  ),
+  // The model cannot know of real images, and loading one would call another server.
+  img: ({ alt }: ComponentProps<"img">) => <span className="text-muted">[Image: {alt || "not shown"}]</span>,
+};
+
+/** Models often write \( \) and \[ \] for mathematics. Code is left as it is. */
+export function normalizeMath(text: string): string {
+  return text
+    .split(/(```[\s\S]*?(?:```|$)|`[^`\n]*`)/)
+    .map((part, index) =>
+      index % 2
+        ? part
+        : part
+            .replace(/\\\[([\s\S]+?)\\\]/g, (_, math) => `\n$$\n${math.trim()}\n$$\n`)
+            .replace(/\\\((.+?)\\\)/g, (_, math) => `$${math}$`),
+    )
+    .join("");
+}
+
+/** Raw HTML in an answer is shown as text, never run. */
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
+  return (
+    <div className="answer">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: true }]]}
+        rehypePlugins={[rehypeKatex, rehypeHighlight]}
+        components={components}
+      >
+        {normalizeMath(text)}
+      </ReactMarkdown>
+    </div>
+  );
+});
