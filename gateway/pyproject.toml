@@ -1,0 +1,34 @@
+[project]
+name = "dmdegpt-gateway"
+version = "0.1.0"
+description = "DMDEGPT AI Model Gateway"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "fastapi>=0.168,<0.169",
+  "httpx>=0.29,<0.30",
+  "uvicorn[standard]>=0.58,<0.59",
+  "structlog>=26.1,<27",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2,<10", "pytest-asyncio>=1.5,<2", "ruff>=0.17,<0.18"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "RUF012"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["."]

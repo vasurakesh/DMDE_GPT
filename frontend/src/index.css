@@ -1,0 +1,209 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --canvas: #ffffff;
+  --panel: #f5f7f7;
+  --raised: #ffffff;
+  --hover: #e9eded;
+  --line: #dde3e3;
+  --ink: #152021;
+  --muted: #586768;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcf0ed;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warning: #8a5a00;
+  --warning-soft: #fdf3dc;
+  --code: #f3f6f6;
+  --syntax-keyword: #a02b7a;
+  --syntax-string: #18703c;
+  --syntax-number: #9a4a00;
+  --syntax-title: #1f5fae;
+}
+.dark {
+  --canvas: #14191a;
+  --panel: #0f1314;
+  --raised: #1c2324;
+  --hover: #242d2e;
+  --line: #2c3637;
+  --ink: #e6ecec;
+  --muted: #9aa9aa;
+  --accent: #2dab9f;
+  --accent-ink: #06201d;
+  --accent-soft: #14332f;
+  --danger: #f48a7f;
+  --danger-soft: #3a1b18;
+  --warning: #e3b355;
+  --warning-soft: #33280f;
+  --code: #0f1314;
+  --syntax-keyword: #e79acb;
+  --syntax-string: #86d29f;
+  --syntax-number: #eeb07a;
+  --syntax-title: #8fbdf2;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-code: var(--code);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-canvas text-ink font-sans text-sm antialiased;
+  }
+  button:not(:disabled),
+  [role="button"],
+  [role="menuitem"] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  * {
+    border-color: var(--line);
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+}
+
+/* Answers written in Markdown */
+.answer {
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.answer > * + * {
+  margin-top: 0.9em;
+}
+.answer :is(h1, h2, h3, h4) {
+  font-weight: 650;
+  line-height: 1.3;
+  margin-top: 1.5em;
+}
+.answer > :first-child {
+  margin-top: 0;
+}
+.answer h1 {
+  font-size: 1.35em;
+}
+.answer h2 {
+  font-size: 1.2em;
+}
+.answer h3 {
+  font-size: 1.08em;
+}
+.answer ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.answer ol {
+  list-style: decimal;
+  padding-left: 1.6em;
+}
+.answer li + li,
+.answer li > * + * {
+  margin-top: 0.35em;
+}
+.answer li::marker {
+  color: var(--muted);
+}
+.answer .contains-task-list {
+  list-style: none;
+  padding-left: 0.2em;
+}
+.answer a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.answer blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 1em;
+  color: var(--muted);
+}
+.answer hr {
+  border-top: 1px solid var(--line);
+}
+.answer :not(pre) > code {
+  background: var(--hover);
+  border-radius: 4px;
+  padding: 0.12em 0.35em;
+}
+.answer code {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+}
+.answer th,
+.answer td {
+  border-bottom: 1px solid var(--line);
+  padding: 0.45em 0.8em 0.45em 0;
+  text-align: left;
+  vertical-align: top;
+}
+.answer th {
+  font-weight: 600;
+}
+.answer .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--muted);
+}
+.hljs-keyword,
+.hljs-literal,
+.hljs-selector-tag,
+.hljs-type {
+  color: var(--syntax-keyword);
+}
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-attr {
+  color: var(--syntax-string);
+}
+.hljs-number,
+.hljs-symbol,
+.hljs-variable,
+.hljs-template-variable {
+  color: var(--syntax-number);
+}
+.hljs-title,
+.hljs-section,
+.hljs-name,
+.hljs-built_in {
+  color: var(--syntax-title);
+}
+.hljs-deletion {
+  color: var(--danger);
+}

@@ -1,0 +1,100 @@
+# Developer guide
+
+| Directory | Contents |
+|---|---|
+| `backend/` | Django: API, database, chat worker, ingestion worker, scheduler |
+| `gateway/` | FastAPI: model queues and engine adapters |
+| `parser/` | Reads files in a container without a network: Docling, Tesseract, LibreOffice |
+| `inference/` | The llama.cpp server for the embedding and reranking models |
+| `frontend/` | React and TypeScript, and the nginx configuration |
+| `deploy/` | Everything that is copied to a server |
+| `scripts/` | Builds images and the offline bundle |
+| `evaluation/` | Test documents, questions about them, and a script that counts right answers |
+
+## How an answer is made
+
+1. The browser posts a question. `chat.service` stores it with an empty answer and adds a job to
+   a Valkey stream.
+2. `chat.worker` takes the job, builds the context, and calls the gateway.
+3. The gateway waits for a free place in the model's queue, calls Ollama or vLLM through an
+   adapter, and returns one JSON object a line.
+4. The worker writes the pieces to a stream of their own and saves the text every two seconds.
+5. `chat.consumers` sends that stream to the browser over a WebSocket. A browser that reconnects
+   continues after the last piece it saw.
+
+If a worker dies, another one takes its jobs over within about a minute and starts the answer again.
+
+## How a document becomes searchable
+
+1. `knowledge.files` stores the upload under a random name, checks its type by its contents, and
+   `knowledge.tasks.process` takes it in the ingestion worker.
+2. `knowledge.scanner` asks ClamAV, if there is one.
+3. `knowledge.parser_client` puts the file in a folder that only the parser shares, and waits. The
+   parser writes the text, the headings, the position of every paragraph, and images of the pages.
+4. `knowledge.chunking` makes sections, which the model reads, and smaller parts, which are searched.
+5. `knowledge.ingest` has the gateway embed the parts and stores them in Qdrant with the list of
+   people and groups who may read them. Only then does the new version replace the old one.
+
+## How a question about documents is answered
+
+`chat.sourced` rewrites the question, `knowledge.retrieval` searches by meaning and by words,
+reads what it found from PostgreSQL with the person's rights, and has it reranked. The model gets
+numbered passages. `knowledge.grounding` then checks each statement against the passage it cites,
+and marks the citations that do not fit.
+
+The web service has no connection to the models. A search from the Knowledge pages goes through a
+queue to the chat worker.
+
+## Rules the code follows
+
+- An endpoint is closed until it names its permissions in `required_permissions`. The table in
+  `tests/test_access.py` must list every endpoint, for all seven roles, or the tests fail.
+- Every query for a conversation starts from `Conversation.objects.visible_to(user)`.
+- Every query for a document starts from `Document.objects.visible_to(user)`. The access list in the
+  search index only makes searches faster; PostgreSQL decides.
+- Text from documents is data. It reaches the model between marks that the text cannot imitate, and
+  no answer can start an action.
+- Changes that matter call `audit.service.record` in the same transaction.
+- Model names and addresses live in the database, never in code.
+- The interface loads nothing from other servers. The content security policy enforces it.
+
+## Running it
+
+```sh
+docker run -d -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=dmdegpt postgres:18-alpine
+docker run -d -p 127.0.0.1:6379:6379 valkey/valkey:9.2-alpine
+docker run -d -p 127.0.0.1:6333:6333 qdrant/qdrant:v1.21.0-unprivileged
+export DMDEGPT_SECRET_KEY=dev DMDEGPT_DB_USER=postgres DMDEGPT_DB_PASSWORD=dev \
+  DMDEGPT_GATEWAY_TOKEN=dev GATEWAY_TOKEN=dev DMDEGPT_SECURE_COOKIES=false \
+  DMDEGPT_TRUSTED_ORIGINS=http://localhost:5173
+
+cd backend && uv sync && uv run python manage.py migrate
+uv run python manage.py create_super_admin me
+uv run uvicorn dmdegpt.asgi:application --reload      # and, in other terminals:
+uv run python manage.py run_chat_worker
+uv run celery -A dmdegpt worker -Q ingest             # and the parser container, see parser/
+cd gateway && uv sync && uv run uvicorn dmdegateway.app:app --port 8100 --reload
+cd frontend && pnpm install && pnpm dev               # http://localhost:5173
+```
+
+## Tests
+
+```sh
+cd backend && uv run pytest          # needs the three containers above
+cd gateway && uv run pytest          # adapter contract, against simulated engines
+docker build -t dmdegpt/parser:dev parser             # its tests run inside the image: see ci.yml
+cd frontend && pnpm lint && pnpm test
+E2E_PASSWORD=... pnpm e2e            # in a browser, against an installed system with models
+```
+
+`evaluation/evaluate.py` measures the search, and with `--answers` the model, on an installed system.
+Run it when you change chunking, search, prompts or models.
+
+After changing the API, run
+`uv run python manage.py spectacular --file ../docs/openapi.yaml`, then `pnpm api` in `frontend`.
+
+## Adding a model engine
+
+Write an adapter in `gateway/dmdegateway/adapters.py`, add its kind to `schemas.py` and to
+`ModelProvider.Kind`, and add a server that speaks its format to `tests/engines.py`. The adapter is
+ready when it passes `tests/test_contract.py`.

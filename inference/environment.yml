@@ -1,0 +1,7 @@
+# What the search models need. environment.lock holds the exact files. It is made with:
+#   micromamba create -n inference -f environment.yml
+#   micromamba env export -n inference --explicit >environment.lock
+name: inference
+channels: [conda-forge]
+dependencies:
+  - llama.cpp=13209=cpu*

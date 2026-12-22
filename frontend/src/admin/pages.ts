@@ -1,0 +1,26 @@
+import type { ComponentType } from "react";
+
+import { AuditPage } from "./AuditPage";
+import { GroupsPage } from "./GroupsPage";
+import { KnowledgePage } from "./KnowledgePage";
+import { ModelsPage } from "./ModelsPage";
+import { OverviewPage } from "./OverviewPage";
+import { RolesPage } from "./RolesPage";
+import { UsersPage } from "./UsersPage";
+
+export interface AdminPage {
+  path: string;
+  label: string;
+  permission: string;
+  Page: ComponentType;
+}
+
+export const adminPages: AdminPage[] = [
+  { path: "overview", label: "Overview", permission: "system.view", Page: OverviewPage },
+  { path: "users", label: "Users", permission: "users.view", Page: UsersPage },
+  { path: "groups", label: "Groups", permission: "groups.manage", Page: GroupsPage },
+  { path: "roles", label: "Roles", permission: "users.view", Page: RolesPage },
+  { path: "models", label: "Models", permission: "models.manage", Page: ModelsPage },
+  { path: "knowledge", label: "Knowledge", permission: "knowledge.admin", Page: KnowledgePage },
+  { path: "audit", label: "Audit log", permission: "audit.view", Page: AuditPage },
+];

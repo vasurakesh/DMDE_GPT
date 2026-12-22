@@ -1,0 +1,97 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_PASSWORD: dev, POSTGRES_DB: dmdegpt }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1" --health-interval 3s --health-retries 20
+      valkey:
+        image: valkey/valkey:9.2-alpine
+        ports: ["6379:6379"]
+      qdrant:
+        image: qdrant/qdrant:v1.21.0-unprivileged
+        ports: ["6333:6333"]
+    env:
+      DMDEGPT_SECRET_KEY: only-for-ci-0123456789012345678901234567890123456789
+      DMDEGPT_DB_USER: postgres
+      DMDEGPT_DB_PASSWORD: dev
+      DMDEGPT_GATEWAY_TOKEN: only-for-ci
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv==0.11.32
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - name: The committed API description is current
+        run: |
+          uv run python manage.py spectacular --file /tmp/openapi.yaml --fail-on-warn
+          diff /tmp/openapi.yaml ../docs/openapi.yaml
+      - run: uv run pytest -n 4
+
+  gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: gateway } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv==0.11.32
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check .
+      - run: uv run pytest
+
+  parser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag parser parser
+      - name: Test with the real models, without a network
+        run: |
+          docker run --rm --network none --volume "$PWD/parser:/app:ro" \
+            --volume "$PWD/evaluation/documents:/documents:ro" --env TEST_DOCUMENTS=/documents \
+            --env RUFF_NO_CACHE=true parser \
+            sh -c "ruff check . && ruff format --check . && python -m pytest -q -p no:cacheprovider"
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --global pnpm@10.28.0
+      - run: pnpm install --frozen-lockfile
+      - name: The generated API types are current
+        run: pnpm api && git diff --exit-code src/api/schema.d.ts
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm build
+
+  deployment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning -x -P deploy deploy/*.sh deploy/postgres/*.sh scripts/*.sh
+      - run: scripts/build-images.sh
+      - name: Install, and check that nothing can reach the internet
+        run: |
+          for image in $(sed -nE 's/^ *image: ([^$]+)$/\1/p' deploy/compose.yaml); do docker pull --quiet "$image"; done
+          echo "first long password" | deploy/install.sh --hostname localhost --admin root
+          deploy/verify-offline.sh

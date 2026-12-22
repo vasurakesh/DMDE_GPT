@@ -1,0 +1,7 @@
+# Gives Ollama the server's NVIDIA GPUs. install.sh adds this file when it finds one.
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]

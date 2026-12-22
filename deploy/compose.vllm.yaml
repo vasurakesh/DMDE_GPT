@@ -1,0 +1,30 @@
+# vLLM, for production servers with NVIDIA GPUs. See "Using vLLM" in the installation manual.
+services:
+  vllm:
+    restart: unless-stopped
+    pull_policy: never
+    image: ${VLLM_IMAGE:?Set VLLM_IMAGE in .env}
+    security_opt: ["no-new-privileges:true"]
+    ipc: host
+    command:
+      - /models/${VLLM_MODEL_DIR:?Set VLLM_MODEL_DIR in .env}
+      - --served-model-name=${VLLM_MODEL_NAME:?Set VLLM_MODEL_NAME in .env}
+      - --max-model-len=${VLLM_CONTEXT:-32768}
+      - --gpu-memory-utilization=${VLLM_GPU_MEMORY:-0.9}
+      - --reasoning-parser=${VLLM_REASONING_PARSER:-qwen3}
+    environment:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      VLLM_NO_USAGE_STATS: "1"
+      DO_NOT_TRACK: "1"
+    volumes: ["./models:/models:ro"]
+    networks: [engine]
+    deploy:
+      resources:
+        reservations:
+          devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 900s

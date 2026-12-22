@@ -1,0 +1,270 @@
+# DMDEGPT. Every image is already on this server: nothing is ever pulled.
+name: dmdegpt
+
+x-hardened: &hardened
+  restart: unless-stopped
+  pull_policy: never
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  tmpfs: [/tmp]
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: "5" }
+
+x-backend: &backend
+  <<: *hardened
+  image: dmdegpt/backend:${DMDEGPT_VERSION}
+  secrets: &backend-secrets [secret_key, db_app_password, valkey_password, gateway_token, qdrant_key]
+  environment: &backend-environment
+    DMDEGPT_SECRET_KEY_FILE: /run/secrets/secret_key
+    DMDEGPT_ALLOWED_HOSTS: ${DMDEGPT_HOSTNAME},localhost,web
+    DMDEGPT_TRUSTED_ORIGINS: https://${DMDEGPT_HOSTNAME}
+    DMDEGPT_DB_HOST: postgres
+    DMDEGPT_DB_USER: dmdegpt_app
+    DMDEGPT_DB_PASSWORD_FILE: /run/secrets/db_app_password
+    DMDEGPT_VALKEY_URL: redis://valkey:6379/0
+    DMDEGPT_VALKEY_PASSWORD_FILE: /run/secrets/valkey_password
+    DMDEGPT_GATEWAY_URL: http://model-gateway:8100
+    DMDEGPT_GATEWAY_TOKEN_FILE: /run/secrets/gateway_token
+    DMDEGPT_QDRANT_URL: http://qdrant:6333
+    DMDEGPT_QDRANT_API_KEY_FILE: /run/secrets/qdrant_key
+    DMDEGPT_MAX_UPLOAD_MB: ${DMDEGPT_MAX_UPLOAD_MB:-200}
+    DMDEGPT_MAX_PAGES: ${DMDEGPT_MAX_PAGES:-2000}
+    DMDEGPT_OCR_LANGUAGES: ${DMDEGPT_OCR_LANGUAGES:-eng}
+    DMDEGPT_PARSER_TIMEOUT_MINUTES: ${DMDEGPT_PARSER_TIMEOUT_MINUTES:-60}
+    DMDEGPT_DELETED_DOCUMENT_DAYS: ${DMDEGPT_DELETED_DOCUMENT_DAYS:-30}
+    DMDEGPT_SOURCE_TOKENS: ${DMDEGPT_SOURCE_TOKENS:-24000}
+    DMDEGPT_RATE_UPLOAD: ${DMDEGPT_RATE_UPLOAD:-120/min}
+    DMDEGPT_RATE_SEARCH: ${DMDEGPT_RATE_SEARCH:-30/min}
+    DMDEGPT_SESSION_IDLE_MINUTES: ${DMDEGPT_SESSION_IDLE_MINUTES:-480}
+    DMDEGPT_LOGIN_MAX_FAILURES: ${DMDEGPT_LOGIN_MAX_FAILURES:-5}
+    DMDEGPT_LOGIN_LOCK_MINUTES: ${DMDEGPT_LOGIN_LOCK_MINUTES:-15}
+    DMDEGPT_RATE_LOGIN: ${DMDEGPT_RATE_LOGIN:-20/min}
+    DMDEGPT_RATE_GENERATE: ${DMDEGPT_RATE_GENERATE:-30/min}
+    DMDEGPT_TEMPORARY_CHAT_HOURS: ${DMDEGPT_TEMPORARY_CHAT_HOURS:-24}
+    DMDEGPT_DELETED_CHAT_DAYS: ${DMDEGPT_DELETED_CHAT_DAYS:-30}
+    DMDEGPT_LOG_LEVEL: ${DMDEGPT_LOG_LEVEL:-INFO}
+  depends_on: &backend-depends
+    migrate: { condition: service_completed_successfully }
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+    qdrant: { condition: service_healthy }
+
+services:
+  nginx:
+    <<: *hardened
+    image: dmdegpt/frontend:${DMDEGPT_VERSION}
+    ports:
+      - "${DMDEGPT_HTTPS_PORT:-443}:8443"
+      - "${DMDEGPT_HTTP_PORT:-80}:8080"
+    volumes: ["./certs:/etc/nginx/certs:ro"]
+    networks: [edge, app]
+    depends_on:
+      web: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--no-check-certificate", "-O", "/dev/null", "https://127.0.0.1:8443/healthz"]
+      interval: 15s
+      timeout: 5s
+
+  web:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      WEB_WORKERS: ${DMDEGPT_WEB_WORKERS:-2}
+      TMPDIR: /data/files/incoming  # Uploads are large, and /tmp is in memory.
+    volumes: ["files:/data/files"]
+    networks: [app, data]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health/ready', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+
+  chat-worker:
+    <<: *backend
+    command: ["python", "manage.py", "run_chat_worker"]
+    networks: [data, ai]
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/chat-worker-alive -mmin -1 | grep -q ."]
+      interval: 15s
+      start_period: 30s
+
+  scheduler:
+    <<: *backend
+    command: ["celery", "-A", "dmdegpt", "worker", "--beat", "--schedule", "/tmp/schedule", "--concurrency", "1", "--hostname", "scheduler@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "scheduler@dmdegpt"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+
+  # Reads new documents and puts them in the search index.
+  ingest-worker:
+    <<: *backend
+    command: ["celery", "-A", "dmdegpt", "worker", "--queues", "ingest", "--concurrency", "${DMDEGPT_INGEST_WORKERS:-2}", "--hostname", "ingest@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files", "jobs:/data/jobs"]
+    networks: [data, ai]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "ingest@dmdegpt"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+
+  # Opens files from anyone, so it has no network at all. The jobs directory is its only contact.
+  parser:
+    <<: *hardened
+    image: dmdegpt/parser:${DMDEGPT_VERSION}
+    network_mode: none
+    environment:
+      PARSER_THREADS: ${PARSER_THREADS:-4}
+      PARSER_MEMORY_GB: ${PARSER_MEMORY_GB:-8}
+    volumes: ["jobs:/jobs"]
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/parser-alive -mmin -1 | grep -q ."]
+      interval: 15s
+      start_period: 30s
+
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py grant_app_role"]
+    secrets: [secret_key, db_owner_password, valkey_password, gateway_token, qdrant_key]
+    environment:
+      <<: *backend-environment
+      DMDEGPT_DB_USER: dmdegpt_owner
+      DMDEGPT_DB_PASSWORD_FILE: /run/secrets/db_owner_password
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  model-gateway:
+    <<: *hardened
+    image: dmdegpt/gateway:${DMDEGPT_VERSION}
+    secrets: [gateway_token]
+    environment:
+      GATEWAY_TOKEN_FILE: /run/secrets/gateway_token
+    networks: [ai, engine]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+
+  # The models that search and sort documents. import-model.sh adds them.
+  inference:
+    <<: *hardened
+    image: dmdegpt/inference:${DMDEGPT_VERSION}
+    volumes: ["./models:/models:ro"]
+    networks: [engine]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ok <&3"]
+      interval: 15s
+      timeout: 5s
+
+  ollama:
+    restart: unless-stopped
+    pull_policy: never
+    image: ollama/ollama:0.40.25
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: ${OLLAMA_NUM_PARALLEL:-2}
+      OLLAMA_MAX_LOADED_MODELS: ${OLLAMA_MAX_LOADED_MODELS:-1}
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
+    volumes:
+      - ollama:/root/.ollama
+      - ./models:/import:ro
+    networks: [engine]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 5s
+
+  postgres:
+    restart: unless-stopped
+    pull_policy: never
+    image: postgres:18-alpine
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    logging: *logging
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=${POSTGRES_SHARED_BUFFERS:-256MB}"]
+    shm_size: 256m
+    secrets: [db_owner_password, db_app_password]
+    environment:
+      POSTGRES_DB: dmdegpt
+      POSTGRES_USER: dmdegpt_owner
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_owner_password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --data-checksums
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./postgres:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      # Over TCP, because the server that runs the first setup listens on a socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "dmdegpt_owner", "-d", "dmdegpt"]
+      interval: 5s
+      start_period: 60s
+
+  valkey:
+    <<: *hardened
+    image: valkey/valkey:9.2-alpine
+    user: valkey
+    secrets: [valkey_password]
+    command:
+      - sh
+      - -c
+      - exec valkey-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$(cat /run/secrets/valkey_password)"
+    volumes: ["valkey:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/valkey_password) valkey-cli ping | grep -q PONG"]
+      interval: 5s
+
+  qdrant:
+    <<: *hardened
+    image: qdrant/qdrant:v1.21.0-unprivileged
+    secrets: [qdrant_key]
+    command: ["bash", "-c", "QDRANT__SERVICE__API_KEY=$$(cat /run/secrets/qdrant_key) exec ./qdrant"]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__ENABLE_STATIC_CONTENT: "false"
+      QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
+      QDRANT__STORAGE__TEMP_PATH: /qdrant/storage/temp
+    volumes: ["qdrant:/qdrant/storage"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ready <&3"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # The only network that a person's browser reaches. Without address translation, nginx can
+  # answer browsers but cannot open connections to the outside.
+  edge:
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
+  # Internal networks have no route off this server.
+  app: { internal: true }
+  data: { internal: true }
+  ai: { internal: true }
+  engine: { internal: true }
+
+volumes:
+  postgres:
+  valkey:
+  ollama:
+  qdrant:
+  files:
+  jobs:
+
+secrets:
+  secret_key: { file: ./secrets/secret_key }
+  db_owner_password: { file: ./secrets/db_owner_password }
+  db_app_password: { file: ./secrets/db_app_password }
+  valkey_password: { file: ./secrets/valkey_password }
+  gateway_token: { file: ./secrets/gateway_token }
+  qdrant_key: { file: ./secrets/qdrant_key }

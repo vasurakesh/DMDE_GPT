@@ -1,0 +1,52 @@
+[project]
+name = "dmdegpt-backend"
+version = "0.2.0"
+description = "DMDEGPT web API and workers"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+  "django>=5.2.20,<5.3",
+  "djangorestframework>=3.18,<3.19",
+  "drf-spectacular>=0.30,<0.31",
+  "channels>=4.3,<4.4",
+  "celery>=5.7,<5.8",
+  "redis>=8.2,<8.3",
+  "psycopg[binary,pool]>=3.3,<3.4",
+  "argon2-cffi>=25.1,<26",
+  "httpx>=0.29,<0.30",
+  "uvicorn[standard]>=0.58,<0.59",
+  "structlog>=26.1,<27",
+  "psutil>=7,<8",
+  "packaging",  # Needed by the Valkey transport of Celery, which does not declare it.
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-django>=4.14,<5",
+  "pytest-asyncio>=1.5,<2",
+  "daphne>=4.2,<5",  # channels.testing imports it
+  "ruff>=0.17,<0.18",
+  "pytest-xdist>=3.9.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ", "ASYNC", "RUF"]
+ignore = ["RUF012", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

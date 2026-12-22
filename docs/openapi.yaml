@@ -1,0 +1,3850 @@
+openapi: 3.0.3
+info:
+  title: DMDEGPT API
+  version: 0.2.0
+paths:
+  /api/admin/audit:
+    get:
+      operationId: admin_audit_list
+      parameters:
+      - in: query
+        name: action
+        schema:
+          type: string
+        description: Action prefix, such as auth or users.
+      - in: query
+        name: actor
+        schema:
+          type: string
+        description: Username contains.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAuditLogList'
+          description: ''
+  /api/admin/groups:
+    get:
+      operationId: admin_groups_list
+      description: Groups decide who can read what, so every change of their members
+        is recorded.
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+          description: ''
+    post:
+      operationId: admin_groups_create
+      description: Groups decide who can read what, so every change of their members
+        is recorded.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+          description: ''
+  /api/admin/groups/{id}:
+    get:
+      operationId: admin_groups_retrieve
+      description: Groups decide who can read what, so every change of their members
+        is recorded.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+          description: ''
+    patch:
+      operationId: admin_groups_partial_update
+      description: Groups decide who can read what, so every change of their members
+        is recorded.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGroupRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+          description: ''
+    delete:
+      operationId: admin_groups_destroy
+      description: Groups decide who can read what, so every change of their members
+        is recorded.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/knowledge:
+    get:
+      operationId: admin_knowledge_retrieve
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeStatus'
+          description: ''
+  /api/admin/knowledge/settings:
+    patch:
+      operationId: admin_knowledge_settings_partial_update
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRetrievalSettingsRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RetrievalSettings'
+          description: ''
+  /api/admin/libraries:
+    get:
+      operationId: admin_libraries_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLibraryOwnerList'
+          description: ''
+  /api/admin/libraries/{id}:
+    patch:
+      operationId: admin_libraries_partial_update
+      description: Give a library to someone else, for example when its owner has
+        left.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLibraryOwnerRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryOwner'
+          description: ''
+  /api/admin/models:
+    get:
+      operationId: admin_models_list
+      description: Record each create, update and delete together with the change
+        itself.
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegisteredModel'
+          description: ''
+    post:
+      operationId: admin_models_create
+      description: Record each create, update and delete together with the change
+        itself.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisteredModelRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredModel'
+          description: ''
+  /api/admin/models/{id}:
+    get:
+      operationId: admin_models_retrieve
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredModel'
+          description: ''
+    patch:
+      operationId: admin_models_partial_update
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRegisteredModelRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredModel'
+          description: ''
+    delete:
+      operationId: admin_models_destroy
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/models/{id}/default:
+    post:
+      operationId: admin_models_default_create
+      description: Make an active model the default for its role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegisteredModel'
+          description: ''
+  /api/admin/models/status:
+    get:
+      operationId: admin_models_status_retrieve
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistryStatus'
+          description: ''
+  /api/admin/overview:
+    get:
+      operationId: admin_overview_retrieve
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Overview'
+          description: ''
+  /api/admin/providers:
+    get:
+      operationId: admin_providers_list
+      description: Record each create, update and delete together with the change
+        itself.
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Provider'
+          description: ''
+    post:
+      operationId: admin_providers_create
+      description: Record each create, update and delete together with the change
+        itself.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProviderRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+          description: ''
+  /api/admin/providers/{id}:
+    get:
+      operationId: admin_providers_retrieve
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+          description: ''
+    patch:
+      operationId: admin_providers_partial_update
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProviderRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provider'
+          description: ''
+    delete:
+      operationId: admin_providers_destroy
+      description: Record each create, update and delete together with the change
+        itself.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/roles:
+    get:
+      operationId: admin_roles_list
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Role'
+          description: ''
+  /api/admin/users:
+    get:
+      operationId: admin_users_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: admin_users_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/admin/users/{id}:
+    get:
+      operationId: admin_users_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: admin_users_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/admin/users/{id}/logins:
+    get:
+      operationId: admin_users_logins_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLoginEventList'
+          description: ''
+  /api/admin/users/{id}/unlock:
+    post:
+      operationId: admin_users_unlock_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/auth/login:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/auth/password:
+    post:
+      operationId: auth_password_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/auth/session:
+    get:
+      operationId: auth_session_retrieve
+      description: Current sign-in state. Also sets the CSRF cookie that the login
+        form needs.
+      tags:
+      - auth
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionState'
+          description: ''
+  /api/conversations:
+    get:
+      operationId: conversations_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - conversations
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedConversationList'
+          description: ''
+    post:
+      operationId: conversations_create
+      tags:
+      - conversations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConversationRequest'
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+  /api/conversations/{id}:
+    get:
+      operationId: conversations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+    patch:
+      operationId: conversations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConversationRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Conversation'
+          description: ''
+    delete:
+      operationId: conversations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/conversations/{id}/export:
+    get:
+      operationId: conversations_export_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            text/markdown:
+              schema:
+                type: string
+          description: ''
+  /api/conversations/{id}/messages:
+    get:
+      operationId: conversations_messages_list
+      description: Every message, in all branches.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+          description: ''
+    post:
+      operationId: conversations_messages_create
+      description: Ask a question. To edit an earlier question, send its parent again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - conversations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AskResult'
+          description: ''
+  /api/knowledge/chunks/{id}:
+    get:
+      operationId: knowledge_chunks_retrieve
+      description: The place in a document that a citation points to.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Chunk'
+          description: ''
+  /api/knowledge/documents:
+    get:
+      operationId: knowledge_documents_list
+      description: Documents of all libraries together, for choosing sources.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: ready
+        schema:
+          type: boolean
+        description: Only documents that can be searched already.
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentList'
+          description: ''
+  /api/knowledge/documents/{id}:
+    get:
+      operationId: knowledge_documents_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+          description: ''
+    patch:
+      operationId: knowledge_documents_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDocumentDetailRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentDetail'
+          description: ''
+    delete:
+      operationId: knowledge_documents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/knowledge/documents/{id}/access:
+    get:
+      operationId: knowledge_documents_access_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentAccess'
+          description: ''
+    put:
+      operationId: knowledge_documents_access_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentAccessRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentAccess'
+          description: ''
+  /api/knowledge/documents/{id}/versions:
+    post:
+      operationId: knowledge_documents_versions_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Version'
+          description: ''
+  /api/knowledge/libraries:
+    get:
+      operationId: knowledge_libraries_list
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Library'
+          description: ''
+    post:
+      operationId: knowledge_libraries_create
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Library'
+          description: ''
+  /api/knowledge/libraries/{id}:
+    get:
+      operationId: knowledge_libraries_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Library'
+          description: ''
+    patch:
+      operationId: knowledge_libraries_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLibraryRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Library'
+          description: ''
+    delete:
+      operationId: knowledge_libraries_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/knowledge/libraries/{id}/access:
+    get:
+      operationId: knowledge_libraries_access_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryAccess'
+          description: ''
+    put:
+      operationId: knowledge_libraries_access_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LibraryAccessRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryAccess'
+          description: ''
+  /api/knowledge/libraries/{id}/documents:
+    get:
+      operationId: knowledge_libraries_documents_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: ready
+        schema:
+          type: boolean
+        description: Only documents that can be searched already.
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: tag
+        schema:
+          type: string
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDocumentList'
+          description: ''
+    post:
+      operationId: knowledge_libraries_documents_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          description: ''
+  /api/knowledge/my-files:
+    post:
+      operationId: knowledge_my_files_create
+      description: Adds a file to the person's own library, which is made at the first
+        upload.
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+          description: ''
+  /api/knowledge/principals:
+    get:
+      operationId: knowledge_principals_list
+      description: People and groups to share with, by name.
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Principal'
+          description: ''
+  /api/knowledge/search:
+    post:
+      operationId: knowledge_search_create
+      tags:
+      - knowledge
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchHit'
+          description: ''
+  /api/knowledge/versions/{id}/changes:
+    get:
+      operationId: knowledge_versions_changes_list
+      description: What changed since an earlier version.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: since
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Change'
+          description: ''
+  /api/knowledge/versions/{id}/file:
+    get:
+      operationId: knowledge_versions_file_retrieve
+      description: The original file, always as a download. A browser must never run
+        what someone uploaded.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/knowledge/versions/{id}/pages/{number}:
+    get:
+      operationId: knowledge_versions_pages_retrieve
+      description: A picture of one page.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            image/webp:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/knowledge/versions/{id}/retry:
+    post:
+      operationId: knowledge_versions_retry_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '202':
+          description: No response body
+  /api/knowledge/versions/{id}/sections:
+    get:
+      operationId: knowledge_versions_sections_list
+      description: The text of a version as it was read, for documents without pages.
+      parameters:
+      - in: query
+        name: around
+        schema:
+          type: integer
+        description: Start at this position.
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - knowledge
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSectionList'
+          description: ''
+  /api/me/preferences:
+    put:
+      operationId: me_preferences_update
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+          description: ''
+  /api/me/sessions:
+    get:
+      operationId: me_sessions_list
+      tags:
+      - me
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSession'
+          description: ''
+    delete:
+      operationId: me_sessions_destroy
+      description: Sign out every other browser.
+      tags:
+      - me
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/messages/{id}/regenerate:
+    post:
+      operationId: messages_regenerate_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messages
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerOptionsRequest'
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/messages/{id}/stop:
+    post:
+      operationId: messages_stop_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - messages
+      security:
+      - session: []
+      responses:
+        '202':
+          description: No response body
+  /api/models:
+    get:
+      operationId: models_list
+      tags:
+      - models
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailableModel'
+          description: ''
+components:
+  schemas:
+    AccessLevelEnum:
+      enum:
+      - view
+      - edit
+      - manage
+      type: string
+    AnswerModeEnum:
+      enum:
+      - ask
+      - compare
+      type: string
+      description: |-
+        * `ask` - Answer
+        * `compare` - Compare documents
+    AnswerOptionsRequest:
+      type: object
+      properties:
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+    AskRequest:
+      type: object
+      properties:
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+        content:
+          type: string
+          minLength: 1
+          maxLength: 100000
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/SourcesRequest'
+          nullable: true
+          description: Leave it out for an answer without documents.
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/AnswerModeEnum'
+          default: ask
+      required:
+      - content
+    AskResult:
+      type: object
+      properties:
+        question:
+          $ref: '#/components/schemas/Message'
+        answer:
+          $ref: '#/components/schemas/Message'
+        conversation:
+          $ref: '#/components/schemas/Conversation'
+      required:
+      - answer
+      - conversation
+      - question
+    AuditLog:
+      type: object
+      properties:
+        seq:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+        actor_id:
+          type: string
+          format: uuid
+          nullable: true
+        actor_name:
+          type: string
+          maxLength: 150
+        ip_address:
+          type: string
+          nullable: true
+        action:
+          type: string
+          maxLength: 80
+        object_type:
+          type: string
+          maxLength: 80
+        object_id:
+          type: string
+          maxLength: 80
+        success:
+          type: boolean
+        detail: {}
+      required:
+      - action
+      - created_at
+      - seq
+    AvailableModel:
+      type: object
+      description: What a chat user sees in the model selector.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        display_name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        is_default:
+          type: boolean
+        supports_reasoning:
+          type: boolean
+          readOnly: true
+        is_available:
+          type: boolean
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - is_available
+      - supports_reasoning
+    Change:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChangeKindEnum'
+        heading_path:
+          type: array
+          items:
+            type: string
+        old_text:
+          type: string
+        new_text:
+          type: string
+        old_page:
+          type: integer
+          nullable: true
+        new_page:
+          type: integer
+          nullable: true
+      required:
+      - heading_path
+      - kind
+      - new_page
+      - new_text
+      - old_page
+      - old_text
+    ChangeKindEnum:
+      enum:
+      - added
+      - removed
+      - changed
+      type: string
+      description: |-
+        * `added` - Added
+        * `removed` - Removed
+        * `changed` - Changed
+    Chunk:
+      type: object
+      description: One searchable passage, with everything needed to show its place
+        in the document.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        document:
+          type: string
+          format: uuid
+        title:
+          type: string
+        library_name:
+          type: string
+        version:
+          type: string
+          format: uuid
+          readOnly: true
+        version_number:
+          type: integer
+        section_position:
+          type: integer
+        start:
+          type: integer
+          readOnly: true
+        end:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        heading_path:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+          nullable: true
+        boxes:
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+            maxItems: 4
+            minItems: 4
+          description: Left, top, right and bottom, as fractions of the page.
+      required:
+      - boxes
+      - document
+      - end
+      - heading_path
+      - id
+      - library_name
+      - page
+      - section_position
+      - start
+      - text
+      - title
+      - version
+      - version_number
+    Citation:
+      type: object
+      properties:
+        number:
+          type: integer
+          readOnly: true
+        chunk:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        document:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          readOnly: true
+        heading_path:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+          nullable: true
+        quote:
+          type: string
+          readOnly: true
+        is_weak:
+          type: boolean
+          readOnly: true
+        is_available:
+          type: boolean
+          readOnly: true
+          description: False once the document was deleted or closed to this person.
+      required:
+      - chunk
+      - document
+      - heading_path
+      - is_available
+      - is_weak
+      - number
+      - page
+      - quote
+      - title
+    Conversation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        is_pinned:
+          type: boolean
+        is_temporary:
+          type: boolean
+        current_message:
+          type: string
+          format: uuid
+          nullable: true
+        last_message_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_message_at
+    ConversationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_pinned:
+          type: boolean
+        is_temporary:
+          type: boolean
+        current_message:
+          type: string
+          format: uuid
+          nullable: true
+    DayUsage:
+      type: object
+      properties:
+        day:
+          type: string
+          format: date
+        requests:
+          type: integer
+        tokens:
+          type: integer
+      required:
+      - day
+      - requests
+      - tokens
+    DiscoveredModel:
+      type: object
+      properties:
+        provider:
+          type: string
+          format: uuid
+        provider_name:
+          type: string
+        engine_name:
+          type: string
+      required:
+      - engine_name
+      - provider
+      - provider_name
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        library:
+          type: string
+          format: uuid
+          readOnly: true
+        library_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 300
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 20
+        is_restricted:
+          type: boolean
+          readOnly: true
+        current_version:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/Version'
+          readOnly: true
+          description: The newest version, ready or not.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - current_version
+      - id
+      - is_restricted
+      - latest
+      - library
+      - library_name
+      - title
+      - updated_at
+    DocumentAccess:
+      type: object
+      properties:
+        is_restricted:
+          type: boolean
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+      required:
+      - grants
+      - is_restricted
+    DocumentAccessRequest:
+      type: object
+      properties:
+        is_restricted:
+          type: boolean
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantRequest'
+      required:
+      - grants
+      - is_restricted
+    DocumentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        library:
+          type: string
+          format: uuid
+          readOnly: true
+        library_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 300
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 20
+        is_restricted:
+          type: boolean
+          readOnly: true
+        current_version:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        latest:
+          allOf:
+          - $ref: '#/components/schemas/Version'
+          readOnly: true
+          description: The newest version, ready or not.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Version'
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/AccessLevelEnum'
+          description: What the person asking may do with it.
+          readOnly: true
+      required:
+      - created_at
+      - current_version
+      - id
+      - is_restricted
+      - latest
+      - level
+      - library
+      - library_name
+      - title
+      - updated_at
+      - versions
+    FailedJob:
+      type: object
+      properties:
+        version:
+          type: string
+          format: uuid
+        title:
+          type: string
+        library_name:
+          type: string
+        owner_name:
+          type: string
+        step_name:
+          type: string
+        error:
+          type: string
+          maxLength: 300
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - library_name
+      - owner_name
+      - step_name
+      - title
+      - version
+    Grant:
+      type: object
+      properties:
+        principal:
+          $ref: '#/components/schemas/PrincipalEnum'
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        group:
+          type: string
+          format: uuid
+          nullable: true
+        level:
+          $ref: '#/components/schemas/AccessLevelEnum'
+        name:
+          type: string
+          readOnly: true
+      required:
+      - level
+      - name
+      - principal
+    GrantRequest:
+      type: object
+      properties:
+        principal:
+          $ref: '#/components/schemas/PrincipalEnum'
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        group:
+          type: string
+          format: uuid
+          nullable: true
+        level:
+          $ref: '#/components/schemas/AccessLevelEnum'
+      required:
+      - level
+      - principal
+    GroundingEnum:
+      enum:
+      - cited
+      - weak
+      - uncited
+      - not_found
+      type: string
+      description: |-
+        * `cited` - Every citation fits
+        * `weak` - Some citations may not fit
+        * `uncited` - No citations
+        * `not_found` - Nothing found
+    Group:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/GroupMember'
+          readOnly: true
+      required:
+      - id
+      - members
+      - name
+    GroupMember:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          maxLength: 150
+        display_name:
+          type: string
+          maxLength: 150
+      required:
+      - display_name
+      - id
+      - username
+    GroupMemberRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+      required:
+      - display_name
+      - username
+    GroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        member_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+            writeOnly: true
+          writeOnly: true
+      required:
+      - name
+    Host:
+      type: object
+      properties:
+        cpu_percent:
+          type: number
+          format: double
+        memory_used_bytes:
+          type: integer
+        memory_total_bytes:
+          type: integer
+        disk_used_bytes:
+          type: integer
+        disk_total_bytes:
+          type: integer
+        database_bytes:
+          type: integer
+      required:
+      - cpu_percent
+      - database_bytes
+      - disk_total_bytes
+      - disk_used_bytes
+      - memory_total_bytes
+      - memory_used_bytes
+    Job:
+      type: object
+      properties:
+        step:
+          allOf:
+          - $ref: '#/components/schemas/StepEnum'
+          readOnly: true
+        step_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/JobStatusEnum'
+          readOnly: true
+        progress:
+          type: integer
+          readOnly: true
+          description: Percent of the current step.
+        attempts:
+          type: integer
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+      required:
+      - attempts
+      - error
+      - progress
+      - status
+      - step
+      - step_name
+    JobStatusEnum:
+      enum:
+      - queued
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `queued` - Waiting
+        * `running` - Running
+        * `done` - Done
+        * `failed` - Failed
+    KnowledgeStatus:
+      type: object
+      properties:
+        documents:
+          type: integer
+        libraries:
+          type: integer
+        file_bytes:
+          type: integer
+        vectors:
+          type: integer
+          nullable: true
+        waiting:
+          type: integer
+        running:
+          type: integer
+        failed:
+          type: integer
+        median_seconds:
+          type: integer
+          nullable: true
+        embedding_model:
+          type: string
+          nullable: true
+        search_model:
+          type: string
+          nullable: true
+        reranking_model:
+          type: string
+          nullable: true
+        to_reindex:
+          type: integer
+        settings:
+          $ref: '#/components/schemas/RetrievalSettings'
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/FailedJob'
+      required:
+      - documents
+      - embedding_model
+      - failed
+      - failures
+      - file_bytes
+      - libraries
+      - median_seconds
+      - reranking_model
+      - running
+      - search_model
+      - settings
+      - to_reindex
+      - vectors
+      - waiting
+    Library:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        is_personal:
+          type: boolean
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        document_count:
+          type: integer
+          readOnly: true
+          default: 0
+        level:
+          allOf:
+          - $ref: '#/components/schemas/AccessLevelEnum'
+          description: What the person asking may do here.
+          readOnly: true
+        is_shared:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - document_count
+      - id
+      - is_personal
+      - is_shared
+      - level
+      - name
+      - owner_name
+      - updated_at
+    LibraryAccess:
+      type: object
+      properties:
+        owner_name:
+          type: string
+          readOnly: true
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+      required:
+      - grants
+      - owner_name
+    LibraryAccessRequest:
+      type: object
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantRequest'
+      required:
+      - grants
+    LibraryOwner:
+      type: object
+      description: 'For administrators: whose it is and how large, but not what it
+        contains.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        owner:
+          type: string
+          format: uuid
+        owner_name:
+          type: string
+          readOnly: true
+        owner_is_active:
+          type: boolean
+          readOnly: true
+        document_count:
+          type: integer
+          readOnly: true
+          default: 0
+      required:
+      - document_count
+      - id
+      - name
+      - owner
+      - owner_is_active
+      - owner_name
+    LibraryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+      required:
+      - name
+    LoadedModel:
+      type: object
+      properties:
+        name:
+          type: string
+        memory_bytes:
+          type: integer
+          nullable: true
+        gpu_memory_bytes:
+          type: integer
+          nullable: true
+      required:
+      - gpu_memory_bytes
+      - memory_bytes
+      - name
+    LoginEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        username:
+          type: string
+          maxLength: 150
+        ip_address:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          maxLength: 300
+        result:
+          $ref: '#/components/schemas/ResultEnum'
+      required:
+      - created_at
+      - id
+      - result
+      - username
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - password
+      - username
+    Me:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          maxLength: 150
+        display_name:
+          type: string
+          maxLength: 150
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        must_change_password:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        preferences:
+          allOf:
+          - $ref: '#/components/schemas/Preferences'
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - permissions
+      - preferences
+      - roles
+      - username
+    Message:
+      type: object
+      description: Make it with `for_user`, which finds out which citations the person
+        may still open.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        parent:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/MessageRoleEnum'
+          readOnly: true
+        content:
+          type: string
+          readOnly: true
+        reasoning:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/MessageStatusEnum'
+          readOnly: true
+        error:
+          type: string
+          readOnly: true
+        model:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        model_name:
+          type: string
+          readOnly: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningLevelEnum'
+          readOnly: true
+        context_trimmed:
+          type: boolean
+          readOnly: true
+        hit_length_limit:
+          type: boolean
+          readOnly: true
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/Sources'
+          readOnly: true
+          nullable: true
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/AnswerModeEnum'
+          readOnly: true
+        grounding:
+          allOf:
+          - $ref: '#/components/schemas/GroundingEnum'
+          readOnly: true
+        sources_partial:
+          type: boolean
+          readOnly: true
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - citations
+      - content
+      - context_trimmed
+      - created_at
+      - error
+      - grounding
+      - hit_length_limit
+      - id
+      - mode
+      - model
+      - model_name
+      - parent
+      - reasoning
+      - reasoning_level
+      - role
+      - sources
+      - sources_partial
+      - status
+    MessageRoleEnum:
+      enum:
+      - user
+      - assistant
+      type: string
+      description: |-
+        * `user` - User
+        * `assistant` - Assistant
+    MessageStatusEnum:
+      enum:
+      - pending
+      - streaming
+      - complete
+      - stopped
+      - failed
+      type: string
+      description: |-
+        * `pending` - Waiting
+        * `streaming` - Writing
+        * `complete` - Complete
+        * `stopped` - Stopped
+        * `failed` - Failed
+    ModelHealth:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        available:
+          type: boolean
+        running:
+          type: integer
+        queued:
+          type: integer
+      required:
+      - available
+      - id
+      - queued
+      - running
+    ModelRoleEnum:
+      enum:
+      - chat
+      - embedding
+      - reranking
+      type: string
+      description: |-
+        * `chat` - Chat
+        * `embedding` - Embeddings
+        * `reranking` - Reranking
+    ModelUsageRow:
+      type: object
+      properties:
+        model:
+          type: string
+        requests:
+          type: integer
+        tokens_in:
+          type: integer
+        tokens_out:
+          type: integer
+        median_first_token_ms:
+          type: integer
+          nullable: true
+      required:
+      - median_first_token_ms
+      - model
+      - requests
+      - tokens_in
+      - tokens_out
+    Overview:
+      type: object
+      properties:
+        version:
+          type: string
+        users_total:
+          type: integer
+        users_active_now:
+          type: integer
+        requests_24h:
+          type: integer
+        tokens_24h:
+          type: integer
+        failed_24h:
+          type: integer
+        running:
+          type: integer
+        queued:
+          type: integer
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceStatus'
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelUsageRow'
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/DayUsage'
+        host:
+          $ref: '#/components/schemas/Host'
+        loaded_models:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoadedModel'
+      required:
+      - daily
+      - failed_24h
+      - host
+      - loaded_models
+      - models
+      - queued
+      - requests_24h
+      - running
+      - services
+      - tokens_24h
+      - users_active_now
+      - users_total
+      - version
+    PaginatedAuditLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+    PaginatedConversationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Conversation'
+    PaginatedDocumentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Document'
+    PaginatedLibraryOwnerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LibraryOwner'
+    PaginatedLoginEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoginEvent'
+    PaginatedSectionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PasswordChangeRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+        new_password:
+          type: string
+          minLength: 1
+          maxLength: 256
+      required:
+      - current_password
+      - new_password
+    PatchedConversationRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        is_pinned:
+          type: boolean
+        is_temporary:
+          type: boolean
+        current_message:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedDocumentDetailRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        tags:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 20
+    PatchedGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        member_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+            writeOnly: true
+          writeOnly: true
+    PatchedLibraryOwnerRequest:
+      type: object
+      description: 'For administrators: whose it is and how large, but not what it
+        contains.'
+      properties:
+        owner:
+          type: string
+          format: uuid
+    PatchedLibraryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+    PatchedProviderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          $ref: '#/components/schemas/ProviderKindEnum'
+        base_url:
+          type: string
+          minLength: 1
+          maxLength: 300
+        is_enabled:
+          type: boolean
+    PatchedRegisteredModelRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          format: uuid
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ModelRoleEnum'
+          default: chat
+        engine_name:
+          type: string
+          minLength: 1
+          description: The name the engine knows it by.
+          maxLength: 200
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        context_tokens:
+          type: integer
+          maximum: 2000000
+          minimum: 1024
+        max_output_tokens:
+          type: integer
+          maximum: 200000
+          minimum: 64
+        max_parallel:
+          type: integer
+          maximum: 1024
+          minimum: 1
+          description: Requests the engine may run at once. Others wait in the queue.
+        temperature:
+          type: number
+          format: double
+          maximum: 2
+          minimum: 0
+        reasoning:
+          type: object
+          additionalProperties: {}
+        query_prefix:
+          type: string
+          description: Text that an embedding model expects in front of a search query.
+          maxLength: 500
+        is_active:
+          type: boolean
+    PatchedRetrievalSettingsRequest:
+      type: object
+      properties:
+        candidates:
+          type: integer
+          maximum: 100
+          minimum: 5
+        passages:
+          type: integer
+          maximum: 30
+          minimum: 1
+        minimum_score:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        expand_queries:
+          type: boolean
+        part_tokens:
+          type: integer
+          maximum: 1000
+          minimum: 100
+        section_tokens:
+          type: integer
+          maximum: 6000
+          minimum: 300
+    PatchedUserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+    Preferences:
+      type: object
+      properties:
+        custom_instructions:
+          type: string
+          default: ''
+          description: Added to every conversation.
+          maxLength: 4000
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+    PreferencesRequest:
+      type: object
+      properties:
+        custom_instructions:
+          type: string
+          default: ''
+          description: Added to every conversation.
+          maxLength: 4000
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+    Principal:
+      type: object
+      properties:
+        principal:
+          $ref: '#/components/schemas/PrincipalEnum'
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        detail:
+          type: string
+      required:
+      - detail
+      - id
+      - name
+      - principal
+    PrincipalEnum:
+      enum:
+      - user
+      - group
+      - everyone
+      type: string
+      description: |-
+        * `user` - Person
+        * `group` - Group
+        * `everyone` - Everyone
+    Provider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        kind:
+          $ref: '#/components/schemas/ProviderKindEnum'
+        base_url:
+          type: string
+          maxLength: 300
+        is_enabled:
+          type: boolean
+      required:
+      - base_url
+      - id
+      - kind
+      - name
+    ProviderHealth:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        healthy:
+          type: boolean
+        error:
+          type: string
+      required:
+      - error
+      - healthy
+      - id
+    ProviderKindEnum:
+      enum:
+      - ollama
+      - vllm
+      - llamacpp
+      type: string
+      description: |-
+        * `ollama` - Ollama
+        * `vllm` - vLLM
+        * `llamacpp` - llama.cpp
+    ProviderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        kind:
+          $ref: '#/components/schemas/ProviderKindEnum'
+        base_url:
+          type: string
+          minLength: 1
+          maxLength: 300
+        is_enabled:
+          type: boolean
+      required:
+      - base_url
+      - kind
+      - name
+    ReasoningChoiceEnum:
+      enum:
+      - auto
+      - fast
+      - balanced
+      - deep
+      - maximum
+      type: string
+      description: |-
+        * `auto` - Auto
+        * `fast` - Fast
+        * `balanced` - Balanced
+        * `deep` - Deep
+        * `maximum` - Maximum
+    ReasoningLevelEnum:
+      enum:
+      - fast
+      - balanced
+      - deep
+      - maximum
+      type: string
+      description: |-
+        * `fast` - Fast
+        * `balanced` - Balanced
+        * `deep` - Deep
+        * `maximum` - Maximum
+    RegisteredModel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        provider:
+          type: string
+          format: uuid
+        provider_name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ModelRoleEnum'
+          default: chat
+        engine_name:
+          type: string
+          description: The name the engine knows it by.
+          maxLength: 200
+        display_name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        context_tokens:
+          type: integer
+          maximum: 2000000
+          minimum: 1024
+        max_output_tokens:
+          type: integer
+          maximum: 200000
+          minimum: 64
+        max_parallel:
+          type: integer
+          maximum: 1024
+          minimum: 1
+          description: Requests the engine may run at once. Others wait in the queue.
+        temperature:
+          type: number
+          format: double
+          maximum: 2
+          minimum: 0
+        reasoning:
+          type: object
+          additionalProperties: {}
+        query_prefix:
+          type: string
+          description: Text that an embedding model expects in front of a search query.
+          maxLength: 500
+        is_active:
+          type: boolean
+        is_default:
+          type: boolean
+          readOnly: true
+          default: false
+      required:
+      - display_name
+      - engine_name
+      - id
+      - is_default
+      - provider
+      - provider_name
+    RegisteredModelRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          format: uuid
+        role:
+          allOf:
+          - $ref: '#/components/schemas/ModelRoleEnum'
+          default: chat
+        engine_name:
+          type: string
+          minLength: 1
+          description: The name the engine knows it by.
+          maxLength: 200
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 300
+        context_tokens:
+          type: integer
+          maximum: 2000000
+          minimum: 1024
+        max_output_tokens:
+          type: integer
+          maximum: 200000
+          minimum: 64
+        max_parallel:
+          type: integer
+          maximum: 1024
+          minimum: 1
+          description: Requests the engine may run at once. Others wait in the queue.
+        temperature:
+          type: number
+          format: double
+          maximum: 2
+          minimum: 0
+        reasoning:
+          type: object
+          additionalProperties: {}
+        query_prefix:
+          type: string
+          description: Text that an embedding model expects in front of a search query.
+          maxLength: 500
+        is_active:
+          type: boolean
+      required:
+      - display_name
+      - engine_name
+      - provider
+    RegistryStatus:
+      type: object
+      properties:
+        gateway_ok:
+          type: boolean
+        providers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProviderHealth'
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelHealth'
+        unregistered:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoveredModel'
+      required:
+      - gateway_ok
+      - models
+      - providers
+      - unregistered
+    ResultEnum:
+      enum:
+      - success
+      - failed
+      - locked
+      type: string
+      description: |-
+        * `success` - Signed in
+        * `failed` - Wrong username or password
+        * `locked` - Account locked
+    RetrievalSettings:
+      type: object
+      properties:
+        candidates:
+          type: integer
+          maximum: 100
+          minimum: 5
+        passages:
+          type: integer
+          maximum: 30
+          minimum: 1
+        minimum_score:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        expand_queries:
+          type: boolean
+        part_tokens:
+          type: integer
+          maximum: 1000
+          minimum: 100
+        section_tokens:
+          type: integer
+          maximum: 6000
+          minimum: 300
+    Role:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 80
+        permissions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - code
+      - name
+      - permissions
+    SearchHit:
+      type: object
+      properties:
+        score:
+          type: number
+          format: double
+          nullable: true
+        chunk:
+          $ref: '#/components/schemas/Chunk'
+      required:
+      - chunk
+      - score
+    SearchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        libraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        limit:
+          type: integer
+          maximum: 50
+          minimum: 1
+          default: 10
+      required:
+      - query
+    Section:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        heading_path:
+          type: array
+          items:
+            type: string
+            maxLength: 300
+          readOnly: true
+        page:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - heading_path
+      - id
+      - page
+      - position
+      - text
+    ServiceStatus:
+      type: object
+      properties:
+        name:
+          type: string
+        healthy:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - detail
+      - healthy
+      - name
+    SessionState:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/Me'
+          nullable: true
+      required:
+      - user
+    Sources:
+      type: object
+      description: Two empty lists search everything the person can read.
+      properties:
+        libraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+    SourcesRequest:
+      type: object
+      description: Two empty lists search everything the person can read.
+      properties:
+        libraries:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+    StepEnum:
+      enum:
+      - check
+      - read
+      - split
+      - index
+      type: string
+      description: |-
+        * `check` - Checking the file
+        * `read` - Reading text and pages
+        * `split` - Splitting into passages
+        * `index` - Adding to the search index
+    UploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          maxLength: 150
+        display_name:
+          type: string
+          maxLength: 150
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+        is_locked:
+          type: boolean
+          readOnly: true
+        must_change_password:
+          type: boolean
+          readOnly: true
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - display_name
+      - id
+      - is_locked
+      - last_login
+      - must_change_password
+      - roles
+      - username
+    UserRequest:
+      type: object
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 150
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        email:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        is_active:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+            minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 256
+      required:
+      - display_name
+      - roles
+      - username
+    UserSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ip_address:
+          type: string
+          nullable: true
+        user_agent:
+          type: string
+          maxLength: 300
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+        is_current:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_current
+    Version:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        file_name:
+          type: string
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VersionStatusEnum'
+          readOnly: true
+        kind:
+          type: string
+          readOnly: true
+          description: Found by reading the content.
+        page_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        metadata:
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        job:
+          allOf:
+          - $ref: '#/components/schemas/Job'
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - file_name
+      - id
+      - job
+      - kind
+      - metadata
+      - number
+      - page_count
+      - size_bytes
+      - status
+    VersionStatusEnum:
+      enum:
+      - queued
+      - processing
+      - ready
+      - failed
+      type: string
+      description: |-
+        * `queued` - Waiting
+        * `processing` - Being read
+        * `ready` - Ready
+        * `failed` - Failed
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sessionid
