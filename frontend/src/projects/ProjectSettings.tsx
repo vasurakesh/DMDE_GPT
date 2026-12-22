@@ -28,8 +28,8 @@ export function ProjectSettings() {
   const project = useOutletContext<ProjectDetail>();
   const canManage = useCan()("projects.use") && project.level === "manage";
   return (
-    <>
-      {!canManage && <p className="text-muted mb-4">Only managers of the project can change its settings.</p>}
+    <div className="*:first:border-t-0 *:first:pt-0">
+      {!canManage && <p className="text-muted pb-4">Only managers of the project can change its settings.</p>}
       <Section title="Instructions" text="Every answer in the project follows them.">
         <Instructions project={project} canManage={canManage} />
       </Section>
@@ -44,7 +44,7 @@ export function ProjectSettings() {
       <Section title="Leave or delete" text="Your chats in the project close with it.">
         <Ending project={project} canManage={canManage} />
       </Section>
-    </>
+    </div>
   );
 }
 

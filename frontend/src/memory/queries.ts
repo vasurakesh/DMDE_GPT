@@ -48,3 +48,23 @@ function useChange<T>(key: string) {
 
 export const useChangeMemory = () => useChange<Memory>("memories");
 export const useChangeNote = () => useChange<Note>("notes");
+
+/** The switch moves at once, and moves back if the server refuses. */
+export function useSwitchMemory(place: MemoryPlace) {
+  const client = useQueryClient();
+  const queryKey = ["memories", place];
+  return useMutation({
+    mutationFn: ({ id, is_enabled }: Pick<Memory, "id" | "is_enabled">) =>
+      api<Memory>(`memories/${id}`, "PATCH", { is_enabled }),
+    onMutate: async ({ id, is_enabled }) => {
+      await client.cancelQueries({ queryKey });
+      client.setQueryData<Memory[]>(queryKey, (memories) =>
+        memories?.map((memory) => (memory.id === id ? { ...memory, is_enabled } : memory)),
+      );
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ["memories"] });
+      void client.invalidateQueries({ queryKey: ["projects"] });
+    },
+  });
+}

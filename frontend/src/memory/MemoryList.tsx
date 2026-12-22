@@ -12,7 +12,7 @@ import { Empty, QueryState } from "@/ui/State";
 import { useToast } from "@/ui/Toast";
 
 import { MemoryDialog } from "./MemoryDialog";
-import { type Memory, type MemoryPlace, useChangeMemory, useMemories } from "./queries";
+import { type Memory, type MemoryPlace, useChangeMemory, useMemories, useSwitchMemory } from "./queries";
 
 export const KINDS: Record<string, string> = { fact: "Fact", preference: "Preference", decision: "Decision" };
 
@@ -20,6 +20,7 @@ export const KINDS: Record<string, string> = { fact: "Fact", preference: "Prefer
 export function MemoryList({ place, canEdit }: { place: MemoryPlace; canEdit: boolean }) {
   const query = useMemories(place);
   const change = useChangeMemory();
+  const switching = useSwitchMemory(place);
   const toast = useToast();
   const allowed = useCan()("chat.use") && canEdit;
   const [editing, setEditing] = useState<Memory | "new" | null>(null);
@@ -51,12 +52,7 @@ export function MemoryList({ place, canEdit }: { place: MemoryPlace; canEdit: bo
                     className="accent-accent mt-1 size-4 shrink-0"
                     disabled={!allowed}
                     checked={memory.is_enabled}
-                    onChange={(e) =>
-                      change.mutate(
-                        { path: `memories/${memory.id}`, method: "PATCH", body: { is_enabled: e.target.checked } },
-                        failed,
-                      )
-                    }
+                    onChange={(e) => switching.mutate({ id: memory.id, is_enabled: e.target.checked }, failed)}
                   />
                   <div className="min-w-0 flex-1">
                     <p className={memory.is_enabled ? "wrap-anywhere" : "text-muted wrap-anywhere"}>{memory.text}</p>

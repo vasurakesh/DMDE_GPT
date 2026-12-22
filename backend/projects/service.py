@@ -59,7 +59,7 @@ def set_instructions(request, project, text: str) -> ProjectInstruction:
         project=project, number=number, text=text, created_by=request.user
     )
     record("projects.instructions", request=request, target=project, detail={"version": number})
-    note_activity(project.pk, request.user, Action.INSTRUCTIONS, f"version {number}")
+    note_activity(project.pk, request.user, Action.INSTRUCTIONS, f"to version {number}")
     return made
 
 

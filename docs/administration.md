@@ -62,6 +62,28 @@ source of an answer that matters.
 | XLSX, XLS, ODS, CSV, TSV | Tables, with the names of the sheets |
 | TXT, LOG, Markdown, HTML, EPUB | Text |
 
+## Projects
+
+Everyone except read-only users can make projects. Members can read and chat, add contents, or
+manage the project, as its managers decide. Notebooks belong to a project and follow its members. A
+library that is connected to a project keeps its own access rights: members who cannot open it get
+no answers from it.
+
+Administration, Projects lists every project and its owner, but does not open them. Give a project
+a new owner there when its owner has left. Chats in a project are private to whoever wrote them, and
+close when that person stops being a member. A deleted project disappears at once and is removed
+from the disk, with its documents, notes and chats, after `DMDEGPT_DELETED_DOCUMENT_DAYS`.
+
+## Memory
+
+The application never adds to a memory by itself. People keep facts about themselves under Settings,
+which nobody else sees in the application, and members with the right to add contents keep facts for
+their project. Administration, Memory holds facts that go into the answers of everyone. Add only
+what has been checked. Longer knowledge belongs in a library, where answers can cite it.
+
+A model gets as many entries as fit in a small part of its context, those that share words with the
+question first. Temporary chats use only the facts about the organization.
+
 ## Settings
 
 Edit `.env`, then run `sudo ./install.sh`. The file explains each setting.

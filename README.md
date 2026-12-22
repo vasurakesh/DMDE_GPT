@@ -3,7 +3,7 @@
 A private AI workspace that runs entirely on your own servers. After installation it needs no
 internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
-## What works now (phases 1 and 2, version 0.2.0)
+## What works now (phases 1 to 3, version 0.3.0)
 
 - **Chat** with local models: streaming answers, stop, regenerate, edit, branches, temporary
   chats, search, pinning, Markdown export, code, tables and mathematics.
@@ -13,6 +13,11 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 - **Search** by meaning and by exact words at the same time, only in what a person may read.
 - **Answers from documents** whose citations open the page and mark the passage. Citations that do
   not seem to fit are marked. Comparison of up to five documents, and of two versions of one.
+- **Projects**: instructions, notebooks of documents, notes and memory for a group of people. Answers
+  in a project use what belongs to it, and nothing from other projects. Chats stay private.
+- **Memory** that only people add to, for themselves, a project or the organization. Every answer
+  shows what it was told, and each entry can be changed, turned off or deleted.
+- **Notes**, written by hand or kept from an answer together with its citations.
 - **Accounts** with seven roles, lockout, login history and sign-out of other browsers.
 - **Audit log** that the application cannot change, with a check that finds tampering.
 - **Models** served by Ollama or vLLM, chosen and configured in the browser.
@@ -21,7 +26,7 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
 ## Not built yet
 
-Deep research, agents, the code workspace, projects, the document editor, images, plugins, LDAP
+Deep research, agents, the code workspace, shared chats, the document editor, images, plugins, LDAP
 sign-in, and monitoring with Prometheus and Grafana. The application shows no buttons for them.
 
 ## Documentation
