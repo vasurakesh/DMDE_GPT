@@ -1,8 +1,10 @@
 import asyncio
+import json
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
+from rest_framework.renderers import JSONRenderer
 
 from core import valkey
 
@@ -79,13 +81,7 @@ class MessageStreamConsumer(AsyncJsonWebsocketConsumer):
             .filter(pk=self.message_id, conversation__in=Conversation.objects.visible_to(user))
             .first()
         )
-        return (
-            None
-            if message is None
-            else dict(MessageSerializer(message).data)
-            | {
-                "id": str(message.pk),
-                "parent": str(message.parent_id),
-                "model": str(message.model_id),
-            }
-        )
+        if message is None:
+            return None
+        data = MessageSerializer.for_user(user, [message]).data[0]
+        return json.loads(JSONRenderer().render(data))  # Turns ids and times into text.

@@ -44,6 +44,18 @@ class Adapter(ABC):
     @abstractmethod
     async def probe(self) -> ProbeResult: ...
 
+    async def embed(self, model: ModelConfig, texts: list[str]) -> list[list[float]]:
+        raise EngineError("This model server cannot compute embeddings.")
+
+    async def rerank(self, model: ModelConfig, query: str, documents: list[str]) -> list[float]:
+        raise EngineError("This model server cannot rerank.")
+
+    async def _post(self, path: str, body: dict) -> dict:
+        response = await self.client.post(self.base_url + path, json=body)
+        if response.status_code != 200:
+            raise EngineError(_explain(response.status_code, response.content))
+        return response.json()
+
     async def _lines(self, path: str, body: dict) -> AsyncIterator[str]:
         async with self.client.stream("POST", self.base_url + path, json=body) as response:
             if response.status_code != 200:
@@ -89,6 +101,15 @@ class OllamaAdapter(Adapter):
                     data.get("eval_count"),
                 )
 
+    async def embed(self, model, texts):
+        body = {
+            "model": model.engine_name,
+            "input": texts,
+            "truncate": True,
+            "options": {"num_ctx": model.context_tokens},
+        }
+        return (await self._post("/api/embed", body))["embeddings"]
+
     async def probe(self):
         tags, running = await self._get("/api/tags"), await self._get("/api/ps")
         return ProbeResult(
@@ -106,6 +127,16 @@ class OllamaAdapter(Adapter):
 
 class VllmAdapter(Adapter):
     """vLLM's OpenAI-compatible API."""
+
+    async def embed(self, model, texts):
+        data = await self._post("/v1/embeddings", {"model": model.engine_name, "input": texts})
+        return [row["embedding"] for row in sorted(data["data"], key=lambda row: row["index"])]
+
+    async def rerank(self, model, query, documents):
+        body = {"model": model.engine_name, "query": query, "documents": documents}
+        results = (await self._post("/v1/rerank", body))["results"]
+        scores = {row["index"]: row["relevance_score"] for row in results}
+        return [scores[index] for index in range(len(documents))]
 
     async def generate(self, model, request):
         body = {
@@ -154,7 +185,23 @@ class VllmAdapter(Adapter):
         return ProbeResult(installed=names, loaded=loaded)
 
 
-ADAPTERS: dict[str, type[Adapter]] = {"ollama": OllamaAdapter, "vllm": VllmAdapter}
+class LlamaCppAdapter(VllmAdapter):
+    """llama.cpp's server in router mode, which loads a model when it is first asked for."""
+
+    async def probe(self):
+        models = (await self._get("/v1/models"))["data"]
+        loaded = [m["id"] for m in models if m.get("status", {}).get("value") == "loaded"]
+        return ProbeResult(
+            installed=[m["id"] for m in models],
+            loaded=[{"name": n, "memory_bytes": None, "gpu_memory_bytes": None} for n in loaded],
+        )
+
+
+ADAPTERS: dict[str, type[Adapter]] = {
+    "ollama": OllamaAdapter,
+    "vllm": VllmAdapter,
+    "llamacpp": LlamaCppAdapter,
+}
 
 
 def same_model(installed: str, wanted: str) -> bool:

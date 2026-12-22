@@ -11,12 +11,13 @@ import pytest
 
 from dmdegateway.app import app
 
-from .engines import FakeOllama, FakeVllm, serve
+from .engines import FakeLlamaCpp, FakeOllama, FakeVllm, serve
 
 TOKEN = "only-for-tests"
+MESSAGE = {"role": "user", "content": "Hi"}
 
 
-@pytest.fixture(params=[FakeOllama, FakeVllm], ids=lambda c: c.kind)
+@pytest.fixture(params=[FakeOllama, FakeVllm, FakeLlamaCpp], ids=lambda c: c.kind)
 async def engine(request):
     fake = request.param()
     async with serve(fake.app) as port:
@@ -166,3 +167,38 @@ async def test_token_is_required(gateway):
 async def test_unknown_model(gateway):
     reply = await gateway.post("/v1/generate", json=question(model_id="gone"))
     assert reply.status_code == 404
+
+
+async def call(client, engine, path, role, **body):
+    await client.put("/internal/config", json=config(engine, role=role) | {"version": role})
+    return await client.post(path, json={"model_id": "m", "user_id": "u1"} | body)
+
+
+async def test_embeddings_keep_the_order_of_the_texts(gateway, engine):
+    response = await call(gateway, engine, "/v1/embed", "embedding", texts=["a", "abc", "ab"])
+    assert response.json() == {"vectors": [[1.0, 1.0], [3.0, 1.0], [2.0, 1.0]]}
+
+
+async def test_rerank_scores_keep_the_order_of_the_documents(gateway, engine):
+    body = {"query": "cat", "documents": ["a dog", "a cat", "a cow"]}
+    response = await call(gateway, engine, "/v1/rerank", "reranking", **body)
+    if engine.can_rerank:
+        assert response.json() == {"scores": [0.0, 1.0, 0.0]}
+    else:
+        assert response.status_code == 502
+        assert response.json()["detail"] == "This model server cannot rerank."
+
+
+@pytest.mark.parametrize("mode", ["missing", "error"])
+async def test_embedding_errors_do_not_leak_engine_details(gateway, engine, mode):
+    engine.mode = mode
+    response = await call(gateway, engine, "/v1/embed", "embedding", texts=["a"])
+    assert response.status_code == 502
+    assert "secret" not in response.text
+
+
+async def test_a_model_only_does_the_job_of_its_role(gateway, engine):
+    response = await call(gateway, engine, "/v1/embed", "chat", texts=["a"])
+    assert response.status_code == 404
+    response = await call(gateway, engine, "/v1/generate", "embedding", messages=[MESSAGE])
+    assert response.status_code == 404

@@ -77,8 +77,8 @@ class MessageListView(APIView):
         responses=MessageSerializer(many=True), description="Every message, in all branches."
     )
     def get(self, request, pk):
-        messages = _conversation(request, pk).messages.select_related("model")
-        return Response(MessageSerializer(messages, many=True).data)
+        messages = list(_conversation(request, pk).messages.all())
+        return Response(MessageSerializer.for_user(request.user, messages).data)
 
     @extend_schema(
         request=AskSerializer,
@@ -97,9 +97,14 @@ class MessageListView(APIView):
             parent_id=data["parent"],
             model_id=data["model"],
             level=data["reasoning_level"],
+            sources=data["sources"],
+            mode=data["mode"],
         )
         result = {"question": question, "answer": answer, "conversation": answer.conversation}
-        return Response(AskResultSerializer(result).data, status=status.HTTP_201_CREATED)
+        context = MessageSerializer.context_for(request.user, [question, answer])
+        return Response(
+            AskResultSerializer(result, context=context).data, status=status.HTTP_201_CREATED
+        )
 
 
 class RegenerateView(APIView):
@@ -117,7 +122,10 @@ class RegenerateView(APIView):
             model_id=form.validated_data["model"],
             level=form.validated_data["reasoning_level"],
         )
-        return Response(MessageSerializer(answer).data, status=status.HTTP_201_CREATED)
+        context = MessageSerializer.context_for(request.user, [answer])
+        return Response(
+            MessageSerializer(answer, context=context).data, status=status.HTTP_201_CREATED
+        )
 
 
 class StopView(APIView):
@@ -136,8 +144,8 @@ class ExportView(APIView):
     def get(self, request, pk):
         conversation = _conversation(request, pk)
         record("chat.export", request=request, target=conversation)
-        response = HttpResponse(
-            service.export_markdown(conversation), content_type="text/markdown; charset=utf-8"
-        )
+        context = MessageSerializer.context_for(request.user, conversation.messages.all())
+        text = service.export_markdown(conversation, context["readable"])
+        response = HttpResponse(text, content_type="text/markdown; charset=utf-8")
         response["Content-Disposition"] = 'attachment; filename="conversation.md"'
         return response

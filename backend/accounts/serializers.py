@@ -4,7 +4,7 @@ from rest_framework import serializers
 from access.models import Role
 from models_registry.models import ReasoningLevel
 
-from .models import LoginEvent, User, UserSession
+from .models import LoginEvent, User, UserGroup, UserSession
 
 REASONING_CHOICES = [("auto", "Auto"), *ReasoningLevel.choices]
 
@@ -126,3 +126,28 @@ class LoginEventSerializer(serializers.ModelSerializer):
     class Meta:
         model = LoginEvent
         fields = ["id", "created_at", "username", "ip_address", "user_agent", "result"]
+
+
+class GroupMemberSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["id", "username", "display_name"]
+
+
+class GroupSerializer(serializers.ModelSerializer):
+    member_ids = serializers.PrimaryKeyRelatedField(
+        source="members", queryset=User.objects.all(), many=True, write_only=True, required=False
+    )
+    members = GroupMemberSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = UserGroup
+        fields = ["id", "name", "description", "members", "member_ids"]
+
+    def validate_name(self, name):
+        same = UserGroup.objects.filter(name__iexact=name)
+        if self.instance is not None:
+            same = same.exclude(pk=self.instance.pk)
+        if same.exists():
+            raise serializers.ValidationError("There is already a group with this name.")
+        return name

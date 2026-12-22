@@ -17,6 +17,7 @@ class ModelProvider(BaseModel):
     class Kind(models.TextChoices):
         OLLAMA = "ollama", "Ollama"
         VLLM = "vllm", "vLLM"
+        LLAMACPP = "llamacpp", "llama.cpp"
 
     name = models.CharField(max_length=80, unique=True)
     kind = models.CharField(max_length=20, choices=Kind.choices)
@@ -33,6 +34,8 @@ class ModelProvider(BaseModel):
 class RegisteredModel(BaseModel):
     class Role(models.TextChoices):
         CHAT = "chat", "Chat"
+        EMBEDDING = "embedding", "Embeddings"
+        RERANKING = "reranking", "Reranking"
 
     provider = models.ForeignKey(ModelProvider, on_delete=models.PROTECT, related_name="models")
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CHAT)
@@ -49,6 +52,11 @@ class RegisteredModel(BaseModel):
         default=dict,
         blank=True,
         help_text="Engine setting for each reasoning level. Empty if the model cannot reason.",
+    )
+    query_prefix = models.CharField(
+        max_length=500,
+        blank=True,
+        help_text="Text that an embedding model expects in front of a search query.",
     )
     is_active = models.BooleanField(default=False)
     is_default = models.BooleanField(default=False)

@@ -1,0 +1,22 @@
+# What the parser needs. environment.lock holds the exact files: see "Changing the parser" in
+# docs/developer-guide.md. Conda is used because its PyTorch for processors is small.
+name: parser
+channels: [conda-forge]
+dependencies:
+  - python=3.13
+  - docling-slim=2.159
+  - docling-ibm-models
+  - docling-parse
+  - pytorch=*=cpu*
+  - torchvision
+  - pypdfium2
+  - pillow
+  - openpyxl
+  - beautifulsoup4
+  - marko
+  - tesseract
+  - py-opencv=*=headless*
+  - scipy
+  - rtree
+  - pytest
+  - ruff

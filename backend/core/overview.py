@@ -17,7 +17,13 @@ ACTIVE_WINDOW = timedelta(minutes=15)
 
 
 def check_dependencies() -> dict[str, bool]:
-    return {"PostgreSQL": _works(_ping_database), "Valkey": _works(valkey.client().ping)}
+    from knowledge.vectors import store
+
+    return {
+        "PostgreSQL": _works(_ping_database),
+        "Valkey": _works(valkey.client().ping),
+        "Qdrant": store().healthy(),
+    }
 
 
 def build_overview() -> dict:
@@ -66,6 +72,7 @@ def _services(status: dict) -> list[dict]:
     rows = [
         {"name": name, "healthy": ok, "detail": ""} for name, ok in check_dependencies().items()
     ]
+    rows.append(_ingestion_row())
     rows.append(
         {
             "name": "Chat worker",
@@ -81,6 +88,16 @@ def _services(status: dict) -> list[dict]:
         for p in status["providers"]
     ]
     return rows
+
+
+def _ingestion_row() -> dict:
+    """The heartbeat is a task that runs every minute, so it covers the scheduler too."""
+    seen = valkey.client().get("knowledge:alive")
+    return {
+        "name": "Document processing",
+        "healthy": seen is not None,
+        "detail": "" if seen else "The ingest worker or the scheduler does not respond",
+    }
 
 
 def _model_rows(since) -> list[dict]:

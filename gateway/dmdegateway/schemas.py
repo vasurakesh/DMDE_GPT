@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 class ProviderConfig(BaseModel):
     id: str
     name: str
-    kind: Literal["ollama", "vllm"]
+    kind: Literal["ollama", "vllm", "llamacpp"]
     base_url: str
 
 
@@ -16,6 +16,7 @@ class ModelConfig(BaseModel):
     id: str
     provider_id: str
     engine_name: str
+    role: Literal["chat", "embedding", "reranking"] = "chat"
     context_tokens: int
     max_output_tokens: int
     max_parallel: int
@@ -40,6 +41,31 @@ class GenerateRequest(BaseModel):
     messages: Annotated[list[ChatMessage], Field(min_length=1)]
     reasoning_level: Literal["fast", "balanced", "deep", "maximum"] | None = None
     priority: Literal["interactive", "agent", "batch"] = "interactive"
+
+
+class EmbedRequest(BaseModel):
+    model_id: str
+    user_id: str
+    texts: Annotated[list[str], Field(min_length=1, max_length=256)]
+    priority: Literal["interactive", "agent", "batch"] = "interactive"
+
+
+class EmbedResult(BaseModel):
+    vectors: list[list[float]]
+
+
+class RerankRequest(BaseModel):
+    model_id: str
+    user_id: str
+    query: str
+    documents: Annotated[list[str], Field(min_length=1, max_length=256)]
+    priority: Literal["interactive", "agent", "batch"] = "interactive"
+
+
+class RerankResult(BaseModel):
+    """One score from 0 to 1 for each document, in the order they were sent."""
+
+    scores: list[float]
 
 
 class ProviderStatus(BaseModel):

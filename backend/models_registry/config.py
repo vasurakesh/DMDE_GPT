@@ -18,6 +18,7 @@ def build_gateway_config() -> dict:
             "id": str(m.pk),
             "provider_id": str(m.provider_id),
             "engine_name": m.engine_name,
+            "role": m.role,
             "context_tokens": m.context_tokens,
             "max_output_tokens": m.max_output_tokens,
             "max_parallel": m.max_parallel,

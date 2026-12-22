@@ -10,6 +10,8 @@ urlpatterns = [
     path("me/preferences", views.PreferencesView.as_view()),
     path("me/sessions", views.MySessionsView.as_view()),
     path("admin/roles", views.RoleListView.as_view()),
+    path("admin/groups", views.GroupListView.as_view()),
+    path("admin/groups/<uuid:pk>", views.GroupDetailView.as_view()),
     path("admin/users", views.UserListView.as_view()),
     path("admin/users/<uuid:pk>", views.UserDetailView.as_view()),
     path("admin/users/<uuid:pk>/unlock", views.UserUnlockView.as_view()),

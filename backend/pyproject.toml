@@ -1,6 +1,6 @@
 [project]
 name = "dmdegpt-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "DMDEGPT web API and workers"
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -26,6 +26,7 @@ dev = [
   "pytest-asyncio>=1.5,<2",
   "daphne>=4.2,<5",  # channels.testing imports it
   "ruff>=0.17,<0.18",
+  "pytest-xdist>=3.9.0",
 ]
 
 [tool.uv]

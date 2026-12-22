@@ -23,7 +23,12 @@ def test_sign_in_and_out(make_user):
     make_user(password=PASSWORD)
     client, reply = sign_in("ANA")
     assert reply.status_code == 200
-    assert reply.json()["permissions"] == ["chat.read", "chat.use"]
+    assert reply.json()["permissions"] == [
+        "chat.read",
+        "chat.use",
+        "knowledge.read",
+        "knowledge.use",
+    ]
     assert client.get("/api/auth/session").json()["user"]["username"] == "ana"
     assert client.post("/api/auth/logout").status_code == 204
     assert client.get("/api/auth/session").json()["user"] is None

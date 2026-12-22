@@ -53,6 +53,18 @@ class Message(BaseModel):
         STOPPED = "stopped", "Stopped"
         FAILED = "failed", "Failed"
 
+    class Mode(models.TextChoices):
+        ASK = "ask", "Answer"
+        COMPARE = "compare", "Compare documents"
+
+    class Grounding(models.TextChoices):
+        """How far an answer from documents was confirmed. Empty for answers without sources."""
+
+        CITED = "cited", "Every citation fits"
+        WEAK = "weak", "Some citations may not fit"
+        UNCITED = "uncited", "No citations"
+        NOT_FOUND = "not_found", "Nothing found"
+
     ACTIVE = (Status.PENDING, Status.STREAMING)
 
     conversation = models.ForeignKey(
@@ -73,6 +85,14 @@ class Message(BaseModel):
     context_trimmed = models.BooleanField(default=False)
     # True when the answer stopped at the model's output limit.
     hit_length_limit = models.BooleanField(default=False)
+    # On a question: null for a chat without documents, or what to search. Two empty lists mean
+    # everything the person can read.
+    sources = models.JSONField(null=True, blank=True)
+    mode = models.CharField(max_length=10, choices=Mode.choices, default=Mode.ASK)
+    # On an answer from documents.
+    grounding = models.CharField(max_length=10, choices=Grounding.choices, blank=True)
+    # True when only parts of the chosen documents fitted the model.
+    sources_partial = models.BooleanField(default=False)
     attempts = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
@@ -84,3 +104,32 @@ class Message(BaseModel):
 
     def __str__(self):
         return f"{self.role} {self.pk}"
+
+
+class Citation(BaseModel):
+    """The exact passage behind a number in an answer."""
+
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="citations")
+    number = models.PositiveSmallIntegerField()
+    # The title and the quote outlive the document, so that an old answer can still be understood.
+    chunk = models.ForeignKey(
+        "knowledge.DocumentChunk", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    document = models.ForeignKey(
+        "knowledge.Document", on_delete=models.SET_NULL, null=True, related_name="+"
+    )
+    title = models.CharField(max_length=300)
+    heading_path = models.JSONField(default=list)
+    page = models.PositiveIntegerField(null=True)
+    quote = models.TextField()
+    score = models.FloatField(help_text="How well the passage supports the sentence, from 0 to 1.")
+    is_weak = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["number"]
+        constraints = [
+            models.UniqueConstraint(fields=["message", "number"], name="citation_number_once")
+        ]
+
+    def __str__(self):
+        return f"{self.message_id} [{self.number}]"

@@ -1,12 +1,21 @@
 """Every endpoint, for each of the seven roles. An endpoint missing from the table fails."""
 
+import re
 import uuid
 
 import pytest
 from django.urls import URLPattern, get_resolver
 
-from accounts.models import User
+from accounts.models import User, UserGroup
 from chat.models import Conversation, Message
+from knowledge import files, search_queue, tasks
+from knowledge.models import (
+    Document,
+    DocumentChunk,
+    DocumentVersion,
+    IngestionJob,
+    KnowledgeLibrary,
+)
 from models_registry.models import ModelProvider, RegisteredModel
 
 ALL = {
@@ -65,6 +74,40 @@ ENDPOINTS = {
     ("GET", "conversations/{chat}/export"): ALL,
     ("POST", "messages/{message}/regenerate"): CHATTERS,
     ("POST", "messages/{message}/stop"): CHATTERS,
+    ("GET", "admin/groups"): ADMINS,
+    ("POST", "admin/groups"): ADMINS,
+    ("GET", "admin/groups/{group}"): ADMINS,
+    ("PATCH", "admin/groups/{group}"): ADMINS,
+    ("DELETE", "admin/groups/{group}"): ADMINS,
+    ("GET", "knowledge/libraries"): ALL,
+    ("POST", "knowledge/libraries"): CHATTERS,
+    ("GET", "knowledge/libraries/{library}"): ALL,
+    ("PATCH", "knowledge/libraries/{library}"): CHATTERS,
+    ("DELETE", "knowledge/libraries/{library}"): CHATTERS,
+    ("GET", "knowledge/libraries/{library}/access"): CHATTERS,
+    ("PUT", "knowledge/libraries/{library}/access"): CHATTERS,
+    ("GET", "knowledge/libraries/{library}/documents"): ALL,
+    ("POST", "knowledge/libraries/{library}/documents"): CHATTERS,
+    ("POST", "knowledge/my-files"): CHATTERS,
+    ("GET", "knowledge/documents"): ALL,
+    ("GET", "knowledge/documents/{document}"): ALL,
+    ("PATCH", "knowledge/documents/{document}"): CHATTERS,
+    ("DELETE", "knowledge/documents/{document}"): CHATTERS,
+    ("GET", "knowledge/documents/{document}/access"): CHATTERS,
+    ("PUT", "knowledge/documents/{document}/access"): CHATTERS,
+    ("POST", "knowledge/documents/{document}/versions"): CHATTERS,
+    ("POST", "knowledge/versions/{version}/retry"): CHATTERS,
+    ("GET", "knowledge/versions/{version}/file"): ALL,
+    ("GET", "knowledge/versions/{version}/pages/1"): ALL,
+    ("GET", "knowledge/versions/{version}/sections"): ALL,
+    ("GET", "knowledge/versions/{version}/changes?since={old_version}"): ALL,
+    ("GET", "knowledge/chunks/{chunk}"): ALL,
+    ("POST", "knowledge/search"): ALL,
+    ("GET", "knowledge/principals"): CHATTERS,
+    ("GET", "admin/knowledge"): ADMINS,
+    ("PATCH", "admin/knowledge/settings"): ADMINS,
+    ("GET", "admin/libraries"): ADMINS,
+    ("PATCH", "admin/libraries/{library}"): ADMINS,
     ("GET", "admin/audit"): {"super_admin", "admin"},
     ("GET", "admin/overview"): VIEWERS,
 }
@@ -74,6 +117,12 @@ _NAMES = {
     "admin/models/": "{model}",
     "conversations/": "{chat}",
     "messages/": "{message}",
+    "admin/groups/": "{group}",
+    "admin/libraries/": "{library}",
+    "knowledge/libraries/": "{library}",
+    "knowledge/documents/": "{document}",
+    "knowledge/versions/": "{version}",
+    "knowledge/chunks/": "{chunk}",
 }
 
 
@@ -84,6 +133,7 @@ def _routes(patterns, prefix=""):
             for start, name in _NAMES.items():
                 if route.startswith("api/" + start):
                     route = route.replace("<uuid:pk>", name)
+            route = route.replace("<int:number>", "1")
             yield route.removeprefix("api/"), pattern.callback.cls
         else:
             yield from _routes(pattern.url_patterns, route)
@@ -96,11 +146,43 @@ def test_every_endpoint_is_in_the_table():
         for method in view.http_method_names
         if method not in {"options", "head"} and hasattr(view, method)
     }
-    assert found == set(ENDPOINTS)
+    assert found == {(method, path.partition("?")[0]) for method, path in ENDPOINTS}
+
+
+def _documents_of(user) -> dict:
+    library = KnowledgeLibrary.objects.create(name="Mine", owner=user)
+    document = Document.objects.create(library=library, title="Plan")
+    pks = {}
+    for number, name in ((1, "old_version"), (2, "version")):
+        version = DocumentVersion.objects.create(
+            document=document,
+            number=number,
+            file_name="plan.txt",
+            file_path=f"originals/{document.pk}-{number}",
+            size_bytes=4,
+            sha256=str(number),
+            status="ready",
+        )
+        files.original_path(version).parent.mkdir(parents=True, exist_ok=True)
+        files.original_path(version).write_text("Plan")
+        (files.parsed_dir(version) / "pages").mkdir(parents=True)
+        (files.parsed_dir(version) / "pages" / "1.webp").write_bytes(b"picture")
+        (files.parsed_dir(version) / "document.json").write_text('{"blocks": []}')
+        pks[name] = version.pk
+    IngestionJob.objects.create(version=version, status="failed")
+    section = DocumentChunk.objects.create(version=version, position=0, text="Plan", end=4)
+    part = DocumentChunk.objects.create(
+        version=version, position=1, text="Plan", end=4, parent=section
+    )
+    return pks | {"library": library.pk, "document": document.pk, "chunk": part.pk}
 
 
 @pytest.fixture
-def paths(make_user, model):
+def paths(make_user, model, file_store, monkeypatch):
+    monkeypatch.setattr(search_queue, "ask", lambda *args, **kwargs: [])
+    # These tests are about who may call what, so background work does not need to run.
+    for task in (tasks.process, tasks.sync_document, tasks.sync_library):
+        monkeypatch.setattr(task, "delay", lambda *args: None)
     owned = {}
 
     def build(path, user):
@@ -120,6 +202,8 @@ def paths(make_user, model):
             model=spare.pk,
             chat=chat.pk,
             message=answer.pk,
+            group=UserGroup.objects.create(name=f"Group of {user}").pk,
+            **_documents_of(user),
         )
         return "/api/" + path.format(**owned)
 
@@ -132,6 +216,8 @@ def test_roles(method, path, paths, make_user, client_for):
     for role in ALL:
         user = make_user(f"user-{role}", role)
         body = {"content": "Hi"} if path.endswith("/messages") else {}
+        if path == "knowledge/search":
+            body = {"query": "Hi"}
         response = client_for(user).generic(
             method, paths(path, user), data=_json(body), content_type="application/json"
         )
@@ -151,17 +237,22 @@ def _json(body):
     ("method", "path"), [k for k, v in ENDPOINTS.items() if v is not PUBLIC], ids=str
 )
 def test_signed_out_is_refused(method, path, db, client):
-    path = path.format(
-        **dict.fromkeys(["user", "provider", "model", "chat", "message"], uuid.uuid4())
-    )
+    path = path.format(**dict.fromkeys(re.findall(r"{(\w+)}", path), uuid.uuid4()))
     assert client.generic(method, f"/api/{path}").status_code == 401
 
 
 @pytest.mark.parametrize(
-    ("method", "path"), [k for k in ENDPOINTS if "{chat}" in k[1] or "{message}" in k[1]], ids=str
+    ("method", "path"),
+    [
+        k
+        for k in ENDPOINTS
+        if re.search("{(chat|message|library|document|version|chunk)}", k[1])
+        and not k[1].startswith("admin/")
+    ],
+    ids=str,
 )
 @pytest.mark.parametrize("intruder_role", ["super_admin", "standard"])
-def test_no_one_reaches_another_persons_chat(
+def test_no_one_reaches_what_is_another_persons(
     method, path, intruder_role, paths, make_user, client_for
 ):
     url = paths(path, make_user("owner"))

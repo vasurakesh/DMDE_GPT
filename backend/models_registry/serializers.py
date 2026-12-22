@@ -52,6 +52,7 @@ class RegisteredModelSerializer(serializers.ModelSerializer):
             "max_parallel",
             "temperature",
             "reasoning",
+            "query_prefix",
             "is_active",
             "is_default",
         ]
@@ -72,6 +73,8 @@ class RegisteredModelSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     {"max_output_tokens": ["Must be smaller than the context size."]}
                 )
+        if self.instance is not None and data.get("role", self.instance.role) != self.instance.role:
+            raise serializers.ValidationError({"role": ["Register the model again instead."]})
         return data
 
 

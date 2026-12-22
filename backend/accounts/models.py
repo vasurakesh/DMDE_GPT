@@ -89,3 +89,18 @@ class LoginEvent(BaseModel):
 
     def __str__(self):
         return f"{self.username} {self.result}"
+
+
+class UserGroup(BaseModel):
+    """People who are given access together, such as a department."""
+
+    name = models.CharField(max_length=120)
+    description = models.CharField(max_length=300, blank=True)
+    members = models.ManyToManyField(User, related_name="user_groups", blank=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(Lower("name"), name="group_name_ci_unique")]
+
+    def __str__(self):
+        return self.name

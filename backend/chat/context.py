@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 
+from core.tokens import MESSAGE_OVERHEAD, estimate_tokens
+from knowledge.grounding import strip_markers
+
 from .models import Message
 
 SYSTEM_PROMPT = (
@@ -10,7 +13,6 @@ SYSTEM_PROMPT = (
     "fenced code blocks with a language name, and $...$ or $$...$$ for mathematics. "
     "If you are not sure of something, say so. Never invent sources or citations."
 )
-_MESSAGE_OVERHEAD = 8
 
 
 @dataclass
@@ -23,15 +25,6 @@ class ContextTooLarge(Exception):
     """The newest message alone does not fit the model."""
 
 
-def estimate_tokens(text: str) -> int:
-    """Err on the high side, because each model has its own tokenizer.
-
-    English averages four to five bytes a token. Scripts that need three bytes a character
-    come out near one token a character.
-    """
-    return len(text.encode()) // 3 + _MESSAGE_OVERHEAD
-
-
 def branch(message: Message) -> list[Message]:
     """The messages from the start of the conversation down to `message`."""
     by_id = {m.pk: m for m in Message.objects.filter(conversation_id=message.conversation_id)}
@@ -42,24 +35,38 @@ def branch(message: Message) -> list[Message]:
     return path[::-1]
 
 
-def build(question: Message, *, context_tokens: int, reserve: int, custom: str) -> ModelContext:
-    """Keep the newest messages that fit, and always start on a user message."""
-    system = SYSTEM_PROMPT
+def build(
+    question: Message,
+    *,
+    context_tokens: int,
+    reserve: int,
+    custom: str,
+    rules: str = "",
+    asked: str | None = None,
+) -> ModelContext:
+    """Keep the newest messages that fit, and always start on a user message.
+
+    `asked` replaces the text of the question, to send passages from documents along with it.
+    """
+    system = f"{SYSTEM_PROMPT}\n\n{rules}" if rules else SYSTEM_PROMPT
     if custom:
         system += f"\n\nThe user asked you to follow these preferences:\n{custom}"
-    budget = context_tokens - reserve - estimate_tokens(system)
-    history = [m for m in branch(question) if m.content]
-    kept: list[Message] = []
+    budget = context_tokens - reserve - estimate_tokens(system) - MESSAGE_OVERHEAD
+    history = [(m.role, m.content) for m in branch(question) if m.content]
+    if asked is not None:
+        history = [(role, strip_markers(text)) for role, text in history[:-1]]
+        history.append((Message.Role.USER, asked))
+    kept: list[tuple[str, str]] = []
     for item in reversed(history):
-        budget -= estimate_tokens(item.content)
+        budget -= estimate_tokens(item[1]) + MESSAGE_OVERHEAD
         if budget < 0:
             break
         kept.append(item)
     if not kept:
         raise ContextTooLarge
     kept.reverse()
-    while kept[0].role != Message.Role.USER:
+    while kept[0][0] != Message.Role.USER:
         kept.pop(0)
     messages = [{"role": "system", "content": system}]
-    messages += [{"role": m.role, "content": m.content} for m in kept]
+    messages += [{"role": role, "content": text} for role, text in kept]
     return ModelContext(messages, trimmed=len(kept) < len(history))

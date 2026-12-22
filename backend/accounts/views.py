@@ -1,4 +1,5 @@
 from django.contrib.auth import logout
+from django.db import transaction
 from django.db.models import Q
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404
@@ -14,8 +15,9 @@ from access.models import Role
 from audit.service import record
 
 from . import service
-from .models import LoginEvent, User
+from .models import LoginEvent, User, UserGroup
 from .serializers import (
+    GroupSerializer,
     LoginEventSerializer,
     LoginSerializer,
     MeSerializer,
@@ -166,3 +168,38 @@ class UserLoginsView(generics.ListAPIView):
 
     def get_queryset(self):
         return LoginEvent.objects.filter(user_id=self.kwargs["pk"])
+
+
+class _GroupChanges:
+    """Groups decide who can read what, so every change of their members is recorded."""
+
+    queryset = UserGroup.objects.prefetch_related("members")
+    serializer_class = GroupSerializer
+
+    def _record(self, verb, group):
+        names = sorted(group.members.values_list("username", flat=True))
+        detail = {"name": group.name, "members": names}
+        record(f"groups.{verb}", request=self.request, target=group, detail=detail)
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        self._record("create", serializer.save())
+
+    @transaction.atomic
+    def perform_update(self, serializer):
+        self._record("update", serializer.save())
+
+    @transaction.atomic
+    def perform_destroy(self, instance):
+        self._record("delete", instance)
+        instance.delete()
+
+
+class GroupListView(_GroupChanges, generics.ListCreateAPIView):
+    required_permissions = {"GET": ["groups.manage"], "POST": ["groups.manage"]}
+    pagination_class = None
+
+
+class GroupDetailView(_GroupChanges, generics.RetrieveUpdateDestroyAPIView):
+    required_permissions = {key: ["groups.manage"] for key in ("GET", "PATCH", "DELETE")}
+    http_method_names = ["get", "patch", "delete", "options"]

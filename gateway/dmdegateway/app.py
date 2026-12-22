@@ -15,7 +15,15 @@ from fastapi.responses import StreamingResponse
 
 from .adapters import EngineError, Finished
 from .queue import QueueFull
-from .schemas import GatewayConfig, GenerateRequest, Status
+from .schemas import (
+    EmbedRequest,
+    EmbedResult,
+    GatewayConfig,
+    GenerateRequest,
+    RerankRequest,
+    RerankResult,
+    Status,
+)
 from .state import GatewayState
 
 structlog.configure(
@@ -84,11 +92,57 @@ async def put_config(config: GatewayConfig, state: Gateway) -> Status:
 
 @app.post("/v1/generate", dependencies=[Depends(authorized)])
 async def generate(body: GenerateRequest, state: Gateway) -> StreamingResponse:
+    _model(state, body.model_id, "chat")
+    return StreamingResponse(_events(state, body), media_type="application/x-ndjson")
+
+
+@app.post("/v1/embed", dependencies=[Depends(authorized)])
+async def embed(body: EmbedRequest, state: Gateway) -> EmbedResult:
+    vectors = await _call(
+        state, body, "embedding", lambda adapter, model: adapter.embed(model, body.texts)
+    )
+    if len(vectors) != len(body.texts):
+        raise HTTPException(502, "The embedding model returned the wrong number of results.")
+    return EmbedResult(vectors=vectors)
+
+
+@app.post("/v1/rerank", dependencies=[Depends(authorized)])
+async def rerank(body: RerankRequest, state: Gateway) -> RerankResult:
+    scores = await _call(
+        state,
+        body,
+        "reranking",
+        lambda adapter, model: adapter.rerank(model, body.query, body.documents),
+    )
+    return RerankResult(scores=scores)
+
+
+def _model(state: GatewayState, model_id: str, role: str):
     if state.version is None:
         raise HTTPException(503, "The AI service is starting. Try again in a few seconds.")
-    if body.model_id not in state.models:
+    model = state.models.get(model_id)
+    if model is None or model.role != role:
         raise HTTPException(404, "This AI model has been turned off.")
-    return StreamingResponse(_events(state, body), media_type="application/x-ndjson")
+    return model
+
+
+async def _call(state: GatewayState, body: EmbedRequest | RerankRequest, role: str, work):
+    """Wait for a place in the model's queue, then make one request that returns one result."""
+    model = _model(state, body.model_id, role)
+    started = time.monotonic()
+    try:
+        async with state.queues[model.id].slot(body.user_id, body.priority):
+            result = await work(state.adapters[model.provider_id], model)
+    except QueueFull as error:
+        raise HTTPException(503, "Too many requests are waiting for this model.") from error
+    except EngineError as error:
+        log.warning("engine_error", model=model.engine_name, error=str(error))
+        raise HTTPException(502, str(error)) from error
+    except (httpx.HTTPError, ValueError, KeyError) as error:
+        log.warning("engine_unreachable", model=model.engine_name, error=repr(error))
+        raise HTTPException(502, "The AI model does not respond. Try again shortly.") from error
+    log.info(role, model=model.engine_name, duration_ms=_ms(started))
+    return result
 
 
 async def _events(state: GatewayState, body: GenerateRequest):

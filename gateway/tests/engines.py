@@ -9,6 +9,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 
+def vector(text: str) -> list[float]:
+    return [float(len(text)), 1.0]
+
+
 class Engine:
     """Set `mode` to choose the behavior: ok, slow, cut, error, missing or down."""
 
@@ -35,6 +39,13 @@ class Engine:
             return JSONResponse({"error": "model not found"}, 404)
         return StreamingResponse(self._stream(body), media_type=media_type)
 
+    async def once(self, result: dict):
+        if self.mode == "missing":
+            return JSONResponse({"error": "secret internal path /root"}, 404)
+        if self.mode == "error":
+            return JSONResponse({"error": "secret internal path /root"}, 500)
+        return result
+
     async def _stream(self, body):
         self.active += 1
         self.most_active = max(self.active, self.most_active)
@@ -54,12 +65,18 @@ class Engine:
 
 class FakeOllama(Engine):
     kind = "ollama"
+    can_rerank = False
     reasoning = {"fast": False, "deep": True}
 
     def routes(self):
         @self.app.post("/api/chat")
         async def chat(request: Request):
             return await self.answer(request, "application/x-ndjson")
+
+        @self.app.post("/api/embed")
+        async def embed(request: Request):
+            body = await request.json()
+            return await self.once({"embeddings": [vector(text) for text in body["input"]]})
 
         @self.app.get("/api/tags")
         async def tags():
@@ -89,12 +106,30 @@ class FakeOllama(Engine):
 
 class FakeVllm(Engine):
     kind = "vllm"
+    can_rerank = True
     reasoning = {"fast": "none", "deep": "high"}
+    listing = {"id": "tiny"}
 
     def routes(self):
         @self.app.post("/v1/chat/completions")
         async def chat(request: Request):
             return await self.answer(request, "text/event-stream")
+
+        @self.app.post("/v1/embeddings")
+        async def embed(request: Request):
+            texts = (await request.json())["input"]
+            rows = [{"index": i, "embedding": vector(text)} for i, text in enumerate(texts)]
+            return await self.once({"data": rows[::-1]})
+
+        @self.app.post("/v1/rerank")
+        async def rerank(request: Request):
+            body = await request.json()
+            rows = [
+                {"index": i, "relevance_score": float(body["query"] in text)}
+                for i, text in enumerate(body["documents"])
+            ]
+            rows.sort(key=lambda row: -row["relevance_score"])  # Real engines answer best first.
+            return await self.once({"results": rows})
 
         @self.app.get("/health")
         async def health():
@@ -102,7 +137,7 @@ class FakeVllm(Engine):
 
         @self.app.get("/v1/models")
         async def models():
-            return {"data": [{"id": "tiny"}]}
+            return {"data": [self.listing]}
 
     def is_thinking(self, body):
         return body.get("chat_template_kwargs", {}).get("reasoning_effort") == "high"
@@ -125,6 +160,11 @@ class FakeVllm(Engine):
             + self._sse({"choices": [], "usage": {"prompt_tokens": 7, "completion_tokens": 3}})
             + "data: [DONE]\n\n"
         )
+
+
+class FakeLlamaCpp(FakeVllm):
+    kind = "llamacpp"
+    listing = {"id": "tiny", "status": {"value": "loaded"}}
 
 
 @asynccontextmanager

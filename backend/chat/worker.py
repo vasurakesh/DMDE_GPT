@@ -8,6 +8,7 @@ import json
 import os
 import socket
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import httpx
@@ -19,12 +20,13 @@ from django.utils import timezone
 from redis.exceptions import ResponseError
 
 from core import valkey
+from knowledge import search_queue
 from models_registry.config import build_gateway_config
 from models_registry.models import ModelUsage
 from models_registry.status import KEY as STATUS_KEY
 from models_registry.status import encode_status
 
-from . import context, streams
+from . import context, sourced, streams
 from .models import Message
 
 log = structlog.get_logger(__name__)
@@ -70,6 +72,10 @@ class ChatWorker:
         self.slots = asyncio.Semaphore(settings.CHAT_WORKER_CONCURRENCY)
         self.jobs: dict[str, asyncio.Task] = {}
         self.stopping = asyncio.Event()
+        # A document search waits for models for seconds. Its own threads keep it from holding up
+        # the short database steps of other answers.
+        self.searchers = ThreadPoolExecutor(settings.SEARCH_CONCURRENCY, "search")
+        self.searching = asyncio.Semaphore(settings.SEARCH_CONCURRENCY)
 
     async def run(self):
         try:
@@ -82,6 +88,7 @@ class ChatWorker:
             asyncio.create_task(self._forever(step))
             for step in (
                 self._take_new,
+                self._take_search,
                 self._take_abandoned,
                 self._fail_lost,
                 self._heartbeat,
@@ -136,6 +143,33 @@ class ChatWorker:
             queued = {f["message_id"] for _, f in await self.valkey.xrange(streams.JOBS)}
             await in_db(_mark_lost)([pk for pk in waiting if pk not in queued])
         await asyncio.sleep(60)
+
+    async def _take_search(self):
+        """Searches from the Knowledge pages, which the web process cannot do itself."""
+        await self.searching.acquire()
+        taken = None
+        try:
+            taken = await self.valkey.blpop([search_queue.QUEUE], timeout=2)
+        finally:
+            if taken is None:
+                self.searching.release()
+        if taken:
+            search = asyncio.create_task(self._in_search_thread(search_queue.handle, taken[1]))
+            search.add_done_callback(self._search_done)
+
+    def _search_done(self, search):
+        self.searching.release()
+        if not search.cancelled() and (error := search.exception()):
+            log.error("search_failed", exc_info=error)
+
+    async def _in_search_thread(self, function, *args):
+        def work():
+            try:
+                return function(*args)
+            finally:
+                close_old_connections()
+
+        return await asyncio.get_running_loop().run_in_executor(self.searchers, work)
 
     async def _start(self, entry_id, fields):
         await self.slots.acquire()
@@ -202,6 +236,13 @@ class ChatWorker:
     async def _generate(self, job, output):
         if job.get("error"):
             raise GenerationError(job["error"])
+        if job["sources"] is not None:
+            await output.step("searching")
+            job["found"] = await self._search_sources(job)
+            if job["found"].answer:
+                output.set_text(job["found"].answer)
+                return
+            job["request"] = job["found"].request
         async with self.gateway.stream("POST", "/v1/generate", json=job["request"]) as response:
             if response.status_code != 200:
                 await response.aread()
@@ -215,6 +256,17 @@ class ChatWorker:
                 await output.add(event)
         if output.usage is None:
             raise GenerationError("The AI model stopped before finishing. Try again.")
+        if job["sources"] is not None:
+            await output.step("checking")
+            output.checked = await self._in_search_thread(
+                sourced.check, job["found"], output.joined()["content"], job["user"]
+            )
+
+    async def _search_sources(self, job):
+        try:
+            return await self._in_search_thread(sourced.prepare, job)
+        except sourced.SourcesError as error:
+            raise GenerationError(str(error)) from error
 
     # --- gateway configuration and health
 
@@ -248,6 +300,15 @@ class _Output:
         self.status, self.error = None, ""
         self.started = self.flushed = self.saved = time.monotonic()
         self.first_token_ms = None
+        self.checked = None
+
+    async def step(self, name):
+        """Tells the browser what is going on while there is no text yet."""
+        await self.flush()
+        await self.valkey.xadd(self.key, streams.encode("step", step=name))
+
+    def set_text(self, content):
+        self.text["content"] = [content]
 
     async def start(self, *, retry):
         if retry:
@@ -305,6 +366,15 @@ def _gateway_error(response) -> str:
 # --- database steps
 
 
+def request_for(job, messages) -> dict:
+    return {
+        "model_id": str(job["model"].pk),
+        "user_id": str(job["user"].pk),
+        "messages": messages,
+        "reasoning_level": job["reasoning_level"] or None,
+    }
+
+
 def _claim(message_id) -> dict | None:
     """Mark the answer as started and gather what the gateway needs. None if already finished."""
     message = (
@@ -317,10 +387,19 @@ def _claim(message_id) -> dict | None:
     message.attempts += 1
     message.status = Message.Status.STREAMING
     user, model = message.conversation.user, message.model
-    job = {"id": message.pk, "user": user, "model": model, "attempts": message.attempts}
+    question = message.parent
+    job = {
+        "id": message.pk,
+        "user": user,
+        "model": model,
+        "attempts": message.attempts,
+        "sources": question.sources,
+        "question": question,
+        "reasoning_level": message.reasoning_level,
+    }
     if message.attempts > MAX_ATTEMPTS:
         job["error"] = "The answer was interrupted twice. Try again."
-    else:
+    elif question.sources is None:
         try:
             built = context.build(
                 message.parent,
@@ -332,12 +411,7 @@ def _claim(message_id) -> dict | None:
             job["error"] = "This message is too long for the selected model."
         else:
             message.context_trimmed = built.trimmed
-            job["request"] = {
-                "model_id": str(model.pk),
-                "user_id": str(user.pk),
-                "messages": built.messages,
-                "reasoning_level": message.reasoning_level or None,
-            }
+            job["request"] = request_for(job, built.messages)
     message.save(update_fields=["attempts", "status", "context_trimmed"])
     return job
 
@@ -360,8 +434,11 @@ def _save_progress(message_id, text):
 
 def _finish(job, output):
     usage = output.usage or {}
+    values = output.joined()
+    if job["sources"] is not None and output.status != Message.Status.FAILED:
+        values |= sourced.store(job, output)
     Message.objects.filter(pk=job["id"]).update(
-        **output.joined(),
+        **values,
         status=output.status,
         error=output.error,
         hit_length_limit=usage.get("finish_reason") == "length",

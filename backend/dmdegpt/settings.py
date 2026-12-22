@@ -5,7 +5,7 @@ import structlog
 from . import env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 DEBUG = env.flag("DMDEGPT_DEBUG", False)
 SECRET_KEY = env.text("DMDEGPT_SECRET_KEY")
@@ -25,6 +25,7 @@ INSTALLED_APPS = [
     "access",
     "accounts",
     "models_registry",
+    "knowledge",
     "chat",
 ]
 
@@ -117,6 +118,8 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": env.text("DMDEGPT_RATE_LOGIN", "20/min"),
         "generate": env.text("DMDEGPT_RATE_GENERATE", "30/min"),
+        "upload": env.text("DMDEGPT_RATE_UPLOAD", "120/min"),
+        "search": env.text("DMDEGPT_RATE_SEARCH", "30/min"),
     },
     "NUM_PROXIES": 1,
 }
@@ -130,21 +133,56 @@ SPECTACULAR_SETTINGS = {
         "ReasoningLevelEnum": "models_registry.models.ReasoningLevel",
         "ReasoningChoiceEnum": "accounts.serializers.REASONING_CHOICES",
         "ProviderKindEnum": "models_registry.models.ModelProvider.Kind",
+        "ModelRoleEnum": "models_registry.models.RegisteredModel.Role",
+        "AccessLevelEnum": "access.models.AccessGrant.Level",
+        "PrincipalEnum": "access.models.AccessGrant.Principal",
+        "VersionStatusEnum": "knowledge.models.DocumentVersion.Status",
+        "JobStatusEnum": "knowledge.models.IngestionJob.Status",
+        "ChangeKindEnum": "knowledge.serializers.CHANGE_KINDS",
+        "GroundingEnum": "chat.models.Message.Grounding",
+        "AnswerModeEnum": "chat.models.Message.Mode",
     },
 }
 
 GATEWAY_URL = env.text("DMDEGPT_GATEWAY_URL", "http://localhost:8100")
 GATEWAY_TOKEN = env.text("DMDEGPT_GATEWAY_TOKEN")
 CHAT_WORKER_CONCURRENCY = env.number("DMDEGPT_CHAT_CONCURRENCY", 64)
+# The most text from documents that goes to a model with one question.
+SOURCE_TOKENS = env.number("DMDEGPT_SOURCE_TOKENS", 24_000)
+SEARCH_CONCURRENCY = env.number("DMDEGPT_SEARCH_CONCURRENCY", 8)
 CHAT_MAX_INPUT_CHARS = env.number("DMDEGPT_CHAT_MAX_INPUT_CHARS", 100_000)
 TEMPORARY_CHAT_HOURS = env.number("DMDEGPT_TEMPORARY_CHAT_HOURS", 24)
 DELETED_CHAT_DAYS = env.number("DMDEGPT_DELETED_CHAT_DAYS", 30)
+
+# Uploads and what is made from them. Only paths and text go into the database.
+FILES_DIR = env.text("DMDEGPT_FILES_DIR", "/data/files")
+FILE_UPLOAD_TEMP_DIR = env.text("DMDEGPT_UPLOAD_TEMP_DIR", FILES_DIR)
+FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.TemporaryFileUploadHandler"]
+MAX_UPLOAD_MB = env.number("DMDEGPT_MAX_UPLOAD_MB", 200)
+MAX_PAGES = env.number("DMDEGPT_MAX_PAGES", 2000)
+DELETED_DOCUMENT_DAYS = env.number("DMDEGPT_DELETED_DOCUMENT_DAYS", 30)
+PARSER_JOBS_DIR = env.text("DMDEGPT_PARSER_JOBS_DIR", "/data/jobs")
+PARSER_TIMEOUT_MINUTES = env.number("DMDEGPT_PARSER_TIMEOUT_MINUTES", 60)
+OCR_LANGUAGES = env.items("DMDEGPT_OCR_LANGUAGES", "eng")
+QDRANT_URL = env.text("DMDEGPT_QDRANT_URL", "http://localhost:6333")
+QDRANT_API_KEY = env.text("DMDEGPT_QDRANT_API_KEY", "")
+CLAMAV_HOST = env.text("DMDEGPT_CLAMAV_HOST", "")
+CLAMAV_PORT = env.number("DMDEGPT_CLAMAV_PORT", 3310)
 
 CELERY_BROKER_URL = VALKEY_URL
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_ROUTES = {"knowledge.tasks.*": {"queue": "ingest"}}
+# One long document must not hold up others that already wait behind it.
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# A task that is still running after this long is given to a second worker, which finds the job
+# taken and does nothing.
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 6 * 3600}
 CELERY_BEAT_SCHEDULE = {
+    "requeue-ingestion": {"task": "knowledge.tasks.requeue_lost", "schedule": 60},
+    "reindex": {"task": "knowledge.tasks.reindex", "schedule": 60},
+    "purge-documents": {"task": "knowledge.tasks.purge_deleted", "schedule": 3600},
     "purge-chats": {"task": "chat.tasks.purge_expired_conversations", "schedule": 3600},
     "purge-sessions": {"task": "accounts.tasks.purge_expired_sessions", "schedule": 3600},
     "verify-audit": {"task": "audit.tasks.verify_chain", "schedule": 86400},

@@ -97,6 +97,8 @@ def test_overview(admin, model):
     services = {s["name"]: s["healthy"] for s in body["services"]}
     assert services == {
         "PostgreSQL": True,
+        "Qdrant": True,
+        "Document processing": False,
         "Valkey": True,
         "Chat worker": True,
         "Model gateway": True,

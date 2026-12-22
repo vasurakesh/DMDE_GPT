@@ -5,11 +5,12 @@ from datetime import timedelta
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from rest_framework.exceptions import ValidationError
+from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from audit.service import record
 from core import valkey
 from core.exceptions import Conflict
+from knowledge.models import Document, KnowledgeLibrary
 from models_registry.models import RegisteredModel
 
 from . import streams
@@ -40,7 +41,17 @@ def choose_model(model_id) -> RegisteredModel:
 
 
 @transaction.atomic
-def ask(request, conversation, *, content, parent_id, model_id, level) -> tuple[Message, Message]:
+def ask(
+    request,
+    conversation,
+    *,
+    content,
+    parent_id,
+    model_id,
+    level,
+    sources=None,
+    mode=Message.Mode.ASK,
+) -> tuple[Message, Message]:
     """Add a question under `parent_id` and queue its answer."""
     conversation = _lock(conversation)
     parent = None
@@ -49,11 +60,32 @@ def ask(request, conversation, *, content, parent_id, model_id, level) -> tuple[
         if parent is None:
             raise ValidationError({"parent": ["This message is not in the conversation."]})
     question = Message.objects.create(
-        conversation=conversation, parent=parent, role=Message.Role.USER, content=content
+        conversation=conversation,
+        parent=parent,
+        role=Message.Role.USER,
+        content=content,
+        sources=_check_sources(request.user, sources),
+        mode=mode,
     )
     if not conversation.title:
         conversation.title = _title_from(content)
     return question, _queue_answer(request, conversation, question, model_id, level)
+
+
+def _check_sources(user, sources) -> dict | None:
+    """Plain lists of ids. The worker checks again who may read what when it searches."""
+    if sources is None:
+        return None
+    if "knowledge.read" not in user.permission_codes:
+        raise PermissionDenied("Your account cannot use documents.")
+    if (
+        len(sources["documents"])
+        != Document.objects.visible_to(user).filter(pk__in=sources["documents"]).count()
+        or len(sources["libraries"])
+        != KnowledgeLibrary.objects.visible_to(user).filter(pk__in=sources["libraries"]).count()
+    ):
+        raise ValidationError({"sources": ["A chosen source no longer exists."]})
+    return {kind: [str(pk) for pk in sources[kind]] for kind in ("libraries", "documents")}
 
 
 @transaction.atomic
@@ -92,7 +124,11 @@ def _queue_answer(request, conversation, question, model_id, level) -> Message:
         "chat.ask",
         request=request,
         target=conversation,
-        detail={"message": str(answer.pk), "model": model.display_name},
+        detail={
+            "message": str(answer.pk),
+            "model": model.display_name,
+            "documents": question.sources is not None,
+        },
     )
     transaction.on_commit(lambda: enqueue(answer.pk))
     return answer
@@ -130,7 +166,8 @@ def _title_from(content: str) -> str:
     return line[:TITLE_LENGTH].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
 
 
-def export_markdown(conversation: Conversation) -> str:
+def export_markdown(conversation: Conversation, readable: set) -> str:
+    """`readable` has the documents that the person may still see."""
     from .context import branch
 
     parts = [f"# {conversation.title or 'Conversation'}"]
@@ -140,4 +177,16 @@ def export_markdown(conversation: Conversation) -> str:
             if message.model:
                 name += f" ({message.model.display_name})"
             parts.append(f"## {name}\n\n{message.content}")
+            sources = [_source_line(c, readable) for c in message.citations.all()]
+            if sources:
+                parts.append("Sources:\n\n" + "\n".join(sources))
     return "\n\n".join(parts) + "\n"
+
+
+def _source_line(citation, readable) -> str:
+    if citation.document_id not in readable:
+        return f"{citation.number}. No longer available"
+    place = [citation.title, *citation.heading_path]
+    if citation.page:
+        place.append(f"page {citation.page}")
+    return f"{citation.number}. {', '.join(place)}" + (" (weak match)" if citation.is_weak else "")
