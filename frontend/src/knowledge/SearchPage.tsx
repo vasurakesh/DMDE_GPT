@@ -5,7 +5,7 @@ import { Button } from "@/ui/Button";
 import { inputClass } from "@/ui/Field";
 import { Empty, LoadError, Loading } from "@/ui/State";
 
-import { documentLink, placeText } from "./Place";
+import { documentLink, placeText, previewText } from "./Place";
 import { useLibraries, useSearch } from "./queries";
 
 export function SearchPage() {
@@ -65,7 +65,7 @@ export function SearchPage() {
               <Link to={documentLink(chunk)} className="bg-raised hover:border-accent block rounded-xl border p-4">
                 <span className="font-medium">{chunk.title}</span>
                 <span className="text-muted ml-2 text-[13px]">{placeText(chunk)}</span>
-                <span className="mt-1 line-clamp-4 whitespace-pre-line">{chunk.text}</span>
+                <span className="mt-1 line-clamp-4 whitespace-pre-line">{previewText(chunk.text)}</span>
                 <span className="text-muted mt-2 block text-[13px]">{chunk.library_name}</span>
               </Link>
             </li>

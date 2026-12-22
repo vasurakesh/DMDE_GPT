@@ -72,6 +72,17 @@ def test_a_mixed_up_number_moves_to_the_passage_that_says_it():
     assert drafts == [(1, "Handbook-2", False)]
 
 
+def test_a_number_moves_when_another_passage_fits_much_better():
+    _, drafts = check("Unused vacation expires [2]. The Paris limit is 1,200 euros a year [1].")
+    assert drafts == [(1, "Handbook-2", False), (2, "Travel-1", False)]
+
+
+def test_an_answer_without_citations_gets_those_that_are_certain():
+    text, drafts = check("Hello. Unused vacation expires on 31 March. Dogs may visit on Fridays.")
+    assert text == ("Hello. Unused vacation expires on 31 March. [1] Dogs may visit on Fridays.")
+    assert drafts == [(1, "Handbook-2", False)]
+
+
 def test_a_sentence_that_only_names_its_source_is_judged_with_the_one_before():
     _, drafts = check("Unused vacation expires on 31 March. This is stated in [1].")
     assert drafts == [(1, "Handbook-2", False)]

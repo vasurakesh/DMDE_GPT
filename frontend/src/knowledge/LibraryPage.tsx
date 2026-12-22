@@ -209,7 +209,7 @@ function Row({ document, canEdit, isChosen, onToggle, onRetry }: RowProps) {
       </td>
       <td className="whitespace-nowrap">
         {formatBytes(latest.size_bytes)}
-        {latest.page_count && <span className="text-muted block text-[13px]">{latest.page_count} pages</span>}
+        {latest.page_count && <span className="text-muted block text-[13px]">{latest.page_count === 1 ? "1 page" : `${latest.page_count} pages`}</span>}
       </td>
       <td className="whitespace-nowrap">{formatDateTime(latest.created_at)}</td>
     </tr>

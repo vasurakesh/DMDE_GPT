@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 
 import type { Schema } from "@/api/client";
-import { documentLink, MarkedText, PageImage, placeText } from "@/knowledge/Place";
+import { documentLink, MarkedText, PageImage, placeText, previewText } from "@/knowledge/Place";
 import { useChunk } from "@/knowledge/queries";
 import { IconButton } from "@/ui/IconButton";
 import { Notice, QueryState } from "@/ui/State";
@@ -80,7 +80,9 @@ export function CitationPanel({ citation, onClose }: { citation: Citation; onClo
         <QueryState query={query}>
           {(chunk) => (
             <>
-              <blockquote className="border-accent line-clamp-6 border-l-3 pl-3 whitespace-pre-line">{chunk.text}</blockquote>
+              <blockquote className="border-accent line-clamp-6 border-l-3 pl-3 whitespace-pre-line">
+                {previewText(chunk.text)}
+              </blockquote>
               <Link to={documentLink(chunk)} className="text-accent inline-flex items-center gap-1.5 underline">
                 <ExternalLink className="size-4" aria-hidden />
                 Open the document here
