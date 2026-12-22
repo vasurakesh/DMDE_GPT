@@ -1,16 +1,24 @@
 #!/usr/bin/env bash
 # Install DMDEGPT on this server, or upgrade it. Needs no internet connection.
-#   sudo ./install.sh --hostname dmdegpt.example.lan [--admin NAME]
+#   sudo ./install.sh --hostname dmdegpt.example.lan [--admin NAME] [--remote-ollama ADDRESS]
 . "$(dirname "$0")/lib.sh"
 
-hostname="" admin=""
+hostname="" admin="" remote=""
 while [ $# -gt 0 ]; do
   case $1 in
     --hostname) hostname=${2:?}; shift 2 ;;
     --admin) admin=${2:?}; shift 2 ;;
-    *) fail "Unknown option $1. Usage: ./install.sh --hostname NAME [--admin NAME]" ;;
+    --remote-ollama) remote=${2:?}; shift 2 ;;
+    *) fail "Unknown option $1. Usage: ./install.sh --hostname NAME [--admin NAME] [--remote-ollama ADDRESS]" ;;
   esac
 done
+remote=${remote#http://}
+remote=${remote%/}
+case $remote in
+  "" | *:*) ;;
+  *) remote=$remote:11434 ;;
+esac
+[[ $remote =~ ^([A-Za-z0-9.-]+:[0-9]+)?$ ]] || fail "Give the address as 192.168.1.50 or 192.168.1.50:11434."
 
 say "Checking this server"
 docker compose version >/dev/null 2>&1 || fail "Install Docker Engine with the Compose plugin first."
@@ -40,6 +48,15 @@ if [ -z "$(get_env COMPOSE_FILE)" ]; then
   set_env COMPOSE_FILE "$files"
 fi
 
+if [ -n "$remote" ]; then
+  set_env REMOTE_OLLAMA "$remote"
+  files=$(get_env COMPOSE_FILE)
+  case $files in
+    *compose.remote-ollama.yaml*) ;;
+    *) set_env COMPOSE_FILE "$files:compose.remote-ollama.yaml" ;;
+  esac
+fi
+
 # The directory is closed to other users. The files are readable, because the containers run
 # as unprivileged users of their own.
 mkdir -p secrets certs models backups
@@ -57,6 +74,13 @@ fi
 
 say "Starting the services"
 compose up --detach --wait --wait-timeout 300 --remove-orphans
+
+if [ -n "$remote" ]; then
+  say "Connecting to the Ollama server at $remote"
+  manage register_provider "Remote Ollama" http://remote-ollama:11434
+  compose exec -T model-gateway python -c "import urllib.request as u; u.urlopen('http://remote-ollama:11434/api/tags', timeout=10)" 2>/dev/null ||
+    echo "Warning: $remote does not answer. Check its address, its firewall, and OLLAMA_HOST=0.0.0.0 there."
+fi
 
 if [ -n "$admin" ]; then
   say "Creating the Super Administrator $admin"

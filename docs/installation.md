@@ -69,6 +69,38 @@ If the model can reason, add the engine's setting for each level. Examples:
 
 You can change all of this later under Administration, Models.
 
+## Using an Ollama server you already have
+
+1. On the Ollama server, let it accept connections from other machines. By default it answers only
+   itself.
+   - Linux: run `sudo systemctl edit ollama`, add the two lines below, then run
+     `sudo systemctl restart ollama`.
+
+     ```
+     [Service]
+     Environment="OLLAMA_HOST=0.0.0.0:11434"
+     ```
+   - Windows: set the environment variable `OLLAMA_HOST` to `0.0.0.0:11434`, then quit Ollama
+     and start it again.
+
+   Ollama has no password and the connection is not encrypted. Allow port 11434 in its firewall
+   only from the DMDEGPT server.
+2. On the DMDEGPT server, run the installer with that address. Everything else is kept.
+
+   ```sh
+   sudo ./install.sh --hostname dmdegpt.example.lan --remote-ollama 192.168.1.50
+   ```
+3. Open Administration, Models. The models on that server are listed under "Installed but not
+   registered". Choose Register for each one people should use, then make one the default.
+
+Entering the server's address under "Add server" is not enough: DMDEGPT's services have no route to
+your network, so a small forwarder, `remote-ollama`, passes connections to this one address. One
+such server is supported. To change its address, run the same command again.
+
+"Answers at the same time" should match `OLLAMA_NUM_PARALLEL` on the Ollama server. With several
+models, `OLLAMA_MAX_LOADED_MODELS` there decides how many stay in memory at once. If only one does,
+switching between models makes people wait while it loads.
+
 ## 5. Check that nothing can reach the internet
 
 ```sh

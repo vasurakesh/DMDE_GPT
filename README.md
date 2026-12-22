@@ -37,7 +37,8 @@ Prometheus and Grafana. The application shows no buttons for them.
 | scheduler | Clean-up, nightly audit check | data |
 | model-gateway | Queues requests for each model, speaks to the engines | ai, engine |
 | ollama, vllm | Run the models | engine |
+| remote-ollama | Optional: passes requests to one Ollama server on another machine | engine, lan |
 | postgres, valkey | Data, queue and streams | data |
 
-All networks except `edge` are internal to Docker and have no route out. `edge` has no address
+All networks except `edge` and the optional `lan` are internal to Docker and have no route out. `edge` has no address
 translation, so nginx can answer browsers but cannot open connections to the outside.

@@ -22,6 +22,10 @@ probe='for target in 1.1.1.1:443 8.8.8.8:53 pypi.org:443; do
   fi
 done; echo done'
 for service in $(compose ps --services --status running); do
+  if [ "$service" = remote-ollama ]; then
+    echo "note  remote-ollama passes connections to $(get_env REMOTE_OLLAMA) only. Block the rest in your firewall."
+    continue
+  fi
   check "$service cannot reach the internet" "$(compose exec -T "$service" sh -c "$probe")" "done"
 done
 

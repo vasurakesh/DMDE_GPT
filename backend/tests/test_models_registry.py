@@ -1,10 +1,11 @@
 import pytest
+from django.core.management import call_command
 
 from audit.models import AuditLog
 from chat.models import Conversation, Message
 from core import valkey
 from models_registry.config import build_gateway_config
-from models_registry.models import RegisteredModel
+from models_registry.models import ModelProvider, RegisteredModel
 from models_registry.status import KEY, encode_status
 
 
@@ -102,3 +103,9 @@ def test_overview(admin, model):
         "Engine": True,
     }
     assert (body["running"], body["queued"]) == (1, 2)
+
+
+def test_register_provider_command(db):
+    call_command("register_provider", "Remote", "http://remote-ollama:11434/")
+    call_command("register_provider", "Remote", "http://other:11434")
+    assert ModelProvider.objects.get().base_url == "http://other:11434"

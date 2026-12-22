@@ -50,7 +50,7 @@ export function ProviderDialog({ provider, onClose }: { provider: Provider | nul
         <InputField
           label="Address"
           required
-          hint="As the gateway reaches it on the internal network."
+          hint="A name on the internal network. For a server on another machine, see the installation manual."
           value={form.base_url}
           error={fieldError(save.error, "base_url")}
           onChange={(e) => setForm({ ...form, base_url: e.target.value })}

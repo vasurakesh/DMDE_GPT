@@ -1,0 +1,42 @@
+# Uses an Ollama server on another machine. install.sh --remote-ollama ADDRESS adds this file.
+# The model gateway still has no route out. This small forwarder is the only way through, and it
+# passes connections on to that one address.
+services:
+  remote-ollama:
+    restart: unless-stopped
+    pull_policy: never
+    image: dmdegpt/frontend:${DMDEGPT_VERSION}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    environment:
+      REMOTE_OLLAMA: ${REMOTE_OLLAMA:?Set REMOTE_OLLAMA in .env, such as 192.168.1.50:11434}
+    command:
+      - sh
+      - -c
+      - |
+        cat >/tmp/nginx.conf <<CONF
+        pid /tmp/nginx.pid;
+        error_log /dev/stderr warn;
+        events {}
+        stream {
+          server {
+            listen 11434;
+            proxy_pass $$REMOTE_OLLAMA;
+            proxy_connect_timeout 5s;
+            proxy_timeout 15m;
+          }
+        }
+        CONF
+        exec nginx -c /tmp/nginx.conf -g "daemon off;"
+    networks: [engine, lan]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "11434"]
+      interval: 15s
+
+networks:
+  lan:
