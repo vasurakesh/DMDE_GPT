@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pypdfium2 as pdfium
 import pytest
+
 from dmdeparser import service
 from dmdeparser.blocks import ParseError
 from dmdeparser.convert import parse

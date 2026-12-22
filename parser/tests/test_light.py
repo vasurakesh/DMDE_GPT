@@ -4,6 +4,7 @@ import zipfile
 
 import openpyxl
 import pytest
+
 from dmdeparser import detect as detect_module
 from dmdeparser.blocks import ParseError
 from dmdeparser.convert import parse
