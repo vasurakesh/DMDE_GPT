@@ -54,6 +54,11 @@ export default function CardsEditor({ artifact, content, canEdit, onChange }: Ed
               </Button>
             </>
           )}
+          {canEdit && whole.length < cards.length && (
+            <span role="note" className="text-warning ml-auto text-[13px]">
+              {cards.length - whole.length} not saved yet. A card is saved once both sides have words.
+            </span>
+          )}
           <span className="text-muted ml-auto text-[13px]">{cards.length === 1 ? "1 card" : `${cards.length} cards`}</span>
           {canEdit && canUse && (
             <Button size="sm" variant={ai ? "secondary" : "ghost"} aria-pressed={ai} onClick={() => setAi(!ai)}>

@@ -89,6 +89,9 @@ const LEARNING: Kind[] = [
     change: async (page) => {
       await page.getByRole("button", { name: "New card" }).click();
       await page.getByLabel(/^Question of card/).last().fill(MARK);
+      await expect(page.getByRole("note")).toContainText("1 not saved yet");
+      await page.getByLabel(/^Answer of card/).last().fill("Black and white lines");
+      await expect(page.getByRole("note")).toHaveCount(0);
     },
     files: [],
   },
@@ -97,6 +100,11 @@ const LEARNING: Kind[] = [
     change: async (page) => {
       await page.getByRole("button", { name: "New question" }).click();
       await page.getByLabel(/^Question \d+$/).last().fill(MARK);
+      await expect(page.getByRole("note")).toContainText("1 not saved yet");
+      for (const [index, answer] of ["A road", "A river", "A house", "A ship"].entries()) {
+        await page.getByLabel(new RegExp(`^Question \\d+, answer ${index + 1}$`)).last().fill(answer);
+      }
+      await expect(page.getByRole("note")).toHaveCount(0);
     },
     files: [],
   },
@@ -151,6 +159,7 @@ for (const [home, kinds] of [["/artifacts", KINDS], ["/learning", LEARNING]] as 
       await page.getByRole("button", { name: "Restore this version" }).click();
       await expect(page.getByText(/Version 1 is back/).first()).toBeVisible();
       expect(await stored(page)).not.toContain(MARK);
+      await page.getByRole("button", { name: "Versions" }).click();
       await page.getByRole("button", { name: /^Version 2/ }).click();
       await page.getByRole("button", { name: "Restore this version" }).click();
       await expect(page.getByText(/Version 2 is back/).first()).toBeVisible();

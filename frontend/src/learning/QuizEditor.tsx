@@ -56,6 +56,11 @@ export default function QuizEditor({ artifact, content, canEdit, onChange }: Edi
               </Button>
             </>
           )}
+          {canEdit && whole.length < questions.length && (
+            <span role="note" className="text-warning ml-auto text-[13px]">
+              {questions.length - whole.length} not saved yet. A question is saved once it and all of its answers have words.
+            </span>
+          )}
           <span className="text-muted ml-auto text-[13px]">{questions.length === 1 ? "1 question" : `${questions.length} questions`}</span>
           {canEdit && canUse && (
             <Button size="sm" variant={ai ? "secondary" : "ghost"} aria-pressed={ai} onClick={() => setAi(!ai)}>
