@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from access.grants import remove_grants
+from projects.models import PROJECT, Project
 
 from . import files, ingest
 from .models import DOCUMENT, LIBRARY, Document, DocumentVersion, KnowledgeLibrary
@@ -38,6 +39,14 @@ def sync_library(library_id):
         ingest.sync_document(pk)
 
 
+@shared_task(**_retry)
+def sync_project(project_id):
+    """After a change of members, or when the project was deleted."""
+    notebooks = KnowledgeLibrary.objects.filter(project=project_id)
+    for pk in Document.objects.filter(library__in=notebooks).values_list("pk", flat=True):
+        ingest.sync_document(pk)
+
+
 @shared_task
 def requeue_lost():
     for pk in ingest.requeue_lost():
@@ -51,10 +60,13 @@ def reindex():
 
 @shared_task
 def purge_deleted():
-    """Erase documents and libraries for good once the recovery period has passed."""
+    """Erase documents, libraries and projects once the recovery period has passed."""
     files.remove_stale_uploads()
     before = timezone.now() - timedelta(days=settings.DELETED_DOCUMENT_DAYS)
-    libraries = list(KnowledgeLibrary.objects.filter(deleted_at__lt=before))
+    projects = list(Project.objects.filter(deleted_at__lt=before))
+    libraries = list(
+        KnowledgeLibrary.objects.filter(Q(deleted_at__lt=before) | Q(project__in=projects))
+    )
     documents = list(Document.objects.filter(Q(deleted_at__lt=before) | Q(library__in=libraries)))
     for document in documents:
         for version in DocumentVersion.objects.filter(document=document):
@@ -64,3 +76,7 @@ def purge_deleted():
     remove_grants(LIBRARY, [library.pk for library in libraries])
     for library in libraries:
         library.delete()
+    # Last, because deleting a project also deletes the rows that say where its files are.
+    remove_grants(PROJECT, [project.pk for project in projects])
+    for project in projects:
+        project.delete()

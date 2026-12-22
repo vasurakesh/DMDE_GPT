@@ -3,16 +3,25 @@ from django.db.models import prefetch_related_objects
 from rest_framework import serializers
 
 from accounts.serializers import REASONING_CHOICES
+from core.fields import VisibleProjectField
 from knowledge.models import Document
+from memory.models import Memory
 
 from .models import Citation, Conversation, Message
 
 
 class ConversationSerializer(serializers.ModelSerializer):
+    project = VisibleProjectField(
+        required=False, allow_null=True, help_text="A chat can be moved into a project once."
+    )
+    project_name = serializers.CharField(source="project.name", default=None, read_only=True)
+
     class Meta:
         model = Conversation
         fields = [
             "id",
+            "project",
+            "project_name",
             "title",
             "is_pinned",
             "is_temporary",
@@ -66,10 +75,27 @@ class CitationSerializer(serializers.ModelSerializer):
 
 
 class SourcesSerializer(serializers.Serializer):
-    """Two empty lists search everything the person can read."""
+    """Without any choice, everything the person can read is searched.
+
+    In a project that means the sources of the project, and never those of another.
+    """
 
     libraries = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
     documents = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
+    projects = serializers.ListField(child=serializers.UUIDField(), max_length=100, default=list)
+
+
+def readable_documents(user, citations) -> set:
+    """Those of the cited documents that this person may open now."""
+    visible = Document.objects.visible_to(user).filter(pk__in=citations.values("document"))
+    return set(visible.values_list("pk", flat=True))
+
+
+class UsedMemorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Memory
+        fields = ["id", "scope", "text"]
+        read_only_fields = fields
 
 
 class MessageSerializer(serializers.ModelSerializer):
@@ -78,6 +104,15 @@ class MessageSerializer(serializers.ModelSerializer):
     sources = SourcesSerializer(allow_null=True, read_only=True)
     citations = CitationSerializer(many=True, read_only=True)
     model_name = serializers.CharField(source="model.display_name", default=None, read_only=True)
+    instructions_version = serializers.IntegerField(
+        source="instruction.number",
+        default=None,
+        read_only=True,
+        help_text="The version of the project's instructions that this answer was given.",
+    )
+    memories = UsedMemorySerializer(
+        many=True, read_only=True, help_text="What this answer was told from memory."
+    )
 
     class Meta:
         model = Message
@@ -99,19 +134,20 @@ class MessageSerializer(serializers.ModelSerializer):
             "grounding",
             "sources_partial",
             "citations",
+            "instructions_version",
+            "memories",
             "created_at",
         ]
         read_only_fields = fields
 
     @staticmethod
     def context_for(user, messages) -> dict:
-        cited = Citation.objects.filter(message__in=messages).values("document")
-        visible = Document.objects.visible_to(user).filter(pk__in=cited)
-        return {"readable": set(visible.values_list("pk", flat=True))}
+        cited = Citation.objects.filter(message__in=messages)
+        return {"readable": readable_documents(user, cited)}
 
     @classmethod
     def for_user(cls, user, messages: list[Message]):
-        prefetch_related_objects(messages, "citations", "model")
+        prefetch_related_objects(messages, "citations", "model", "instruction", "memories")
         return cls(messages, many=True, context=cls.context_for(user, messages))
 
 

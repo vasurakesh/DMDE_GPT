@@ -20,6 +20,10 @@ urlpatterns = [
     path("knowledge/chunks/<uuid:pk>", views.ChunkView.as_view()),
     path("knowledge/search", views.SearchView.as_view()),
     path("knowledge/principals", views.PrincipalsView.as_view()),
+    path(
+        "projects/<uuid:pk>/libraries/<uuid:library>",
+        views.ProjectLibraryView.as_view(),
+    ),
     path("admin/knowledge", views.KnowledgeStatusView.as_view()),
     path("admin/knowledge/settings", views.RetrievalSettingsView.as_view()),
     path("admin/libraries", views.LibraryOwnersView.as_view()),

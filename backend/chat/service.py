@@ -10,8 +10,10 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from audit.service import record
 from core import valkey
 from core.exceptions import Conflict
+from knowledge import retrieval
 from knowledge.models import Document, KnowledgeLibrary
 from models_registry.models import RegisteredModel
+from projects.models import Project
 
 from . import streams
 from .models import Conversation, Message
@@ -20,20 +22,27 @@ from .reasoning import recommend_level
 TITLE_LENGTH = 60
 
 
-def create_conversation(user, *, is_temporary=False) -> Conversation:
+def create_conversation(user, *, is_temporary=False, project=None) -> Conversation:
+    if is_temporary and project is not None:
+        raise ValidationError({"project": ["A temporary chat cannot be part of a project."]})
     expires = None
     if is_temporary:
         expires = timezone.now() + timedelta(hours=settings.TEMPORARY_CHAT_HOURS)
-    return Conversation.objects.create(user=user, is_temporary=is_temporary, expires_at=expires)
+    return Conversation.objects.create(
+        user=user, is_temporary=is_temporary, expires_at=expires, project=project
+    )
 
 
-def choose_model(model_id) -> RegisteredModel:
+def choose_model(model_id, project=None) -> RegisteredModel:
+    """The model that was asked for, or else the project's, or else the organization's."""
     models = RegisteredModel.objects.filter(
         is_active=True, provider__is_enabled=True, role=RegisteredModel.Role.CHAT
     )
-    model = (
-        models.filter(pk=model_id).first() if model_id else models.filter(is_default=True).first()
-    )
+    if model_id:
+        model = models.filter(pk=model_id).first()
+    else:
+        own = models.filter(pk=project.default_model_id).first() if project else None
+        model = own or models.filter(is_default=True).first()
     if model is None:
         text = "This model is not available." if model_id else "No AI model has been set up yet."
         raise ValidationError({"model": [text]})
@@ -64,7 +73,7 @@ def ask(
         parent=parent,
         role=Message.Role.USER,
         content=content,
-        sources=_check_sources(request.user, sources),
+        sources=_check_sources(request.user, sources, conversation.project),
         mode=mode,
     )
     if not conversation.title:
@@ -72,20 +81,27 @@ def ask(
     return question, _queue_answer(request, conversation, question, model_id, level)
 
 
-def _check_sources(user, sources) -> dict | None:
+def _check_sources(user, sources, project) -> dict | None:
     """Plain lists of ids. The worker checks again who may read what when it searches."""
     if sources is None:
         return None
     if "knowledge.read" not in user.permission_codes:
         raise PermissionDenied("Your account cannot use documents.")
-    if (
-        len(sources["documents"])
-        != Document.objects.visible_to(user).filter(pk__in=sources["documents"]).count()
-        or len(sources["libraries"])
-        != KnowledgeLibrary.objects.visible_to(user).filter(pk__in=sources["libraries"]).count()
-    ):
-        raise ValidationError({"sources": ["A chosen source no longer exists."]})
-    return {kind: [str(pk) for pk in sources[kind]] for kind in ("libraries", "documents")}
+    libraries = KnowledgeLibrary.objects.visible_to(user)
+    documents = Document.objects.visible_to(user)
+    projects = Project.objects.visible_to(user)
+    if project is not None:
+        libraries = libraries.of_project(project)
+        documents = retrieval.documents_inside(user, project)
+        projects = projects.filter(pk=project.pk)
+    within = {"libraries": libraries, "documents": documents, "projects": projects}
+    for kind, allowed in within.items():
+        if len(set(sources[kind])) != allowed.filter(pk__in=sources[kind]).count():
+            text = "A chosen source no longer exists."
+            if project is not None:
+                text = "A chosen source is not part of this project."
+            raise ValidationError({"sources": [text]})
+    return {kind: [str(pk) for pk in sources[kind]] for kind in within}
 
 
 @transaction.atomic
@@ -105,7 +121,7 @@ def _lock(conversation) -> Conversation:
 
 
 def _queue_answer(request, conversation, question, model_id, level) -> Message:
-    model = choose_model(model_id)
+    model = choose_model(model_id, conversation.project)
     if level == "auto":
         level = recommend_level(question.content)
     answer = Message.objects.create(
@@ -142,6 +158,18 @@ def enqueue(message_id):
             status=Message.Status.FAILED, error="The chat queue is not available. Try again."
         )
         raise
+
+
+@transaction.atomic
+def move_into(request, conversation, project):
+    """Only out of the open and into a project, so that no project's content reaches another."""
+    if conversation.project_id or conversation.is_temporary:
+        raise Conflict("Only a chat that is not part of a project yet can be moved into one.")
+    _lock(conversation)
+    conversation.project = project
+    conversation.save(update_fields=["project", "updated_at"])
+    detail = {"project": str(project.pk)}
+    record("chat.move", request=request, target=conversation, detail=detail)
 
 
 def stop(message: Message):

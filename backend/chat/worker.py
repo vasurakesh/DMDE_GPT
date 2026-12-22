@@ -26,8 +26,8 @@ from models_registry.models import ModelUsage
 from models_registry.status import KEY as STATUS_KEY
 from models_registry.status import encode_status
 
-from . import context, sourced, streams
-from .models import Message
+from . import background, context, sourced, streams
+from .models import Conversation, Message
 
 log = structlog.get_logger(__name__)
 
@@ -378,7 +378,9 @@ def request_for(job, messages) -> dict:
 def _claim(message_id) -> dict | None:
     """Mark the answer as started and gather what the gateway needs. None if already finished."""
     message = (
-        Message.objects.select_related("model", "parent", "conversation__user")
+        Message.objects.select_related(
+            "model", "parent", "conversation__user", "conversation__project__owner"
+        )
         .filter(pk=message_id, status__in=Message.ACTIVE)
         .first()
     )
@@ -386,8 +388,11 @@ def _claim(message_id) -> dict | None:
         return None
     message.attempts += 1
     message.status = Message.Status.STREAMING
-    user, model = message.conversation.user, message.model
-    question = message.parent
+    conversation, model, question = message.conversation, message.model, message.parent
+    user = conversation.user
+    known = background.gather(conversation, question.content, model.context_tokens)
+    message.instruction = known.instruction
+    message.memories.set(known.memories)
     job = {
         "id": message.pk,
         "user": user,
@@ -395,24 +400,27 @@ def _claim(message_id) -> dict | None:
         "attempts": message.attempts,
         "sources": question.sources,
         "question": question,
+        "background": known,
         "reasoning_level": message.reasoning_level,
     }
     if message.attempts > MAX_ATTEMPTS:
         job["error"] = "The answer was interrupted twice. Try again."
+    elif not Conversation.objects.visible_to(user).filter(pk=conversation.pk).exists():
+        job["error"] = "You no longer have access to this conversation."
     elif question.sources is None:
         try:
             built = context.build(
-                message.parent,
+                question,
                 context_tokens=model.context_tokens,
                 reserve=model.max_output_tokens,
-                custom=user.preferences.get("custom_instructions", ""),
+                background=known.text,
             )
         except context.ContextTooLarge:
-            job["error"] = "This message is too long for the selected model."
+            job["error"] = context.TOO_LONG
         else:
             message.context_trimmed = built.trimmed
             job["request"] = request_for(job, built.messages)
-    message.save(update_fields=["attempts", "status", "context_trimmed"])
+    message.save(update_fields=["attempts", "status", "context_trimmed", "instruction"])
     return job
 
 

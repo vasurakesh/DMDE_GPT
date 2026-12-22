@@ -1,11 +1,15 @@
 """Every permission and the seven standard roles. The migrate step writes these to the database."""
 
 PERMISSIONS = {
-    "chat.read": "Read their own conversations",
-    "chat.use": "Send messages to AI models",
+    "chat.read": "Read their own conversations, notes and memory",
+    "chat.use": "Send messages to AI models, and keep notes and memories",
     "knowledge.read": "Search and read the documents shared with them",
     "knowledge.use": "Make libraries and upload documents",
     "knowledge.admin": "See indexing status, change search settings and library owners",
+    "projects.read": "Open the projects they are a member of",
+    "projects.use": "Make projects and work in them",
+    "projects.admin": "See which projects exist and change their owners",
+    "memory.admin": "Change the facts that every answer in the organization uses",
     "models.manage": "Register, change and activate AI models",
     "users.view": "See user accounts and login history",
     "users.manage": "Create and change user accounts",
@@ -18,7 +22,8 @@ PERMISSIONS = {
 SUPER_ADMIN = "super_admin"
 ADMIN_ROLES = {SUPER_ADMIN, "admin"}
 
-_CHAT = ["chat.read", "chat.use", "knowledge.read", "knowledge.use"]
+_READ = ["chat.read", "knowledge.read", "projects.read"]
+_CHAT = [*_READ, "chat.use", "knowledge.use", "projects.use"]
 ROLES = {
     SUPER_ADMIN: ("Super Administrator", list(PERMISSIONS)),
     "admin": ("Administrator", [p for p in PERMISSIONS if p != "users.manage_admins"]),
@@ -26,5 +31,5 @@ ROLES = {
     "researcher": ("Researcher", _CHAT),
     "developer": ("Developer", _CHAT),
     "standard": ("Standard User", _CHAT),
-    "read_only": ("Read-only User", ["chat.read", "knowledge.read"]),
+    "read_only": ("Read-only User", _READ),
 }

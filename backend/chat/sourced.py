@@ -36,15 +36,16 @@ class Prepared:
 def prepare(job) -> Prepared:
     """Runs in a thread of its own, because it waits for the search index and for models."""
     question, user, model = job["question"], job["user"], job["model"]
-    sources = retrieval.Sources(**question.sources)
+    project = question.conversation.project
+    sources = retrieval.choose(user, **question.sources, inside=project)
     # Rights are read again now. They may have changed since the question was sent.
     if "knowledge.read" not in user.permission_codes or retrieval.nothing_to_search(user, sources):
         return Prepared(answer=NOTHING_READY)
     comparing = question.mode == Message.Mode.COMPARE
     rules = grounding.RULES + (f"\n\n{grounding.COMPARE_RULES}" if comparing else "")
-    custom = user.preferences.get("custom_instructions", "")
+    background = job["background"].text
     free = model.context_tokens - model.max_output_tokens
-    free -= estimate_tokens(context.SYSTEM_PROMPT + rules + custom + question.content) + 100
+    free -= estimate_tokens(context.SYSTEM_PROMPT + rules + background + question.content) + 100
     budget = min(settings.SOURCE_TOKENS, int(free * PASSAGE_SHARE))
     if budget < MIN_PASSAGE_TOKENS:
         raise SourcesError(
@@ -63,12 +64,12 @@ def prepare(job) -> Prepared:
             question,
             context_tokens=model.context_tokens,
             reserve=model.max_output_tokens,
-            custom=custom,
+            background=background,
             rules=rules,
             asked=grounding.question_with_passages(question.content, passages),
         )
     except context.ContextTooLarge as error:
-        raise SourcesError("This message is too long for the selected model.") from error
+        raise SourcesError(context.TOO_LONG) from error
     from .worker import request_for
 
     request = request_for(job, built.messages) | {"max_temperature": MAX_TEMPERATURE}

@@ -1,4 +1,15 @@
-import { BookOpen, LogOut, Menu as MenuIcon, PanelLeft, Search, Settings, ShieldCheck, SquarePen } from "lucide-react";
+import {
+  BookOpen,
+  FolderKanban,
+  LogOut,
+  Menu as MenuIcon,
+  NotebookPen,
+  PanelLeft,
+  Search,
+  Settings,
+  ShieldCheck,
+  SquarePen,
+} from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useDeferredValue, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -86,10 +97,22 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             New chat
           </Link>
         )}
+        {can("projects.read") && (
+          <NavLink to="/projects" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+            <FolderKanban className="size-4.5" aria-hidden />
+            Projects
+          </NavLink>
+        )}
         {can("knowledge.read") && (
           <NavLink to="/knowledge" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
             <BookOpen className="size-4.5" aria-hidden />
             Knowledge
+          </NavLink>
+        )}
+        {can("chat.read") && (
+          <NavLink to="/notes" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+            <NotebookPen className="size-4.5" aria-hidden />
+            Notes
           </NavLink>
         )}
         {adminPage && (

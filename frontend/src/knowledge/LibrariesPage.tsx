@@ -50,8 +50,10 @@ export function LibrariesPage() {
         </Button>
       </form>
       <QueryState query={query}>
-        {(libraries) =>
-          libraries.length === 0 ? (
+        {(all) => {
+          // Notebooks are shown in their projects.
+          const libraries = all.filter((library) => !library.project);
+          return libraries.length === 0 ? (
             <Empty title="There is no library yet">
               {canUse
                 ? "Make one, add documents to it, and ask questions about them in a chat."
@@ -65,8 +67,8 @@ export function LibrariesPage() {
                 </li>
               ))}
             </ul>
-          )
-        }
+          );
+        }}
       </QueryState>
       {adding && (
         <LibraryDialog onClose={() => setAdding(false)} onSaved={(made) => navigate(`/knowledge/libraries/${made.id}`)} />
@@ -75,8 +77,9 @@ export function LibrariesPage() {
   );
 }
 
-function LibraryCard({ library }: { library: Library }) {
+export function LibraryCard({ library }: { library: Library }) {
   const count = library.document_count;
+  const everyone = library.is_shared ? `Shared by ${library.owner_name}` : "Only you";
   return (
     <Link
       to={`/knowledge/libraries/${library.id}`}
@@ -92,8 +95,8 @@ function LibraryCard({ library }: { library: Library }) {
           {count.toLocaleString()} {count === 1 ? "document" : "documents"}
         </span>
         <span className="flex items-center gap-1">
-          {library.is_shared ? <Users className="size-3.5" aria-hidden /> : <Lock className="size-3.5" aria-hidden />}
-          {library.is_shared ? `Shared by ${library.owner_name}` : "Only you"}
+          {library.is_shared || library.project ? <Users className="size-3.5" aria-hidden /> : <Lock className="size-3.5" aria-hidden />}
+          {library.project ? "Members of the project" : everyone}
         </span>
       </span>
     </Link>
@@ -102,17 +105,19 @@ function LibraryCard({ library }: { library: Library }) {
 
 interface DialogProps {
   library?: Library;
+  /** Makes a notebook in this project instead of a library. */
+  project?: string;
   onClose: () => void;
   onSaved?: (library: Library) => void;
 }
 
-export function LibraryDialog({ library, onClose, onSaved }: DialogProps) {
+export function LibraryDialog({ library, project, onClose, onSaved }: DialogProps) {
   const [form, setForm] = useState({ name: library?.name ?? "", description: library?.description ?? "" });
   const save = useChangeKnowledge<Library>();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     save.mutate(
-      { path: library ? `libraries/${library.id}` : "libraries", method: library ? "PATCH" : "POST", body: form },
+      { path: library ? `libraries/${library.id}` : "libraries", method: library ? "PATCH" : "POST", body: project ? { ...form, project } : form },
       {
         onSuccess: (saved) => {
           onSaved?.(saved);
@@ -122,7 +127,7 @@ export function LibraryDialog({ library, onClose, onSaved }: DialogProps) {
     );
   };
   return (
-    <Dialog title={library ? "Edit library" : "New library"} onClose={onClose}>
+    <Dialog title={`${library ? "Edit" : "New"} ${project || library?.project ? "notebook" : "library"}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-4">
         {save.isError && <Notice tone="danger">{errorText(save.error)}</Notice>}
         <InputField

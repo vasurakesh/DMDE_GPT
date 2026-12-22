@@ -18,7 +18,7 @@ You need two machines: one with internet access to prepare the bundle, and the s
 You need Docker and a copy of this repository.
 
 ```sh
-scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.2.0.tar
+scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.3.0.tar
 scripts/download-search-models.sh       # two small models for searching in documents, 1.3 GB
 scripts/download-host-packages.sh       # only if the server does not have Docker yet
 ```
@@ -41,9 +41,9 @@ step has not been tested by us yet, because our test machine has no GPU.
 ## 3. Install DMDEGPT
 
 ```sh
-sha256sum --check dmdegpt-0.2.0.tar.sha256
-sudo tar -xf dmdegpt-0.2.0.tar -C /opt
-cd /opt/dmdegpt-0.2.0
+sha256sum --check dmdegpt-0.3.0.tar.sha256
+sudo tar -xf dmdegpt-0.3.0.tar -C /opt
+cd /opt/dmdegpt-0.3.0
 sudo ./install.sh --hostname dmdegpt.example.lan --admin yourname
 ```
 

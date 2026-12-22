@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 
 import { useMe } from "@/auth/session";
+import type { ProjectDetail } from "@/projects/queries";
 
 import type { AnswerMode, Sources } from "./sources";
 import { type AvailableModel, type ReasoningChoice, useAvailableModels } from "./queries";
@@ -13,16 +14,16 @@ export interface ChatLocationState {
   mode?: AnswerMode;
 }
 
-/** The model and reasoning level for the next answer. */
-export function useAnswerOptions(lastModelId?: string | null) {
+/** The model and reasoning level for the next answer. A project's choice comes before the person's. */
+export function useAnswerOptions(lastModelId?: string | null, project?: ProjectDetail) {
   const { preferences } = useMe();
   const state = useLocation().state as ChatLocationState | null;
   const query = useAvailableModels();
   const [chosen, setModel] = useState<string | null>(null);
-  const [level, setLevel] = useState<ReasoningChoice>(state?.level ?? preferences.reasoning_level);
+  const [level, setLevel] = useState<ReasoningChoice>(state?.level ?? (project?.reasoning_level || preferences.reasoning_level));
   const models: AvailableModel[] = query.data ?? [];
   const model =
-    [chosen, lastModelId, preferences.default_model].map((id) => models.find((m) => m.id === id)).find(Boolean) ??
+    [chosen, lastModelId, project?.default_model, preferences.default_model].map((id) => models.find((m) => m.id === id)).find(Boolean) ??
     models.find((m) => m.is_default) ??
     models[0];
   return { query, models, model, level, setModel, setLevel };

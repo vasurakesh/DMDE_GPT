@@ -1,28 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, type ReactNode, useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { api, errorText, type Schema } from "@/api/client";
 import { PasswordForm } from "@/auth/PasswordForm";
 import { useCan, useMe } from "@/auth/session";
 import { REASONING_CHOICES } from "@/chat/Composer";
 import { useAvailableModels } from "@/chat/queries";
+import { MemoryList } from "@/memory/MemoryList";
+import { useChangeMemory } from "@/memory/queries";
 import { Button } from "@/ui/Button";
+import { Confirm } from "@/ui/Dialog";
 import { Field, inputClass, SelectField } from "@/ui/Field";
 import { formatDateTime } from "@/ui/format";
+import { Section } from "@/ui/Section";
 import { QueryState } from "@/ui/State";
 import { useToast } from "@/ui/Toast";
-
-function Section({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <section className="grid gap-4 border-t py-7 md:grid-cols-[14rem_1fr] md:gap-8">
-      <div>
-        <h2 className="font-semibold">{title}</h2>
-        <p className="text-muted mt-1">{text}</p>
-      </div>
-      <div>{children}</div>
-    </section>
-  );
-}
 
 export function SettingsPage() {
   const toast = useToast();
@@ -33,6 +25,14 @@ export function SettingsPage() {
       {can("chat.use") && (
         <Section title="Answers" text="Applies to every new answer.">
           <PreferencesForm />
+        </Section>
+      )}
+      {can("chat.use") && (
+        <Section
+          title="Memory"
+          text="What answers know about you in every chat. Only you can see it, and nothing is added unless you do it."
+        >
+          <OwnMemory />
         </Section>
       )}
       <Section title="Password" text="Changing it signs out your other browsers.">
@@ -52,7 +52,7 @@ function PreferencesForm() {
   const models = useAvailableModels();
   const [form, setForm] = useState(preferences);
   const save = useMutation({
-    mutationFn: () => api<Schema["Preferences"]>("me/preferences", "PUT", form),
+    mutationFn: () => api<Schema["Preferences"]>("me/preferences", "PUT", { ...form, use_memory: preferences.use_memory }),
     onSuccess: () => {
       toast("Saved.");
       return client.invalidateQueries({ queryKey: ["session"] });
@@ -104,6 +104,52 @@ function PreferencesForm() {
         Save
       </Button>
     </form>
+  );
+}
+
+function OwnMemory() {
+  const { preferences } = useMe();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [forgetting, setForgetting] = useState(false);
+  const forget = useChangeMemory();
+  const turn = useMutation({
+    mutationFn: (use_memory: boolean) => api("me/preferences", "PUT", { ...preferences, use_memory }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["session"] }),
+    onError: (error) => toast(errorText(error), true),
+  });
+  return (
+    <div className="space-y-4">
+      <label className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          className="accent-accent size-4"
+          disabled={turn.isPending}
+          checked={!!preferences.use_memory}
+          onChange={(e) => turn.mutate(e.target.checked)}
+        />
+        Answers use my memory
+      </label>
+      <MemoryList place={{ scope: "user" }} canEdit />
+      <Button variant="ghost" onClick={() => setForgetting(true)}>
+        Forget everything about me
+      </Button>
+      {forgetting && (
+        <Confirm
+          title="Forget everything about you?"
+          text="All of your own memory is erased at once. The memory of projects stays."
+          action="Forget everything"
+          busy={forget.isPending}
+          onClose={() => setForgetting(false)}
+          onConfirm={() =>
+            forget.mutate(
+              { path: "memories", method: "DELETE" },
+              { onError: (error) => toast(errorText(error), true), onSettled: () => setForgetting(false) },
+            )
+          }
+        />
+      )}
+    </div>
   );
 }
 

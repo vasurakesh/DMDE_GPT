@@ -24,11 +24,14 @@ export interface AnswerOptions {
 const messagesKey = (id: string) => ["messages", id];
 const conversationKey = (id: string) => ["conversation", id];
 
-export function useConversations(search: string) {
+export function useConversations(search: string, project?: string) {
   return useInfiniteQuery({
-    queryKey: ["conversations", search],
-    queryFn: ({ pageParam }) =>
-      api<ConversationPage>(`conversations?${new URLSearchParams({ search, page: String(pageParam) })}`),
+    queryKey: ["conversations", search, project ?? null],
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ search, page: String(pageParam) });
+      if (project) params.set("project", project);
+      return api<ConversationPage>(`conversations?${params}`);
+    },
     initialPageParam: 1,
     getNextPageParam: (last, pages) => (last.next ? pages.length + 1 : undefined),
     placeholderData: (old: InfiniteData<ConversationPage, number> | undefined) => old,
@@ -93,15 +96,16 @@ interface AskInput extends AnswerOptions {
   /** Leave out to start a new conversation. */
   conversationId?: string;
   isTemporary?: boolean;
+  project?: string;
 }
 
 export function useAsk() {
   const store = useStore();
   return useMutation({
-    mutationFn: async ({ conversationId, isTemporary, ...body }: AskInput) => {
+    mutationFn: async ({ conversationId, isTemporary, project, ...body }: AskInput) => {
       const id =
         conversationId ??
-        (await api<Conversation>("conversations", "POST", { is_temporary: isTemporary })).id;
+        (await api<Conversation>("conversations", "POST", { is_temporary: isTemporary, project })).id;
       return api<Schema["AskResult"]>(`conversations/${id}/messages`, "POST", body);
     },
     onSuccess: ({ question, answer, conversation }) => {

@@ -45,6 +45,17 @@ and marks the citations that do not fit.
 The web service has no connection to the models. A search from the Knowledge pages goes through a
 queue to the chat worker.
 
+## How projects and memory reach an answer
+
+`chat.background.gather` collects the instructions of the project and the memories that fit, and
+stores with the answer which ones it used. `knowledge.retrieval.choose` turns the sources of a
+question into libraries and documents. Inside a project it refuses everything that does not belong to
+the project, except the person's own files.
+
+A project's members are rows of `access.AccessGrant`, like those of a library. A notebook is a
+`KnowledgeLibrary` with a project, and only the project decides who may open it.
+`knowledge.tasks.sync_project` writes changed rights to the search index.
+
 ## Rules the code follows
 
 - An endpoint is closed until it names its permissions in `required_permissions`. The table in
@@ -52,6 +63,8 @@ queue to the chat worker.
 - Every query for a conversation starts from `Conversation.objects.visible_to(user)`.
 - Every query for a document starts from `Document.objects.visible_to(user)`. The access list in the
   search index only makes searches faster; PostgreSQL decides.
+- Every query for a project, a memory or a note starts from `visible_to(user)` of its model too.
+- Only a person's own action creates a memory.
 - Text from documents is data. It reaches the model between marks that the text cannot imitate, and
   no answer can start an action.
 - Changes that matter call `audit.service.record` in the same transaction.

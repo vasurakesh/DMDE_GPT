@@ -5,14 +5,21 @@ import { errorText, type Schema } from "@/api/client";
 import { upload } from "@/api/upload";
 import { useCan } from "@/auth/session";
 import { type Document, isBusy, useDocumentList, useLibraries } from "@/knowledge/queries";
+import { useProjectList } from "@/projects/queries";
 
 export type AnswerMode = Schema["AnswerModeEnum"];
 
-/** Two empty lists mean everything that the person can read. */
+/**
+ * Without any choice it means everything that the person can read, and in a project everything
+ * that belongs to the project.
+ */
 export interface Sources {
   libraries: string[];
   documents: string[];
+  projects: string[];
 }
+
+export const EVERYTHING: Sources = { libraries: [], documents: [], projects: [] };
 
 /** Passed on by the Knowledge pages, to start a chat about something. */
 export interface AskAbout {
@@ -22,16 +29,16 @@ export interface AskAbout {
 
 export const MAX_COMPARED = 5;
 
-export const isEverything = (sources: Sources) => !sources.libraries.length && !sources.documents.length;
+export const isEverything = (sources: Sources) => !sources.libraries.length && !sources.documents.length && !sources.projects.length;
 
-/** The server leaves nothing out, but its description says that both lists may be missing. */
+/** The server leaves nothing out, but its description says that the lists may be missing. */
 export function toSources(value: Schema["Sources"] | null | undefined): Sources | null {
-  return value ? { libraries: value.libraries ?? [], documents: value.documents ?? [] } : null;
+  return value ? { ...EVERYTHING, ...value } : null;
 }
 
 export interface Chip {
   id: string;
-  kind: "library" | "document";
+  kind: "library" | "document" | "project";
   name: string;
   state: "ready" | "busy" | "failed";
   note?: string;
@@ -40,9 +47,11 @@ export interface Chip {
 /** Names and states of the chosen sources. */
 export function useSourceChips(sources: Sources | null): Chip[] {
   const libraries = useLibraries();
+  const projects = useProjectNames(sources?.projects ?? []);
   const documents = useDocumentList(sources?.documents ?? []);
   if (!sources) return [];
   return [
+    ...projects,
     ...sources.libraries.map((id): Chip => {
       const library = libraries.data?.find((l) => l.id === id);
       const gone = libraries.data && !library;
@@ -63,7 +72,17 @@ export function useSourceChips(sources: Sources | null): Chip[] {
   ];
 }
 
-export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMode) {
+function useProjectNames(ids: string[]): Chip[] {
+  return useProjectList(ids).map(({ data, error }, index) => ({
+    id: ids[index]!,
+    kind: "project",
+    name: data?.name ?? (error ? "No longer available" : "…"),
+    state: error ? "failed" : "ready",
+  }));
+}
+
+/** `project` is the one that the conversation belongs to. Its sources are all that can be chosen. */
+export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMode, project?: string | null) {
   const state = useLocation().state as Partial<AskAbout> | null;
   const can = useCan();
   const [value, setValue] = useState<Sources | null>(state?.sources ?? initial ?? null);
@@ -72,7 +91,7 @@ export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMo
   const [error, setError] = useState("");
   const chips = useSourceChips(value);
 
-  const canCompare = !!value && !value.libraries.length && value.documents.length > 1 && value.documents.length <= MAX_COMPARED;
+  const canCompare = !!value && !value.libraries.length && !value.projects.length && value.documents.length > 1 && value.documents.length <= MAX_COMPARED;
   const attach = async (files: File[]) => {
     setError("");
     for (const file of files) {
@@ -81,7 +100,7 @@ export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMo
         const made = await upload<Document>("knowledge/my-files", file, (percent) =>
           setSending({ name: file.name, percent }),
         );
-        setValue((old) => ({ libraries: old?.libraries ?? [], documents: [...(old?.documents ?? []), made.id] }));
+        setValue((old) => ({ ...EVERYTHING, ...old, documents: [...(old?.documents ?? []), made.id] }));
       } catch (problem) {
         setError(`${file.name}: ${errorText(problem)}`);
       }
@@ -91,11 +110,17 @@ export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMo
   const remove = (id: string) =>
     setValue((old) => {
       if (!old) return null;
-      const left = { libraries: old.libraries.filter((l) => l !== id), documents: old.documents.filter((d) => d !== id) };
+      const without = (ids: string[]) => ids.filter((other) => other !== id);
+      const left = {
+        libraries: without(old.libraries),
+        documents: without(old.documents),
+        projects: without(old.projects),
+      };
       // Taking away the last source must not turn into searching everything.
       return isEverything(left) ? null : left;
     });
   return {
+    project: project ?? null,
     value,
     set: setValue,
     remove,

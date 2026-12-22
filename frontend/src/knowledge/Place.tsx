@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 
 import type { Chunk } from "./queries";
 
@@ -153,3 +154,13 @@ export function placeText(place: { heading_path?: string[]; page?: number | null
 }
 
 export const documentLink = (chunk: Chunk) => `/knowledge/documents/${chunk.document}?passage=${chunk.id}`;
+
+/** Where a library or a notebook is found: under Knowledge, or in its project. */
+export function PlaceLinks({ project, projectName }: { project?: string | null; projectName?: string | null }) {
+  const [to, name] = project ? [`/projects/${project}/sources`, projectName] : ["/knowledge", "Knowledge"];
+  return (
+    <Link to={to} className="hover:text-ink truncate">
+      {name}
+    </Link>
+  );
+}

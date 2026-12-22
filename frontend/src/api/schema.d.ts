@@ -208,6 +208,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_projects_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Give a project to someone else, for example when its owner has left. */
+        patch: operations["admin_projects_partial_update"];
+        trace?: never;
+    };
     "/api/admin/providers": {
         parameters: {
             query?: never;
@@ -769,6 +802,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/memories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What answers know: one's own memories, those of a project, or those for everyone. */
+        get: operations["memories_list"];
+        put?: never;
+        /** @description What answers know: one's own memories, those of a project, or those for everyone. */
+        post: operations["memories_create"];
+        /** @description Forget everything about oneself. */
+        delete: operations["memories_forget"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/memories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["memories_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["memories_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["memories_partial_update"];
+        trace?: never;
+    };
     "/api/messages/{id}/regenerate": {
         parameters: {
             query?: never;
@@ -817,12 +885,205 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The notes of a project, or one's own that belong to none. */
+        get: operations["notes_list"];
+        put?: never;
+        /** @description The notes of a project, or one's own that belong to none. */
+        post: operations["notes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["notes_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["notes_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["notes_partial_update"];
+        trace?: never;
+    };
+    "/api/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_list"];
+        put?: never;
+        post: operations["projects_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["projects_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["projects_partial_update"];
+        trace?: never;
+    };
+    "/api/projects/{id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["projects_activity_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/instructions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every version of the instructions, newest first. */
+        get: operations["projects_instructions_list"];
+        put?: never;
+        /** @description Every version of the instructions, newest first. */
+        post: operations["projects_instructions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["projects_leave_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/libraries/{library}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description A library that answers in a project may use, for those members who can open it. */
+        put: operations["projects_libraries_update"];
+        post?: never;
+        /** @description A library that answers in a project may use, for those members who can open it. */
+        delete: operations["projects_libraries_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every member sees who else is one. Only managers change it. */
+        get: operations["projects_members_retrieve"];
+        /** @description Every member sees who else is one. Only managers change it. */
+        put: operations["projects_members_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Access: {
+            grants: components["schemas"]["Grant"][];
+            readonly owner_name: string;
+        };
         /** @enum {string} */
         AccessLevelEnum: "view" | "edit" | "manage";
+        AccessRequest: {
+            grants: components["schemas"]["GrantRequest"][];
+        };
+        /**
+         * @description * `created` - created the project
+         *     * `changed` - changed the settings
+         *     * `instructions` - changed the instructions
+         *     * `members` - changed the members
+         *     * `left` - left the project
+         *     * `owner` - became the owner
+         *     * `notebook_added` - added the notebook
+         *     * `notebook_deleted` - deleted the notebook
+         *     * `library_linked` - connected the library
+         *     * `library_unlinked` - disconnected the library
+         *     * `file_added` - added the file
+         *     * `file_updated` - uploaded a new version of
+         *     * `file_deleted` - deleted the file
+         *     * `note_added` - added the note
+         *     * `note_changed` - changed the note
+         *     * `note_deleted` - deleted the note
+         *     * `memory_added` - added to the memory
+         *     * `memory_changed` - changed the memory
+         *     * `memory_deleted` - removed something from the memory
+         * @enum {string}
+         */
+        ActionEnum: "created" | "changed" | "instructions" | "members" | "left" | "owner" | "notebook_added" | "notebook_deleted" | "library_linked" | "library_unlinked" | "file_added" | "file_updated" | "file_deleted" | "note_added" | "note_changed" | "note_deleted" | "memory_added" | "memory_changed" | "memory_deleted";
+        Activity: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @default  */
+            readonly actor_name: string;
+            readonly action: components["schemas"]["ActionEnum"];
+            readonly action_text: string;
+            readonly subject: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
         /**
          * @description * `ask` - Answer
          *     * `compare` - Compare documents
@@ -877,6 +1138,8 @@ export interface components {
             readonly supports_reasoning: boolean;
             readonly is_available: boolean;
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
         Change: {
             kind: components["schemas"]["ChangeKindEnum"];
             heading_path: string[];
@@ -929,6 +1192,12 @@ export interface components {
         Conversation: {
             /** Format: uuid */
             readonly id: string;
+            /**
+             * Format: uuid
+             * @description A chat can be moved into a project once.
+             */
+            project?: string | null;
+            readonly project_name: string;
             title?: string;
             is_pinned?: boolean;
             is_temporary?: boolean;
@@ -940,6 +1209,11 @@ export interface components {
             readonly created_at: string;
         };
         ConversationRequest: {
+            /**
+             * Format: uuid
+             * @description A chat can be moved into a project once.
+             */
+            project?: string | null;
             title?: string;
             is_pinned?: boolean;
             is_temporary?: boolean;
@@ -964,6 +1238,9 @@ export interface components {
             /** Format: uuid */
             readonly library: string;
             readonly library_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
             title: string;
             tags?: string[];
             readonly is_restricted: boolean;
@@ -977,12 +1254,12 @@ export interface components {
             readonly updated_at: string;
         };
         DocumentAccess: {
-            is_restricted: boolean;
             grants: components["schemas"]["Grant"][];
+            is_restricted: boolean;
         };
         DocumentAccessRequest: {
-            is_restricted: boolean;
             grants: components["schemas"]["GrantRequest"][];
+            is_restricted: boolean;
         };
         DocumentDetail: {
             /** Format: uuid */
@@ -990,6 +1267,9 @@ export interface components {
             /** Format: uuid */
             readonly library: string;
             readonly library_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
             title: string;
             tags?: string[];
             readonly is_restricted: boolean;
@@ -1072,6 +1352,17 @@ export interface components {
             disk_total_bytes: number;
             database_bytes: number;
         };
+        Instruction: {
+            readonly number: number;
+            text: string;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        InstructionRequest: {
+            text: string;
+        };
         Job: {
             readonly step: components["schemas"]["StepEnum"];
             readonly step_name: string;
@@ -1109,6 +1400,12 @@ export interface components {
             /** Format: uuid */
             readonly id: string;
             name: string;
+            /**
+             * Format: uuid
+             * @description Set for a notebook, which is part of a project.
+             */
+            project?: string | null;
+            readonly project_name: string;
             description?: string;
             readonly is_personal: boolean;
             readonly owner_name: string;
@@ -1119,13 +1416,6 @@ export interface components {
             readonly is_shared: boolean;
             /** Format: date-time */
             readonly updated_at: string;
-        };
-        LibraryAccess: {
-            readonly owner_name: string;
-            grants: components["schemas"]["Grant"][];
-        };
-        LibraryAccessRequest: {
-            grants: components["schemas"]["GrantRequest"][];
         };
         /** @description For administrators: whose it is and how large, but not what it contains. */
         LibraryOwner: {
@@ -1141,6 +1431,11 @@ export interface components {
         };
         LibraryRequest: {
             name: string;
+            /**
+             * Format: uuid
+             * @description Set for a notebook, which is part of a project.
+             */
+            project?: string | null;
             description?: string;
         };
         LoadedModel: {
@@ -1173,6 +1468,44 @@ export interface components {
             readonly permissions: string[];
             readonly preferences: components["schemas"]["Preferences"];
         };
+        Memory: {
+            /** Format: uuid */
+            readonly id: string;
+            scope: components["schemas"]["ScopeEnum"];
+            /** Format: uuid */
+            project?: string | null;
+            kind?: components["schemas"]["MemoryKindEnum"];
+            text: string;
+            is_enabled?: boolean;
+            /** @description Where it was taken from, for the person whose conversation that is. */
+            readonly conversation: string | null;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `preference` - Preference
+         *     * `fact` - Fact
+         *     * `decision` - Decision
+         * @enum {string}
+         */
+        MemoryKindEnum: "preference" | "fact" | "decision";
+        MemoryRequest: {
+            scope: components["schemas"]["ScopeEnum"];
+            /** Format: uuid */
+            project?: string | null;
+            kind?: components["schemas"]["MemoryKindEnum"];
+            text: string;
+            is_enabled?: boolean;
+            /**
+             * Format: uuid
+             * @description The message that it was taken from.
+             */
+            message?: string;
+        };
         /** @description Make it with `for_user`, which finds out which citations the person may still open. */
         Message: {
             /** Format: uuid */
@@ -1195,6 +1528,10 @@ export interface components {
             readonly grounding: components["schemas"]["GroundingEnum"];
             readonly sources_partial: boolean;
             readonly citations: components["schemas"]["Citation"][];
+            /** @description The version of the project's instructions that this answer was given. */
+            readonly instructions_version: number;
+            /** @description What this answer was told from memory. */
+            readonly memories: components["schemas"]["UsedMemory"][];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -1234,6 +1571,60 @@ export interface components {
             tokens_out: number;
             median_first_token_ms: number | null;
         };
+        /** @description Make the context with `context_for`, which finds out which citations may be opened. */
+        Note: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            project?: string | null;
+            readonly project_name: string;
+            title: string;
+            /** @description Markdown. */
+            body?: string;
+            /** @description Kept from an answer. */
+            readonly is_answer: boolean;
+            /** @description Send back the one you read. A newer one refuses the change. */
+            revision?: number;
+            readonly author_name: string;
+            /** @default  */
+            readonly changed_by_name: string;
+            readonly citations: components["schemas"]["Citation"][];
+            readonly can_edit: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        NoteBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly title: string;
+            readonly preview: string;
+            /** @description Kept from an answer. */
+            readonly is_answer: boolean;
+            readonly author_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Make the context with `context_for`, which finds out which citations may be opened. */
+        NoteRequest: {
+            /** Format: uuid */
+            project?: string | null;
+            title: string;
+            /** @description Markdown. */
+            body?: string;
+            /** @description Send back the one you read. A newer one refuses the change. */
+            revision?: number;
+            /**
+             * Format: uuid
+             * @description The answer to keep, with its citations.
+             */
+            message?: string;
+        };
         Overview: {
             version: string;
             users_total: number;
@@ -1248,6 +1639,21 @@ export interface components {
             daily: components["schemas"]["DayUsage"][];
             host: components["schemas"]["Host"];
             loaded_models: components["schemas"]["LoadedModel"][];
+        };
+        PaginatedActivityList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Activity"][];
         };
         PaginatedAuditLogList: {
             /** @example 123 */
@@ -1294,6 +1700,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Document"][];
         };
+        PaginatedInstructionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Instruction"][];
+        };
         PaginatedLibraryOwnerList: {
             /** @example 123 */
             count: number;
@@ -1323,6 +1744,51 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LoginEvent"][];
+        };
+        PaginatedNoteBriefList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["NoteBrief"][];
+        };
+        PaginatedProjectList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Project"][];
+        };
+        PaginatedProjectOwnerList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ProjectOwner"][];
         };
         PaginatedSectionList: {
             /** @example 123 */
@@ -1359,6 +1825,11 @@ export interface components {
             new_password: string;
         };
         PatchedConversationRequest: {
+            /**
+             * Format: uuid
+             * @description A chat can be moved into a project once.
+             */
+            project?: string | null;
             title?: string;
             is_pinned?: boolean;
             is_temporary?: boolean;
@@ -1381,7 +1852,56 @@ export interface components {
         };
         PatchedLibraryRequest: {
             name?: string;
+            /**
+             * Format: uuid
+             * @description Set for a notebook, which is part of a project.
+             */
+            project?: string | null;
             description?: string;
+        };
+        PatchedMemoryRequest: {
+            scope?: components["schemas"]["ScopeEnum"];
+            /** Format: uuid */
+            project?: string | null;
+            kind?: components["schemas"]["MemoryKindEnum"];
+            text?: string;
+            is_enabled?: boolean;
+            /**
+             * Format: uuid
+             * @description The message that it was taken from.
+             */
+            message?: string;
+        };
+        /** @description Make the context with `context_for`, which finds out which citations may be opened. */
+        PatchedNoteRequest: {
+            /** Format: uuid */
+            project?: string | null;
+            title?: string;
+            /** @description Markdown. */
+            body?: string;
+            /** @description Send back the one you read. A newer one refuses the change. */
+            revision?: number;
+            /**
+             * Format: uuid
+             * @description The answer to keep, with its citations.
+             */
+            message?: string;
+        };
+        PatchedProjectDetailRequest: {
+            name?: string;
+            description?: string;
+            /** Format: uuid */
+            default_model?: string | null;
+            reasoning_level?: components["schemas"]["ReasoningChoiceEnum"] | components["schemas"]["BlankEnum"];
+            /** @description New chats search the sources of the project. */
+            answer_from_sources?: boolean;
+            /** @description Answers use what the project has remembered. */
+            use_memory?: boolean;
+        };
+        /** @description For administrators: that it exists and whose it is, but not what it contains. */
+        PatchedProjectOwnerRequest: {
+            /** Format: uuid */
+            owner?: string;
         };
         PatchedProviderRequest: {
             name?: string;
@@ -1438,6 +1958,11 @@ export interface components {
             default_model?: string | null;
             /** @default auto */
             reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
+            /**
+             * @description Answers use what the person has saved about themselves.
+             * @default true
+             */
+            use_memory: boolean;
         };
         PreferencesRequest: {
             /**
@@ -1449,6 +1974,11 @@ export interface components {
             default_model?: string | null;
             /** @default auto */
             reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
+            /**
+             * @description Answers use what the person has saved about themselves.
+             * @default true
+             */
+            use_memory: boolean;
         };
         Principal: {
             principal: components["schemas"]["PrincipalEnum"];
@@ -1464,6 +1994,81 @@ export interface components {
          * @enum {string}
          */
         PrincipalEnum: "user" | "group" | "everyone";
+        Project: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            readonly owner: string;
+            readonly owner_name: string;
+            /** @description What the person asking may do here. */
+            readonly level: components["schemas"]["AccessLevelEnum"];
+            readonly is_shared: boolean;
+            /** Format: uuid */
+            default_model?: string | null;
+            reasoning_level?: components["schemas"]["ReasoningChoiceEnum"] | components["schemas"]["BlankEnum"];
+            /** @description New chats search the sources of the project. */
+            answer_from_sources?: boolean;
+            /** @description Answers use what the project has remembered. */
+            use_memory?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ProjectDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            readonly owner: string;
+            readonly owner_name: string;
+            /** @description What the person asking may do here. */
+            readonly level: components["schemas"]["AccessLevelEnum"];
+            readonly is_shared: boolean;
+            /** Format: uuid */
+            default_model?: string | null;
+            reasoning_level?: components["schemas"]["ReasoningChoiceEnum"] | components["schemas"]["BlankEnum"];
+            /** @description New chats search the sources of the project. */
+            answer_from_sources?: boolean;
+            /** @description Answers use what the project has remembered. */
+            use_memory?: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** @description The newest version. */
+            readonly instructions: string;
+            /** @description Documents of the project that the person asking can search now. */
+            readonly ready_documents: number;
+            /** @description Connected libraries that the person asking cannot open. */
+            readonly closed_libraries: number;
+        };
+        /** @description For administrators: that it exists and whose it is, but not what it contains. */
+        ProjectOwner: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: uuid */
+            owner: string;
+            readonly owner_name: string;
+            readonly owner_is_active: boolean;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        ProjectRequest: {
+            name: string;
+            description?: string;
+            /** Format: uuid */
+            default_model?: string | null;
+            reasoning_level?: components["schemas"]["ReasoningChoiceEnum"] | components["schemas"]["BlankEnum"];
+            /** @description New chats search the sources of the project. */
+            answer_from_sources?: boolean;
+            /** @description Answers use what the project has remembered. */
+            use_memory?: boolean;
+        };
         Provider: {
             /** Format: uuid */
             readonly id: string;
@@ -1584,6 +2189,13 @@ export interface components {
             name: string;
             readonly permissions: string[];
         };
+        /**
+         * @description * `user` - One person
+         *     * `project` - One project
+         *     * `organization` - Everyone
+         * @enum {string}
+         */
+        ScopeEnum: "user" | "project" | "organization";
         SearchHit: {
             /** Format: double */
             score: number | null;
@@ -1593,6 +2205,7 @@ export interface components {
             query: string;
             libraries?: string[];
             documents?: string[];
+            projects?: string[];
             /** @default 10 */
             limit: number;
         };
@@ -1612,15 +2225,25 @@ export interface components {
         SessionState: {
             user: components["schemas"]["Me"] | null;
         };
-        /** @description Two empty lists search everything the person can read. */
+        /**
+         * @description Without any choice, everything the person can read is searched.
+         *
+         *     In a project that means the sources of the project, and never those of another.
+         */
         Sources: {
             libraries?: string[];
             documents?: string[];
+            projects?: string[];
         };
-        /** @description Two empty lists search everything the person can read. */
+        /**
+         * @description Without any choice, everything the person can read is searched.
+         *
+         *     In a project that means the sources of the project, and never those of another.
+         */
         SourcesRequest: {
             libraries?: string[];
             documents?: string[];
+            projects?: string[];
         };
         /**
          * @description * `check` - Checking the file
@@ -1633,6 +2256,12 @@ export interface components {
         UploadRequest: {
             /** Format: binary */
             file: string;
+        };
+        UsedMemory: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly scope: components["schemas"]["ScopeEnum"];
+            readonly text: string;
         };
         User: {
             /** Format: uuid */
@@ -2096,6 +2725,55 @@ export interface operations {
             };
         };
     };
+    admin_projects_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProjectOwnerList"];
+                };
+            };
+        };
+    };
+    admin_projects_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProjectOwnerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOwner"];
+                };
+            };
+        };
+    };
     admin_providers_list: {
         parameters: {
             query?: never;
@@ -2452,6 +3130,8 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                /** @description Only chats in it. */
+                project?: string;
                 search?: string;
             };
             header?: never;
@@ -2654,6 +3334,7 @@ export interface operations {
                 page?: number;
                 /** @description Number of results to return per page. */
                 page_size?: number;
+                project?: string;
                 /** @description Only documents that can be searched already. */
                 ready?: boolean;
                 search?: string;
@@ -2814,7 +3495,10 @@ export interface operations {
     };
     knowledge_libraries_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Its notebooks, and the connected libraries that you can open. */
+                project?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -2936,7 +3620,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LibraryAccess"];
+                    "application/json": components["schemas"]["Access"];
                 };
             };
         };
@@ -2952,7 +3636,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LibraryAccessRequest"];
+                "application/json": components["schemas"]["AccessRequest"];
             };
         };
         responses: {
@@ -2961,7 +3645,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LibraryAccess"];
+                    "application/json": components["schemas"]["Access"];
                 };
             };
         };
@@ -3262,6 +3946,135 @@ export interface operations {
             };
         };
     };
+    memories_list: {
+        parameters: {
+            query?: {
+                project?: string;
+                scope?: "organization" | "project" | "user";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Memory"][];
+                };
+            };
+        };
+    };
+    memories_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MemoryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Memory"];
+                };
+            };
+        };
+    };
+    memories_forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    memories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Memory"];
+                };
+            };
+        };
+    };
+    memories_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    memories_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedMemoryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Memory"];
+                };
+            };
+        };
+    };
     messages_regenerate_create: {
         parameters: {
             query?: never;
@@ -3322,6 +4135,420 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvailableModel"][];
+                };
+            };
+        };
+    };
+    notes_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNoteBriefList"];
+                };
+            };
+        };
+    };
+    notes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    notes_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    notes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedNoteRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+        };
+    };
+    projects_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedProjectList"];
+                };
+            };
+        };
+    };
+    projects_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Project"];
+                };
+            };
+        };
+    };
+    projects_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+        };
+    };
+    projects_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedProjectDetailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetail"];
+                };
+            };
+        };
+    };
+    projects_activity_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedActivityList"];
+                };
+            };
+        };
+    };
+    projects_instructions_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedInstructionList"];
+                };
+            };
+        };
+    };
+    projects_instructions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstructionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Instruction"];
+                };
+            };
+        };
+    };
+    projects_leave_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_libraries_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                library: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_libraries_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                library: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    projects_members_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Access"];
+                };
+            };
+        };
+    };
+    projects_members_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccessRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Access"];
                 };
             };
         };

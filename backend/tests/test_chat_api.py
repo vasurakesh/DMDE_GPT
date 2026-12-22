@@ -153,7 +153,7 @@ def test_context_keeps_the_newest_messages(chat):
         reply = chat.ask(f"{number} " + "word " * 300, parent=parent)
         parent = chat.answer(reply, "ok " * 300)
     question = Message.objects.get(pk=chat.ask("Last", parent=parent).json()["question"]["id"])
-    built = context.build(question, context_tokens=4096, reserve=512, custom="Be brief.")
+    built = context.build(question, context_tokens=4096, reserve=512, background="Be brief.")
     assert built.trimmed
     assert built.messages[0]["role"] == "system"
     assert "Be brief." in built.messages[0]["content"]
@@ -166,14 +166,14 @@ def test_context_follows_one_branch(chat):
     first = chat.answer(chat.ask("Original"), "First answer")
     chat.answer(chat.ask("Other branch"), "Other answer")
     question = Message.objects.get(pk=chat.ask("Next", parent=first).json()["question"]["id"])
-    built = context.build(question, context_tokens=4096, reserve=512, custom="")
+    built = context.build(question, context_tokens=4096, reserve=512, background="")
     assert [m["content"] for m in built.messages[1:]] == ["Original", "First answer", "Next"]
 
 
 def test_too_long_question(chat):
     question = Message.objects.get(pk=chat.ask("word " * 5000).json()["question"]["id"])
     with pytest.raises(context.ContextTooLarge):
-        context.build(question, context_tokens=4096, reserve=512, custom="")
+        context.build(question, context_tokens=4096, reserve=512, background="")
 
 
 @pytest.mark.parametrize(

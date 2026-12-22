@@ -103,7 +103,7 @@ def _claim(job_id) -> IngestionJob | None:
         alive = job.heartbeat_at and job.heartbeat_at > timezone.now() - LOST_AFTER
         if job.status == JobStatus.RUNNING and alive:
             return None  # Another worker has it.
-        if job.version.document.deleted_at:
+        if not Document.objects.live().filter(pk=job.version.document_id).exists():
             _update(job, status=JobStatus.FAILED, error="The document was deleted.")
             return None
         job.attempts += 1
@@ -234,7 +234,7 @@ def index_version(version, model, report=lambda percent: None):
     """Compute the vectors of a version with one model and store them."""
     if VersionIndex.objects.filter(version=version, model=model).exists():
         return
-    document = Document.objects.select_related("library").get(pk=version.document_id)
+    document = Document.objects.select_related("library__project").get(pk=version.document_id)
     acl, index = document_acl(document), index_name(model)
     parts = list(version.chunks.filter(parent__isnull=False).order_by("position"))
     for at in range(0, len(parts), inference.EMBED_BATCH):
@@ -288,10 +288,11 @@ def used_models() -> list[RegisteredModel]:
 
 def sync_document(document_id):
     """Write the access list and the current version of a document to the index."""
-    document = Document.objects.select_related("library").filter(pk=document_id).first()
+    documents = Document.objects.select_related("library__project")
+    document = documents.filter(pk=document_id).first()
     if document is None:
         return
-    gone = document.deleted_at or document.library.deleted_at
+    gone = not Document.objects.live().filter(pk=document_id).exists()
     for model in used_models():
         if gone:
             store().remove(index_name(model), document=str(document.pk))
@@ -336,9 +337,7 @@ def reindex(seconds: float) -> bool:
 
 def missing_versions(model):
     """Versions that people can use but that this model has no vectors of."""
-    current = Document.objects.filter(deleted_at=None, library__deleted_at=None).values(
-        "current_version"
-    )
+    current = Document.objects.live().values("current_version")
     return DocumentVersion.objects.filter(pk__in=current).exclude(indexes__model=model)
 
 

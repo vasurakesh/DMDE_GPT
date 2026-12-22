@@ -5,7 +5,7 @@ import structlog
 from . import env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 DEBUG = env.flag("DMDEGPT_DEBUG", False)
 SECRET_KEY = env.text("DMDEGPT_SECRET_KEY")
@@ -25,8 +25,10 @@ INSTALLED_APPS = [
     "access",
     "accounts",
     "models_registry",
+    "projects",
     "knowledge",
     "chat",
+    "memory",
 ]
 
 MIDDLEWARE = [
@@ -187,6 +189,7 @@ CELERY_BEAT_SCHEDULE = {
     "reindex": {"task": "knowledge.tasks.reindex", "schedule": 60},
     "purge-documents": {"task": "knowledge.tasks.purge_deleted", "schedule": 3600},
     "purge-chats": {"task": "chat.tasks.purge_expired_conversations", "schedule": 3600},
+    "purge-notes": {"task": "memory.tasks.purge_deleted_notes", "schedule": 3600},
     "purge-sessions": {"task": "accounts.tasks.purge_expired_sessions", "schedule": 3600},
     "verify-audit": {"task": "audit.tasks.verify_chain", "schedule": 86400},
 }

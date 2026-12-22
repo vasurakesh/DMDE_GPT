@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DMDEGPT API
-  version: 0.2.0
+  version: 0.3.0
 paths:
   /api/admin/audit:
     get:
@@ -392,6 +392,61 @@ paths:
               schema:
                 $ref: '#/components/schemas/Overview'
           description: ''
+  /api/admin/projects:
+    get:
+      operationId: admin_projects_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjectOwnerList'
+          description: ''
+  /api/admin/projects/{id}:
+    patch:
+      operationId: admin_projects_partial_update
+      description: Give a project to someone else, for example when its owner has
+        left.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjectOwnerRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectOwner'
+          description: ''
   /api/admin/providers:
     get:
       operationId: admin_providers_list
@@ -740,6 +795,12 @@ paths:
         schema:
           type: integer
       - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+        description: Only chats in it.
+      - in: query
         name: search
         schema:
           type: string
@@ -946,6 +1007,11 @@ paths:
         schema:
           type: integer
       - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      - in: query
         name: ready
         schema:
           type: boolean
@@ -1108,6 +1174,13 @@ paths:
   /api/knowledge/libraries:
     get:
       operationId: knowledge_libraries_list
+      parameters:
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+        description: Its notebooks, and the connected libraries that you can open.
       tags:
       - knowledge
       security:
@@ -1221,7 +1294,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryAccess'
+                $ref: '#/components/schemas/Access'
           description: ''
     put:
       operationId: knowledge_libraries_access_update
@@ -1238,7 +1311,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LibraryAccessRequest'
+              $ref: '#/components/schemas/AccessRequest'
         required: true
       security:
       - session: []
@@ -1247,7 +1320,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LibraryAccess'
+                $ref: '#/components/schemas/Access'
           description: ''
   /api/knowledge/libraries/{id}/documents:
     get:
@@ -1570,6 +1643,131 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/memories:
+    get:
+      operationId: memories_list
+      description: 'What answers know: one''s own memories, those of a project, or
+        those for everyone.'
+      parameters:
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: scope
+        schema:
+          type: string
+          enum:
+          - organization
+          - project
+          - user
+      tags:
+      - memories
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Memory'
+          description: ''
+    post:
+      operationId: memories_create
+      description: 'What answers know: one''s own memories, those of a project, or
+        those for everyone.'
+      tags:
+      - memories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Memory'
+          description: ''
+    delete:
+      operationId: memories_forget
+      description: Forget everything about oneself.
+      tags:
+      - memories
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/memories/{id}:
+    get:
+      operationId: memories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memories
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Memory'
+          description: ''
+    patch:
+      operationId: memories_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedMemoryRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Memory'
+          description: ''
+    delete:
+      operationId: memories_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - memories
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/messages/{id}/regenerate:
     post:
       operationId: messages_regenerate_create
@@ -1629,14 +1827,550 @@ paths:
                 items:
                   $ref: '#/components/schemas/AvailableModel'
           description: ''
+  /api/notes:
+    get:
+      operationId: notes_list
+      description: The notes of a project, or one's own that belong to none.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - notes
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNoteBriefList'
+          description: ''
+    post:
+      operationId: notes_create
+      description: The notes of a project, or one's own that belong to none.
+      tags:
+      - notes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NoteRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          description: ''
+  /api/notes/{id}:
+    get:
+      operationId: notes_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notes
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          description: ''
+    patch:
+      operationId: notes_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNoteRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Note'
+          description: ''
+    delete:
+      operationId: notes_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - notes
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects:
+    get:
+      operationId: projects_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProjectList'
+          description: ''
+    post:
+      operationId: projects_create
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+          description: ''
+  /api/projects/{id}:
+    get:
+      operationId: projects_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+          description: ''
+    patch:
+      operationId: projects_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProjectDetailRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectDetail'
+          description: ''
+    delete:
+      operationId: projects_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{id}/activity:
+    get:
+      operationId: projects_activity_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedActivityList'
+          description: ''
+  /api/projects/{id}/instructions:
+    get:
+      operationId: projects_instructions_list
+      description: Every version of the instructions, newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInstructionList'
+          description: ''
+    post:
+      operationId: projects_instructions_create
+      description: Every version of the instructions, newest first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InstructionRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instruction'
+          description: ''
+  /api/projects/{id}/leave:
+    post:
+      operationId: projects_leave_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{id}/libraries/{library}:
+    put:
+      operationId: projects_libraries_update
+      description: A library that answers in a project may use, for those members
+        who can open it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: library
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: projects_libraries_destroy
+      description: A library that answers in a project may use, for those members
+        who can open it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: library
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/projects/{id}/members:
+    get:
+      operationId: projects_members_retrieve
+      description: Every member sees who else is one. Only managers change it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+    put:
+      operationId: projects_members_update
+      description: Every member sees who else is one. Only managers change it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - projects
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
 components:
   schemas:
+    Access:
+      type: object
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Grant'
+        owner_name:
+          type: string
+          readOnly: true
+      required:
+      - grants
+      - owner_name
     AccessLevelEnum:
       enum:
       - view
       - edit
       - manage
       type: string
+    AccessRequest:
+      type: object
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantRequest'
+      required:
+      - grants
+    ActionEnum:
+      enum:
+      - created
+      - changed
+      - instructions
+      - members
+      - left
+      - owner
+      - notebook_added
+      - notebook_deleted
+      - library_linked
+      - library_unlinked
+      - file_added
+      - file_updated
+      - file_deleted
+      - note_added
+      - note_changed
+      - note_deleted
+      - memory_added
+      - memory_changed
+      - memory_deleted
+      type: string
+      description: |-
+        * `created` - created the project
+        * `changed` - changed the settings
+        * `instructions` - changed the instructions
+        * `members` - changed the members
+        * `left` - left the project
+        * `owner` - became the owner
+        * `notebook_added` - added the notebook
+        * `notebook_deleted` - deleted the notebook
+        * `library_linked` - connected the library
+        * `library_unlinked` - disconnected the library
+        * `file_added` - added the file
+        * `file_updated` - uploaded a new version of
+        * `file_deleted` - deleted the file
+        * `note_added` - added the note
+        * `note_changed` - changed the note
+        * `note_deleted` - deleted the note
+        * `memory_added` - added to the memory
+        * `memory_changed` - changed the memory
+        * `memory_deleted` - removed something from the memory
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_name:
+          type: string
+          readOnly: true
+          default: ''
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActionEnum'
+          readOnly: true
+        action_text:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - action_text
+      - actor_name
+      - created_at
+      - id
+      - subject
     AnswerModeEnum:
       enum:
       - ask
@@ -1761,6 +2495,9 @@ components:
       - id
       - is_available
       - supports_reasoning
+    BlankEnum:
+      enum:
+      - ''
     Change:
       type: object
       properties:
@@ -1919,6 +2656,14 @@ components:
           type: string
           format: uuid
           readOnly: true
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: A chat can be moved into a project once.
+        project_name:
+          type: string
+          readOnly: true
         title:
           type: string
           maxLength: 200
@@ -1942,9 +2687,15 @@ components:
       - created_at
       - id
       - last_message_at
+      - project_name
     ConversationRequest:
       type: object
       properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: A chat can be moved into a project once.
         title:
           type: string
           minLength: 1
@@ -1999,6 +2750,14 @@ components:
         library_name:
           type: string
           readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
         title:
           type: string
           maxLength: 300
@@ -2037,29 +2796,31 @@ components:
       - latest
       - library
       - library_name
+      - project
+      - project_name
       - title
       - updated_at
     DocumentAccess:
       type: object
       properties:
-        is_restricted:
-          type: boolean
         grants:
           type: array
           items:
             $ref: '#/components/schemas/Grant'
+        is_restricted:
+          type: boolean
       required:
       - grants
       - is_restricted
     DocumentAccessRequest:
       type: object
       properties:
-        is_restricted:
-          type: boolean
         grants:
           type: array
           items:
             $ref: '#/components/schemas/GrantRequest'
+        is_restricted:
+          type: boolean
       required:
       - grants
       - is_restricted
@@ -2075,6 +2836,14 @@ components:
           format: uuid
           readOnly: true
         library_name:
+          type: string
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
           type: string
           readOnly: true
         title:
@@ -2126,6 +2895,8 @@ components:
       - level
       - library
       - library_name
+      - project
+      - project_name
       - title
       - updated_at
       - versions
@@ -2303,6 +3074,36 @@ components:
       - disk_used_bytes
       - memory_total_bytes
       - memory_used_bytes
+    Instruction:
+      type: object
+      properties:
+        number:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          maxLength: 8000
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - number
+      - text
+    InstructionRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          maxLength: 8000
+      required:
+      - text
     Job:
       type: object
       properties:
@@ -2409,6 +3210,14 @@ components:
         name:
           type: string
           maxLength: 120
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set for a notebook, which is part of a project.
+        project_name:
+          type: string
+          readOnly: true
         description:
           type: string
           maxLength: 500
@@ -2442,29 +3251,8 @@ components:
       - level
       - name
       - owner_name
+      - project_name
       - updated_at
-    LibraryAccess:
-      type: object
-      properties:
-        owner_name:
-          type: string
-          readOnly: true
-        grants:
-          type: array
-          items:
-            $ref: '#/components/schemas/Grant'
-      required:
-      - grants
-      - owner_name
-    LibraryAccessRequest:
-      type: object
-      properties:
-        grants:
-          type: array
-          items:
-            $ref: '#/components/schemas/GrantRequest'
-      required:
-      - grants
     LibraryOwner:
       type: object
       description: 'For administrators: whose it is and how large, but not what it
@@ -2504,6 +3292,11 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set for a notebook, which is part of a project.
         description:
           type: string
           maxLength: 500
@@ -2608,6 +3401,87 @@ components:
       - preferences
       - roles
       - username
+    Memory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/MemoryKindEnum'
+        text:
+          type: string
+          maxLength: 1000
+        is_enabled:
+          type: boolean
+        conversation:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Where it was taken from, for the person whose conversation
+            that is.
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - conversation
+      - created_at
+      - created_by_name
+      - id
+      - scope
+      - text
+      - updated_at
+    MemoryKindEnum:
+      enum:
+      - preference
+      - fact
+      - decision
+      type: string
+      description: |-
+        * `preference` - Preference
+        * `fact` - Fact
+        * `decision` - Decision
+    MemoryRequest:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/MemoryKindEnum'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        is_enabled:
+          type: boolean
+        message:
+          type: string
+          format: uuid
+          writeOnly: true
+          description: The message that it was taken from.
+      required:
+      - scope
+      - text
     Message:
       type: object
       description: Make it with `for_user`, which finds out which citations the person
@@ -2678,6 +3552,17 @@ components:
           items:
             $ref: '#/components/schemas/Citation'
           readOnly: true
+        instructions_version:
+          type: integer
+          readOnly: true
+          description: The version of the project's instructions that this answer
+            was given.
+        memories:
+          type: array
+          items:
+            $ref: '#/components/schemas/UsedMemory'
+          readOnly: true
+          description: What this answer was told from memory.
         created_at:
           type: string
           format: date-time
@@ -2691,6 +3576,8 @@ components:
       - grounding
       - hit_length_limit
       - id
+      - instructions_version
+      - memories
       - mode
       - model
       - model_name
@@ -2770,6 +3657,143 @@ components:
       - requests
       - tokens_in
       - tokens_out
+    Note:
+      type: object
+      description: Make the context with `context_for`, which finds out which citations
+        may be opened.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          description: Markdown.
+          maxLength: 200000
+        is_answer:
+          type: boolean
+          readOnly: true
+          description: Kept from an answer.
+        revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Send back the one you read. A newer one refuses the change.
+        author_name:
+          type: string
+          readOnly: true
+        changed_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+          readOnly: true
+        can_edit:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - can_edit
+      - changed_by_name
+      - citations
+      - created_at
+      - id
+      - is_answer
+      - project_name
+      - title
+      - updated_at
+    NoteBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          readOnly: true
+        preview:
+          type: string
+          readOnly: true
+        is_answer:
+          type: boolean
+          readOnly: true
+          description: Kept from an answer.
+        author_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - created_at
+      - id
+      - is_answer
+      - preview
+      - project
+      - title
+      - updated_at
+    NoteRequest:
+      type: object
+      description: Make the context with `context_for`, which finds out which citations
+        may be opened.
+      properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          description: Markdown.
+          maxLength: 200000
+        revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Send back the one you read. A newer one refuses the change.
+        message:
+          type: string
+          format: uuid
+          writeOnly: true
+          description: The answer to keep, with its citations.
+      required:
+      - title
     Overview:
       type: object
       properties:
@@ -2821,6 +3845,29 @@ components:
       - users_active_now
       - users_total
       - version
+    PaginatedActivityList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Activity'
     PaginatedAuditLogList:
       type: object
       required:
@@ -2890,6 +3937,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Document'
+    PaginatedInstructionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instruction'
     PaginatedLibraryOwnerList:
       type: object
       required:
@@ -2936,6 +4006,75 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LoginEvent'
+    PaginatedNoteBriefList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NoteBrief'
+    PaginatedProjectList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+    PaginatedProjectOwnerList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectOwner'
     PaginatedSectionList:
       type: object
       required:
@@ -2999,6 +4138,11 @@ components:
     PatchedConversationRequest:
       type: object
       properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: A chat can be moved into a project once.
         title:
           type: string
           minLength: 1
@@ -3057,9 +4201,95 @@ components:
           type: string
           minLength: 1
           maxLength: 120
+        project:
+          type: string
+          format: uuid
+          nullable: true
+          description: Set for a notebook, which is part of a project.
         description:
           type: string
           maxLength: 500
+    PatchedMemoryRequest:
+      type: object
+      properties:
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/MemoryKindEnum'
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        is_enabled:
+          type: boolean
+        message:
+          type: string
+          format: uuid
+          writeOnly: true
+          description: The message that it was taken from.
+    PatchedNoteRequest:
+      type: object
+      description: Make the context with `context_for`, which finds out which citations
+        may be opened.
+      properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body:
+          type: string
+          description: Markdown.
+          maxLength: 200000
+        revision:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Send back the one you read. A newer one refuses the change.
+        message:
+          type: string
+          format: uuid
+          writeOnly: true
+          description: The answer to keep, with its citations.
+    PatchedProjectDetailRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          oneOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        answer_from_sources:
+          type: boolean
+          description: New chats search the sources of the project.
+        use_memory:
+          type: boolean
+          description: Answers use what the project has remembered.
+    PatchedProjectOwnerRequest:
+      type: object
+      description: 'For administrators: that it exists and whose it is, but not what
+        it contains.'
+      properties:
+        owner:
+          type: string
+          format: uuid
     PatchedProviderRequest:
       type: object
       properties:
@@ -3196,6 +4426,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/ReasoningChoiceEnum'
           default: auto
+        use_memory:
+          type: boolean
+          default: true
+          description: Answers use what the person has saved about themselves.
     PreferencesRequest:
       type: object
       properties:
@@ -3212,6 +4446,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/ReasoningChoiceEnum'
           default: auto
+        use_memory:
+          type: boolean
+          default: true
+          description: Answers use what the person has saved about themselves.
     Principal:
       type: object
       properties:
@@ -3239,6 +4477,198 @@ components:
         * `user` - Person
         * `group` - Group
         * `everyone` - Everyone
+    Project:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/AccessLevelEnum'
+          description: What the person asking may do here.
+          readOnly: true
+        is_shared:
+          type: boolean
+          readOnly: true
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          oneOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        answer_from_sources:
+          type: boolean
+          description: New chats search the sources of the project.
+        use_memory:
+          type: boolean
+          description: Answers use what the project has remembered.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_shared
+      - level
+      - name
+      - owner
+      - owner_name
+      - updated_at
+    ProjectDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/AccessLevelEnum'
+          description: What the person asking may do here.
+          readOnly: true
+        is_shared:
+          type: boolean
+          readOnly: true
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          oneOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        answer_from_sources:
+          type: boolean
+          description: New chats search the sources of the project.
+        use_memory:
+          type: boolean
+          description: Answers use what the project has remembered.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        instructions:
+          type: string
+          readOnly: true
+          description: The newest version.
+        ready_documents:
+          type: integer
+          readOnly: true
+          description: Documents of the project that the person asking can search
+            now.
+        closed_libraries:
+          type: integer
+          readOnly: true
+          description: Connected libraries that the person asking cannot open.
+      required:
+      - closed_libraries
+      - created_at
+      - id
+      - instructions
+      - is_shared
+      - level
+      - name
+      - owner
+      - owner_name
+      - ready_documents
+      - updated_at
+    ProjectOwner:
+      type: object
+      description: 'For administrators: that it exists and whose it is, but not what
+        it contains.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        owner:
+          type: string
+          format: uuid
+        owner_name:
+          type: string
+          readOnly: true
+        owner_is_active:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - owner
+      - owner_is_active
+      - owner_name
+    ProjectRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 500
+        default_model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          oneOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        answer_from_sources:
+          type: boolean
+          description: New chats search the sources of the project.
+        use_memory:
+          type: boolean
+          description: Answers use what the project has remembered.
+      required:
+      - name
     Provider:
       type: object
       properties:
@@ -3525,6 +4955,16 @@ components:
       - code
       - name
       - permissions
+    ScopeEnum:
+      enum:
+      - user
+      - project
+      - organization
+      type: string
+      description: |-
+        * `user` - One person
+        * `project` - One project
+        * `organization` - Everyone
     SearchHit:
       type: object
       properties:
@@ -3551,6 +4991,12 @@ components:
             format: uuid
           maxItems: 100
         documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        projects:
           type: array
           items:
             type: string
@@ -3616,7 +5062,10 @@ components:
       - user
     Sources:
       type: object
-      description: Two empty lists search everything the person can read.
+      description: |-
+        Without any choice, everything the person can read is searched.
+
+        In a project that means the sources of the project, and never those of another.
       properties:
         libraries:
           type: array
@@ -3625,6 +5074,12 @@ components:
             format: uuid
           maxItems: 100
         documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        projects:
           type: array
           items:
             type: string
@@ -3632,7 +5087,10 @@ components:
           maxItems: 100
     SourcesRequest:
       type: object
-      description: Two empty lists search everything the person can read.
+      description: |-
+        Without any choice, everything the person can read is searched.
+
+        In a project that means the sources of the project, and never those of another.
       properties:
         libraries:
           type: array
@@ -3641,6 +5099,12 @@ components:
             format: uuid
           maxItems: 100
         documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+        projects:
           type: array
           items:
             type: string
@@ -3666,6 +5130,24 @@ components:
           format: binary
       required:
       - file
+    UsedMemory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/ScopeEnum'
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - scope
+      - text
     User:
       type: object
       properties:

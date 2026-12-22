@@ -1,12 +1,14 @@
-import { Check, Copy, RefreshCw } from "lucide-react";
-import { useCallback, useDeferredValue, useMemo } from "react";
+import { BookmarkPlus, Check, Copy, RefreshCw } from "lucide-react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { KeepAnswerDialog } from "@/memory/KeepAnswerDialog";
 import { IconButton } from "@/ui/IconButton";
 import { Notice } from "@/ui/State";
 
 import { type Citation, CitationList } from "./Citations";
+import { Known } from "./Known";
 import { Markdown, useCopy } from "./Markdown";
-import { useStoreMessage } from "./queries";
+import { type Conversation, useStoreMessage } from "./queries";
 import { Reasoning } from "./Reasoning";
 import { useLiveAnswer } from "./stream";
 import type { Message, Step } from "./tree";
@@ -14,7 +16,7 @@ import { Versions } from "./Versions";
 
 interface Props {
   step: Step;
-  conversationId: string;
+  conversation: Conversation;
   canAct: boolean;
   onRegenerate: () => void;
   onChoose: (id: string) => void;
@@ -51,9 +53,11 @@ export function LiveAnswerView({ message, conversationId }: { message: Message; 
   );
 }
 
-export function AnswerView({ step, canAct, onRegenerate, onChoose, onCitation }: Omit<Props, "conversationId">) {
+export function AnswerView({ step, conversation, canAct, onRegenerate, onChoose, onCitation }: Props) {
   const { message } = step;
   const { copied, copy } = useCopy();
+  const [keeping, setKeeping] = useState(false);
+  const project = conversation.project ?? null;
   const { citations } = message;
   const numbers = useMemo(() => citations.filter((c) => c.is_available).map((c) => c.number), [citations]);
   const openNumber = useCallback(
@@ -89,11 +93,16 @@ export function AnswerView({ step, canAct, onRegenerate, onChoose, onCitation }:
           </Notice>
         )}
       </div>
-      <div className="mt-2 -ml-2 flex items-center">
+      <div className="mt-2 -ml-2 flex flex-wrap items-center">
         <Versions step={step} onChoose={onChoose} />
         {message.content && (
           <IconButton label={copied ? "Copied" : "Copy answer"} onClick={() => copy(message.content)}>
             {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          </IconButton>
+        )}
+        {canAct && message.content && !conversation.is_temporary && (
+          <IconButton label="Keep as a note" onClick={() => setKeeping(true)}>
+            <BookmarkPlus className="size-4" />
           </IconButton>
         )}
         {canAct && (
@@ -102,7 +111,16 @@ export function AnswerView({ step, canAct, onRegenerate, onChoose, onCitation }:
           </IconButton>
         )}
         <span className="text-muted ml-2 text-[13px]">{details}</span>
+        <Known message={message} project={project} />
       </div>
+      {keeping && (
+        <KeepAnswerDialog
+          message={message}
+          suggestedTitle={conversation.title ?? ""}
+          project={project}
+          onClose={() => setKeeping(false)}
+        />
+      )}
     </article>
   );
 }
