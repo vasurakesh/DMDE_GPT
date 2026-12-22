@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 
-import { errorText, fieldError } from "@/api/client";
+import { errorText, fieldError, type Schema } from "@/api/client";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { Field, inputClass, InputField, SelectField } from "@/ui/Field";
@@ -17,6 +17,14 @@ const REASONING_PRESETS: Record<string, { label: string; map: Record<string, unk
     map: { fast: "low", balanced: "medium", deep: "high", maximum: "high" },
   },
 };
+
+type Role = Schema["ModelRoleEnum"];
+
+/** The names of these models nearly always say what they are for. The person can change it. */
+function guessRole(name: string): Role {
+  if (/rerank/i.test(name)) return "reranking";
+  return /embed|bge-|\be5-/i.test(name) ? "embedding" : "chat";
+}
 
 type Draft = Partial<Model> & { provider: string; engine_name: string };
 
@@ -36,6 +44,8 @@ export function ModelDialog({ draft, providers, onClose }: Props) {
     max_output_tokens: draft.max_output_tokens ?? 2048,
     max_parallel: draft.max_parallel ?? 2,
     temperature: draft.temperature ?? 0.7,
+    role: draft.role ?? guessRole(draft.engine_name),
+    query_prefix: draft.query_prefix ?? "",
   });
   const [reasoning, setReasoning] = useState(JSON.stringify(draft.reasoning ?? {}));
   const [badJson, setBadJson] = useState(false);
@@ -55,7 +65,7 @@ export function ModelDialog({ draft, providers, onClose }: Props) {
     save.mutate(
       draft.id
         ? { path: `models/${draft.id}`, method: "PATCH", body }
-        : { path: "models", method: "POST", body: { ...body, role: "chat", is_active: true } },
+        : { path: "models", method: "POST", body: { ...body, is_active: true } },
       { onSuccess: onClose },
     );
   };
@@ -67,6 +77,7 @@ export function ModelDialog({ draft, providers, onClose }: Props) {
     error: error(name),
     onChange: (e: { target: HTMLInputElement }) => set({ [name]: e.target.valueAsNumber }),
   });
+  const isChat = form.role === "chat";
   const preset =
     Object.entries(REASONING_PRESETS).find(([, p]) => JSON.stringify(p.map) === reasoning)?.[0] ?? "custom";
   return (
@@ -102,28 +113,50 @@ export function ModelDialog({ draft, providers, onClose }: Props) {
             </option>
           ))}
         </SelectField>
+        <SelectField
+          label="Used for"
+          disabled={!!draft.id}
+          hint={draft.id ? "To use it for something else, register it again." : undefined}
+          value={form.role}
+          onChange={(e) => set({ role: e.target.value as Role })}
+        >
+          <option value="chat">Chat</option>
+          <option value="embedding">Document search (embedding)</option>
+          <option value="reranking">Reranking of search results</option>
+        </SelectField>
+        {form.role === "embedding" && (
+          <InputField
+            label="Text before a search (optional)"
+            hint="Some models need an instruction in front of every search. See the card of the model. \n is a new line."
+            value={form.query_prefix}
+            error={error("query_prefix")}
+            onChange={(e) => set({ query_prefix: e.target.value })}
+          />
+        )}
         <div className="grid gap-4 sm:grid-cols-2">
           <InputField label="Context size (tokens)" hint="Larger values need more memory." min={1024} {...number("context_tokens")} />
-          <InputField label="Longest answer (tokens)" min={64} {...number("max_output_tokens")} />
-          <InputField label="Answers at the same time" hint="Others wait in line." min={1} {...number("max_parallel")} />
-          <InputField label="Temperature" min={0} max={2} step={0.05} {...number("temperature")} />
+          {isChat && <InputField label="Longest answer (tokens)" min={64} {...number("max_output_tokens")} />}
+          <InputField label="Requests at the same time" hint="Others wait in line." min={1} {...number("max_parallel")} />
+          {isChat && <InputField label="Temperature" min={0} max={2} step={0.05} {...number("temperature")} />}
         </div>
-        <SelectField
-          label="Reasoning"
-          value={preset}
-          onChange={(e) => {
-            const chosen = REASONING_PRESETS[e.target.value];
-            setReasoning(chosen ? JSON.stringify(chosen.map) : '{"fast": "low"}');
-          }}
-        >
-          {Object.entries(REASONING_PRESETS).map(([key, { label }]) => (
-            <option key={key} value={key}>
-              {label}
-            </option>
-          ))}
-          <option value="custom">Custom</option>
-        </SelectField>
-        {preset === "custom" && (
+        {isChat && (
+          <SelectField
+            label="Reasoning"
+            value={preset}
+            onChange={(e) => {
+              const chosen = REASONING_PRESETS[e.target.value];
+              setReasoning(chosen ? JSON.stringify(chosen.map) : '{"fast": "low"}');
+            }}
+          >
+            {Object.entries(REASONING_PRESETS).map(([key, { label }]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+            <option value="custom">Custom</option>
+          </SelectField>
+        )}
+        {isChat && preset === "custom" && (
           <Field
             label="Engine setting for each level"
             hint='JSON with the keys fast, balanced, deep and maximum, such as {"fast": "low", "deep": "xhigh"}.'

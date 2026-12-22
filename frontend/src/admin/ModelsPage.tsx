@@ -13,6 +13,9 @@ import { ModelDialog } from "./ModelDialog";
 import { type Model, type Provider, useChangeRegistry, useModels, useProviders, useRegistryStatus } from "./models";
 import { ProviderDialog } from "./ProviderDialog";
 
+const SOFTWARE = { ollama: "Ollama", vllm: "vLLM", llamacpp: "llama.cpp" };
+const ROLES = { chat: "Chat", embedding: "Document search", reranking: "Reranking" };
+
 export function ModelsPage() {
   const models = useModels();
   const providers = useProviders();
@@ -47,7 +50,7 @@ export function ModelsPage() {
             <Empty title="No model is registered">Register one of the installed models below.</Empty>
           </div>
         ) : (
-          <Table label="Models" headings={["Model", "Server", "State", "In use", "Actions"]}>
+          <Table label="Models" headings={["Model", "Used for", "Server", "State", "In use", "Actions"]}>
             {models.data.map((model) => (
               <tr key={model.id}>
                 <td>
@@ -59,6 +62,7 @@ export function ModelsPage() {
                   </p>
                   <p className="text-muted">{model.engine_name}</p>
                 </td>
+                <td>{ROLES[model.role]}</td>
                 <td>{model.provider_name}</td>
                 <td>
                   {!model.is_active ? (
@@ -142,14 +146,14 @@ export function ModelsPage() {
         </div>
         {providers.data.length === 0 ? (
           <div className="rounded-xl border">
-            <Empty title="No model server yet">Add the Ollama or vLLM server that runs your models.</Empty>
+            <Empty title="No model server yet">Add the server that runs your models.</Empty>
           </div>
         ) : (
           <Table label="Model servers" headings={["Name", "Software", "Address", "State", "Actions"]}>
             {providers.data.map((provider) => (
               <tr key={provider.id}>
                 <td className="font-medium">{provider.name}</td>
-                <td>{provider.kind === "vllm" ? "vLLM" : "Ollama"}</td>
+                <td>{SOFTWARE[provider.kind]}</td>
                 <td className="font-mono text-[13px]">{provider.base_url}</td>
                 <td>
                   {!provider.is_enabled ? (

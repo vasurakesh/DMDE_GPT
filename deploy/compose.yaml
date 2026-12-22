@@ -15,7 +15,7 @@ x-hardened: &hardened
 x-backend: &backend
   <<: *hardened
   image: dmdegpt/backend:${DMDEGPT_VERSION}
-  secrets: &backend-secrets [secret_key, db_app_password, valkey_password, gateway_token]
+  secrets: &backend-secrets [secret_key, db_app_password, valkey_password, gateway_token, qdrant_key]
   environment: &backend-environment
     DMDEGPT_SECRET_KEY_FILE: /run/secrets/secret_key
     DMDEGPT_ALLOWED_HOSTS: ${DMDEGPT_HOSTNAME},localhost,web
@@ -27,6 +27,16 @@ x-backend: &backend
     DMDEGPT_VALKEY_PASSWORD_FILE: /run/secrets/valkey_password
     DMDEGPT_GATEWAY_URL: http://model-gateway:8100
     DMDEGPT_GATEWAY_TOKEN_FILE: /run/secrets/gateway_token
+    DMDEGPT_QDRANT_URL: http://qdrant:6333
+    DMDEGPT_QDRANT_API_KEY_FILE: /run/secrets/qdrant_key
+    DMDEGPT_MAX_UPLOAD_MB: ${DMDEGPT_MAX_UPLOAD_MB:-200}
+    DMDEGPT_MAX_PAGES: ${DMDEGPT_MAX_PAGES:-2000}
+    DMDEGPT_OCR_LANGUAGES: ${DMDEGPT_OCR_LANGUAGES:-eng}
+    DMDEGPT_PARSER_TIMEOUT_MINUTES: ${DMDEGPT_PARSER_TIMEOUT_MINUTES:-60}
+    DMDEGPT_DELETED_DOCUMENT_DAYS: ${DMDEGPT_DELETED_DOCUMENT_DAYS:-30}
+    DMDEGPT_SOURCE_TOKENS: ${DMDEGPT_SOURCE_TOKENS:-24000}
+    DMDEGPT_RATE_UPLOAD: ${DMDEGPT_RATE_UPLOAD:-120/min}
+    DMDEGPT_RATE_SEARCH: ${DMDEGPT_RATE_SEARCH:-30/min}
     DMDEGPT_SESSION_IDLE_MINUTES: ${DMDEGPT_SESSION_IDLE_MINUTES:-480}
     DMDEGPT_LOGIN_MAX_FAILURES: ${DMDEGPT_LOGIN_MAX_FAILURES:-5}
     DMDEGPT_LOGIN_LOCK_MINUTES: ${DMDEGPT_LOGIN_LOCK_MINUTES:-15}
@@ -39,6 +49,7 @@ x-backend: &backend
     migrate: { condition: service_completed_successfully }
     postgres: { condition: service_healthy }
     valkey: { condition: service_healthy }
+    qdrant: { condition: service_healthy }
 
 services:
   nginx:
@@ -61,6 +72,8 @@ services:
     environment:
       <<: *backend-environment
       WEB_WORKERS: ${DMDEGPT_WEB_WORKERS:-2}
+      TMPDIR: /data/files/incoming  # Uploads are large, and /tmp is in memory.
+    volumes: ["files:/data/files"]
     networks: [app, data]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/api/health/ready', timeout=4)"]
@@ -80,6 +93,7 @@ services:
   scheduler:
     <<: *backend
     command: ["celery", "-A", "dmdegpt", "worker", "--beat", "--schedule", "/tmp/schedule", "--concurrency", "1", "--hostname", "scheduler@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files"]
     networks: [data]
     healthcheck:
       test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "scheduler@dmdegpt"]
@@ -87,11 +101,37 @@ services:
       timeout: 20s
       start_period: 30s
 
+  # Reads new documents and puts them in the search index.
+  ingest-worker:
+    <<: *backend
+    command: ["celery", "-A", "dmdegpt", "worker", "--queues", "ingest", "--concurrency", "${DMDEGPT_INGEST_WORKERS:-2}", "--hostname", "ingest@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files", "jobs:/data/jobs"]
+    networks: [data, ai]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "ingest@dmdegpt"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+
+  # Opens files from anyone, so it has no network at all. The jobs directory is its only contact.
+  parser:
+    <<: *hardened
+    image: dmdegpt/parser:${DMDEGPT_VERSION}
+    network_mode: none
+    environment:
+      PARSER_THREADS: ${PARSER_THREADS:-4}
+      PARSER_MEMORY_GB: ${PARSER_MEMORY_GB:-8}
+    volumes: ["jobs:/jobs"]
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/parser-alive -mmin -1 | grep -q ."]
+      interval: 15s
+      start_period: 30s
+
   migrate:
     <<: *backend
     restart: "no"
     command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py grant_app_role"]
-    secrets: [secret_key, db_owner_password, valkey_password, gateway_token]
+    secrets: [secret_key, db_owner_password, valkey_password, gateway_token, qdrant_key]
     environment:
       <<: *backend-environment
       DMDEGPT_DB_USER: dmdegpt_owner
@@ -109,6 +149,17 @@ services:
     networks: [ai, engine]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+
+  # The models that search and sort documents. import-model.sh adds them.
+  inference:
+    <<: *hardened
+    image: dmdegpt/inference:${DMDEGPT_VERSION}
+    volumes: ["./models:/models:ro"]
+    networks: [engine]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ok <&3"]
       interval: 15s
       timeout: 5s
 
@@ -173,6 +224,24 @@ services:
       test: ["CMD-SHELL", "REDISCLI_AUTH=$$(cat /run/secrets/valkey_password) valkey-cli ping | grep -q PONG"]
       interval: 5s
 
+  qdrant:
+    <<: *hardened
+    image: qdrant/qdrant:v1.21.0-unprivileged
+    secrets: [qdrant_key]
+    command: ["bash", "-c", "QDRANT__SERVICE__API_KEY=$$(cat /run/secrets/qdrant_key) exec ./qdrant"]
+    environment:
+      QDRANT__TELEMETRY_DISABLED: "true"
+      QDRANT__SERVICE__ENABLE_STATIC_CONTENT: "false"
+      QDRANT__STORAGE__SNAPSHOTS_PATH: /qdrant/storage/snapshots
+      QDRANT__STORAGE__TEMP_PATH: /qdrant/storage/temp
+    volumes: ["qdrant:/qdrant/storage"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q ready <&3"]
+      interval: 5s
+      timeout: 5s
+      start_period: 60s
+
 networks:
   # The only network that a person's browser reaches. Without address translation, nginx can
   # answer browsers but cannot open connections to the outside.
@@ -188,6 +257,9 @@ volumes:
   postgres:
   valkey:
   ollama:
+  qdrant:
+  files:
+  jobs:
 
 secrets:
   secret_key: { file: ./secrets/secret_key }
@@ -195,3 +267,4 @@ secrets:
   db_app_password: { file: ./secrets/db_app_password }
   valkey_password: { file: ./secrets/valkey_password }
   gateway_token: { file: ./secrets/gateway_token }
+  qdrant_key: { file: ./secrets/qdrant_key }

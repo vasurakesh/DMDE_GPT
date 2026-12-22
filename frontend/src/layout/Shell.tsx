@@ -1,4 +1,4 @@
-import { LogOut, Menu as MenuIcon, PanelLeft, Search, Settings, ShieldCheck, SquarePen } from "lucide-react";
+import { BookOpen, LogOut, Menu as MenuIcon, PanelLeft, Search, Settings, ShieldCheck, SquarePen } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useDeferredValue, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
@@ -85,6 +85,12 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             <SquarePen className="text-accent size-4.5" aria-hidden />
             New chat
           </Link>
+        )}
+        {can("knowledge.read") && (
+          <NavLink to="/knowledge" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+            <BookOpen className="size-4.5" aria-hidden />
+            Knowledge
+          </NavLink>
         )}
         {adminPage && (
           <NavLink to="/admin" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>

@@ -16,7 +16,8 @@ trap 'rm -rf "$work"' EXIT
 mkdir -p "$output" "$work/$name"
 
 scripts/build-images.sh
-images=("dmdegpt/backend:$version" "dmdegpt/gateway:$version" "dmdegpt/frontend:$version")
+images=("dmdegpt/backend:$version" "dmdegpt/gateway:$version" "dmdegpt/frontend:$version"
+  "dmdegpt/parser:$version" "dmdegpt/inference:$version")
 # Third-party images are named once, in compose.yaml.
 mapfile -t third_party < <(sed -nE 's/^ *image: ([^$]+)$/\1/p' deploy/compose.yaml)
 for image in "${third_party[@]}" "${extra[@]}"; do

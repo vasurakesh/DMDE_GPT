@@ -9,10 +9,16 @@ RUN --mount=type=secret,id=build_ca \
     rm -rf /opt/docling/*-onnx /opt/docling/*/.cache
 
 FROM ubuntu:24.04
-RUN apt-get update -q && \
+RUN --mount=type=secret,id=build_ca,mode=0444 \
+    if [ -f /run/secrets/build_ca ]; then \
+      echo 'Acquire::https::CAInfo "/run/secrets/build_ca";' >/etc/apt/apt.conf.d/build-ca && \
+      sed -i 's|http://|https://|' /etc/apt/sources.list.d/ubuntu.sources; fi && \
+    apt-get update -q && \
     apt-get install -y -q --no-install-recommends libreoffice-writer-nogui libreoffice-calc-nogui \
       libreoffice-impress-nogui fonts-liberation fonts-dejavu-core fonts-noto-core fonts-noto-cjk && \
-    rm -rf /var/lib/apt/lists/* && useradd --uid 10001 --no-create-home app
+    rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/build-ca && \
+    sed -i 's|https://|http://|' /etc/apt/sources.list.d/ubuntu.sources && \
+    useradd --uid 10001 --no-create-home app && install -d -o app -g app /jobs
 COPY --from=build /opt/parser /opt/parser
 COPY --from=build /opt/docling /opt/docling
 WORKDIR /app

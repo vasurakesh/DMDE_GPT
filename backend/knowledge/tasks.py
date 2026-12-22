@@ -6,14 +6,12 @@ from django.db.models import Q
 from django.utils import timezone
 
 from access.grants import remove_grants
-from core import valkey
 
 from . import files, ingest
 from .models import DOCUMENT, LIBRARY, Document, DocumentVersion, KnowledgeLibrary
 from .vectors import VectorStoreError
 
 REINDEX_SECONDS = 600
-ALIVE_SECONDS = REINDEX_SECONDS + 300
 _retry = {
     "autoretry_for": (VectorStoreError,),
     "retry_backoff": 5,
@@ -42,7 +40,6 @@ def sync_library(library_id):
 
 @shared_task
 def requeue_lost():
-    valkey.client().set("knowledge:alive", "1", ex=ALIVE_SECONDS)
     for pk in ingest.requeue_lost():
         process.delay(str(pk))
 
@@ -55,6 +52,7 @@ def reindex():
 @shared_task
 def purge_deleted():
     """Erase documents and libraries for good once the recovery period has passed."""
+    files.remove_stale_uploads()
     before = timezone.now() - timedelta(days=settings.DELETED_DOCUMENT_DAYS)
     libraries = list(KnowledgeLibrary.objects.filter(deleted_at__lt=before))
     documents = list(Document.objects.filter(Q(deleted_at__lt=before) | Q(library__in=libraries)))

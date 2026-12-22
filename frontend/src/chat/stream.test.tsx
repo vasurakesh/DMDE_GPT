@@ -40,7 +40,7 @@ test("collects text, and continues after a lost connection where it was", () => 
   const second = FakeSocket.all[1]!;
   expect(second.url).toMatch(/after=2-0$/);
   second.receive({ type: "content", id: "3-0", text: "lo" });
-  expect(result.current.answer).toEqual({ content: "Hello", reasoning: "", queuePosition: null });
+  expect(result.current.answer).toEqual({ content: "Hello", reasoning: "", queuePosition: null, step: "" });
   expect(result.current.connected).toBe(true);
   second.receive({ type: "final", message: { id: "m1" } });
   expect(onFinal).toHaveBeenCalledWith({ id: "m1" });

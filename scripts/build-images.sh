@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the three DMDEGPT images. Needs internet access.
+# Build the DMDEGPT images. Needs internet access.
 # BUILD_CA=file adds a certificate authority. BUILD_NETWORK=host builds on the host network.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -9,6 +9,6 @@ options=(--network "${BUILD_NETWORK:-default}")
 for name in http_proxy https_proxy no_proxy; do
   [ -z "${!name:-}" ] || options+=(--build-arg "$name")
 done
-for part in backend gateway frontend; do
+for part in backend gateway frontend parser inference; do
   docker build --quiet "${options[@]}" --tag "dmdegpt/$part:$version" "$part"
 done

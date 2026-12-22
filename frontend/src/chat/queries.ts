@@ -8,6 +8,7 @@ import {
 
 import { api, type Schema } from "@/api/client";
 
+import type { AnswerMode, Sources } from "./sources";
 import type { Message } from "./tree";
 
 export type Conversation = Schema["Conversation"];
@@ -87,6 +88,8 @@ export function useStoreMessage(conversationId: string) {
 interface AskInput extends AnswerOptions {
   content: string;
   parent: string | null;
+  sources: Sources | null;
+  mode: AnswerMode;
   /** Leave out to start a new conversation. */
   conversationId?: string;
   isTemporary?: boolean;

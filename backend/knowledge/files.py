@@ -2,6 +2,7 @@
 
 import hashlib
 import shutil
+import time
 from pathlib import Path
 
 from django.conf import settings
@@ -46,6 +47,14 @@ def save_upload(upload, version_id) -> tuple[str, int, str]:
 def remove_version(version):
     original_path(version).unlink(missing_ok=True)
     shutil.rmtree(parsed_dir(version), ignore_errors=True)
+
+
+def remove_stale_uploads():
+    """Parts of uploads that were interrupted by a crash of the web process."""
+    before = time.time() - 24 * 3600
+    for item in (root() / "incoming").glob("*"):
+        if item.is_file() and item.stat().st_mtime < before:
+            item.unlink(missing_ok=True)
 
 
 def used_bytes() -> int:

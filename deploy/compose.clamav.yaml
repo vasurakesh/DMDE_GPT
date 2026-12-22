@@ -1,0 +1,23 @@
+# Checks uploads for malware with ClamAV. See "Malware scanning" in the installation manual.
+services:
+  clamav:
+    restart: unless-stopped
+    pull_policy: never
+    image: clamav/clamav:stable
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    environment:
+      CLAMAV_NO_FRESHCLAMD: "true" # It cannot reach the internet. You bring the signatures.
+      CLAMAV_NO_MILTERD: "true"
+    volumes: ["./clamav:/var/lib/clamav"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      start_period: 300s
+
+  ingest-worker:
+    environment:
+      DMDEGPT_CLAMAV_HOST: clamav

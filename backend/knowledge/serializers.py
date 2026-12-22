@@ -203,6 +203,7 @@ class SectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = DocumentChunk
         fields = ["id", "position", "text", "heading_path", "page"]
+        read_only_fields = fields
 
 
 class ChunkSerializer(serializers.ModelSerializer):
@@ -213,6 +214,10 @@ class ChunkSerializer(serializers.ModelSerializer):
     library_name = serializers.CharField(source="version.document.library.name")
     version_number = serializers.IntegerField(source="version.number")
     section_position = serializers.IntegerField(source="parent.position")
+    boxes = serializers.ListField(
+        child=serializers.ListField(child=serializers.FloatField(), min_length=4, max_length=4),
+        help_text="Left, top, right and bottom, as fractions of the page.",
+    )
 
     class Meta:
         model = DocumentChunk
@@ -231,6 +236,7 @@ class ChunkSerializer(serializers.ModelSerializer):
             "page",
             "boxes",
         ]
+        read_only_fields = fields
 
 
 class SearchSerializer(serializers.Serializer):

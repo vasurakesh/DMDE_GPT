@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 
 import { Markdown, normalizeMath } from "./Markdown";
 
@@ -25,4 +26,15 @@ test("tables, code and mathematics", () => {
 
 test("mathematics inside code is left alone", () => {
   expect(normalizeMath("`\\(x\\)` and \\(y\\)")).toBe("`\\(x\\)` and $y$");
+});
+
+test("only the numbers of real citations open something", async () => {
+  const onCitation = vi.fn();
+  const text = "Yes [1], no [2]. `rows[1]` and [1](https://example.com)";
+  const { container } = render(<Markdown text={text} citations={[1]} onCitation={onCitation} />);
+  const buttons = screen.getAllByRole("button");
+  expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual(["Source 1"]);
+  expect(container).toHaveTextContent("no [2]. rows[1]");
+  await userEvent.click(buttons[0]!);
+  expect(onCitation).toHaveBeenCalledWith(1);
 });

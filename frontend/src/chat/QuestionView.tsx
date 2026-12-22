@@ -5,6 +5,8 @@ import { Button } from "@/ui/Button";
 import { inputClass } from "@/ui/Field";
 import { IconButton } from "@/ui/IconButton";
 
+import { AskedSources } from "./SourceBar";
+import { toSources } from "./sources";
 import type { Step } from "./tree";
 import { Versions } from "./Versions";
 
@@ -17,6 +19,7 @@ interface Props {
 
 export function QuestionView({ step, canAct, onEdit, onChoose }: Props) {
   const [draft, setDraft] = useState<string | null>(null);
+  const sources = toSources(step.message.sources);
   if (draft !== null) {
     return (
       <form
@@ -52,6 +55,7 @@ export function QuestionView({ step, canAct, onEdit, onChoose }: Props) {
       <div className="bg-hover max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] leading-relaxed wrap-anywhere whitespace-pre-wrap">
         {step.message.content}
       </div>
+      {sources && <AskedSources sources={sources} />}
       <div className="mt-1 flex items-center">
         <Versions step={step} onChoose={onChoose} />
         {canAct && (

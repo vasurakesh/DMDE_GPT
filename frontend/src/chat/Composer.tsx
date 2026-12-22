@@ -1,12 +1,15 @@
-import { ArrowUp, ChevronDown, Clock, Square } from "lucide-react";
+import { ArrowUp, BookOpen, ChevronDown, Clock, Paperclip, Square } from "lucide-react";
 import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 
+import { FileInput } from "@/knowledge/UploadArea";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { IconButton } from "@/ui/IconButton";
 import { Menu, MenuChoices } from "@/ui/Menu";
 
 import type { AvailableModel, ReasoningChoice } from "./queries";
+import { SourceBar, SourceDialog } from "./SourceBar";
+import type { SourceChoice } from "./sources";
 
 export const REASONING_CHOICES: { value: ReasoningChoice; label: string; description: string }[] = [
   { value: "auto", label: "Auto", description: "Chosen from the wording of your message" },
@@ -22,6 +25,7 @@ interface Props {
   level: ReasoningChoice;
   busy: boolean;
   answering: boolean;
+  sources?: SourceChoice;
   temporary?: { value: boolean; onChange: (value: boolean) => void };
   onModel: (id: string) => void;
   onLevel: (level: ReasoningChoice) => void;
@@ -30,9 +34,11 @@ interface Props {
 }
 
 export function Composer(props: Props) {
-  const { models, model, level, busy, answering, temporary } = props;
+  const { models, model, level, busy, answering, temporary, sources } = props;
   const [text, setText] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  const files = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!area.current) return;
@@ -40,7 +46,7 @@ export function Composer(props: Props) {
     area.current.style.height = `${area.current.scrollHeight}px`;
   }, [text]);
 
-  const canSend = text.trim() !== "" && !!model && !busy && !answering;
+  const canSend = text.trim() !== "" && !!model && !busy && !answering && (sources?.isReady ?? true);
   const send = () => {
     if (!canSend) return;
     // A message that could not be sent stays in the box.
@@ -59,6 +65,7 @@ export function Composer(props: Props) {
   const picker = "h-8 gap-1.5 px-2.5 text-[13px]";
   return (
     <div className="bg-raised focus-within:border-accent rounded-2xl border p-2 shadow-sm">
+      {sources && <SourceBar choice={sources} />}
       <textarea
         ref={area}
         aria-label="Message"
@@ -71,6 +78,20 @@ export function Composer(props: Props) {
         onKeyDown={onKeyDown}
       />
       <div className="flex items-center gap-1">
+        {sources?.canAttach && (
+          <>
+            <IconButton label="Attach files" onClick={() => files.current?.click()}>
+              <Paperclip className="size-4" />
+            </IconButton>
+            <FileInput ref={files} label="Files to attach" multiple onFiles={sources.attach} />
+          </>
+        )}
+        {sources?.allowed && (
+          <Button variant="ghost" className={picker} onClick={() => setChoosing(true)}>
+            <BookOpen className="size-4" aria-hidden />
+            <span className="max-sm:sr-only">Sources</span>
+          </Button>
+        )}
         <Menu
           align="start"
           side="top"
@@ -137,6 +158,7 @@ export function Composer(props: Props) {
           )}
         </div>
       </div>
+      {choosing && sources && <SourceDialog choice={sources} onClose={() => setChoosing(false)} />}
     </div>
   );
 }

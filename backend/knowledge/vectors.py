@@ -164,10 +164,9 @@ class QdrantStore(VectorStore):
 
     def healthy(self):
         try:
-            self._call("GET", "/collections")
-        except VectorStoreError:
+            return self.http.get("/collections", timeout=3).status_code == 200
+        except httpx.HTTPError:
             return False
-        return True
 
     # --- backup
 

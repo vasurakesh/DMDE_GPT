@@ -6,25 +6,30 @@ export interface LiveAnswer {
   content: string;
   reasoning: string;
   queuePosition: number | null;
+  /** What happens while there is no text: searching documents, or checking citations. */
+  step: string;
 }
 
 type StreamEvent =
   | { type: "content" | "reasoning"; id: string; text: string }
   | { type: "queued"; id: string; position: number }
+  | { type: "step"; id: string; step: string }
   | { type: "reset"; id: string }
   | { type: "ping" }
   | { type: "final"; message: Message };
 
-const EMPTY: LiveAnswer = { content: "", reasoning: "", queuePosition: null };
+const EMPTY: LiveAnswer = { content: "", reasoning: "", queuePosition: null, step: "" };
 const NOT_ALLOWED = 4404;
 
 export function applyEvent(answer: LiveAnswer, event: StreamEvent): LiveAnswer {
   switch (event.type) {
     case "content":
     case "reasoning":
-      return { ...answer, queuePosition: null, [event.type]: answer[event.type] + event.text };
+      return { ...answer, queuePosition: null, step: "", [event.type]: answer[event.type] + event.text };
     case "queued":
       return { ...answer, queuePosition: event.position };
+    case "step":
+      return { ...answer, step: event.step };
     case "reset":
       return EMPTY;
     default:

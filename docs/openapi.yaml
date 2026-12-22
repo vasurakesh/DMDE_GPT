@@ -1816,37 +1816,50 @@ components:
         version:
           type: string
           format: uuid
+          readOnly: true
         version_number:
           type: integer
         section_position:
           type: integer
         start:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
         end:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
         text:
           type: string
+          readOnly: true
         heading_path:
           type: array
           items:
             type: string
             maxLength: 300
+          readOnly: true
         page:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
           nullable: true
         boxes:
-          description: Places on the page, as fractions of it.
+          type: array
+          items:
+            type: array
+            items:
+              type: number
+              format: double
+            maxItems: 4
+            minItems: 4
+          description: Left, top, right and bottom, as fractions of the page.
       required:
+      - boxes
       - document
+      - end
+      - heading_path
       - id
       - library_name
+      - page
       - section_position
+      - start
       - text
       - title
       - version
@@ -1856,36 +1869,47 @@ components:
       properties:
         number:
           type: integer
-          maximum: 32767
-          minimum: 0
+          readOnly: true
         chunk:
           type: string
           format: uuid
+          readOnly: true
           nullable: true
         document:
           type: string
           format: uuid
+          readOnly: true
           nullable: true
         title:
           type: string
-          maxLength: 300
-        heading_path: {}
+          readOnly: true
+        heading_path:
+          type: array
+          items:
+            type: string
+          readOnly: true
         page:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
           nullable: true
         quote:
           type: string
+          readOnly: true
         is_weak:
           type: boolean
+          readOnly: true
         is_available:
           type: boolean
           readOnly: true
           description: False once the document was deleted or closed to this person.
       required:
+      - chunk
+      - document
+      - heading_path
       - is_available
+      - is_weak
       - number
+      - page
       - quote
       - title
     Conversation:
@@ -3548,22 +3572,24 @@ components:
           readOnly: true
         position:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
         text:
           type: string
+          readOnly: true
         heading_path:
           type: array
           items:
             type: string
             maxLength: 300
+          readOnly: true
         page:
           type: integer
-          maximum: 2147483647
-          minimum: 0
+          readOnly: true
           nullable: true
       required:
+      - heading_path
       - id
+      - page
       - position
       - text
     ServiceStatus:

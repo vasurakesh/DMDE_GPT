@@ -20,6 +20,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Groups decide who can read what, so every change of their members is recorded. */
+        get: operations["admin_groups_list"];
+        put?: never;
+        /** @description Groups decide who can read what, so every change of their members is recorded. */
+        post: operations["admin_groups_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Groups decide who can read what, so every change of their members is recorded. */
+        get: operations["admin_groups_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Groups decide who can read what, so every change of their members is recorded. */
+        delete: operations["admin_groups_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Groups decide who can read what, so every change of their members is recorded. */
+        patch: operations["admin_groups_partial_update"];
+        trace?: never;
+    };
+    "/api/admin/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_knowledge_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/knowledge/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin_knowledge_settings_partial_update"];
+        trace?: never;
+    };
+    "/api/admin/libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_libraries_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/libraries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Give a library to someone else, for example when its owner has left. */
+        patch: operations["admin_libraries_partial_update"];
+        trace?: never;
+    };
     "/api/admin/models": {
         parameters: {
             query?: never;
@@ -354,6 +456,286 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/knowledge/chunks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The place in a document that a citation points to. */
+        get: operations["knowledge_chunks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Documents of all libraries together, for choosing sources. */
+        get: operations["knowledge_documents_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/documents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_documents_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["knowledge_documents_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["knowledge_documents_partial_update"];
+        trace?: never;
+    };
+    "/api/knowledge/documents/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_documents_access_retrieve"];
+        put: operations["knowledge_documents_access_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/documents/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["knowledge_documents_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/libraries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_libraries_list"];
+        put?: never;
+        post: operations["knowledge_libraries_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/libraries/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_libraries_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["knowledge_libraries_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["knowledge_libraries_partial_update"];
+        trace?: never;
+    };
+    "/api/knowledge/libraries/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_libraries_access_retrieve"];
+        put: operations["knowledge_libraries_access_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/libraries/{id}/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["knowledge_libraries_documents_list"];
+        put?: never;
+        post: operations["knowledge_libraries_documents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/my-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Adds a file to the person's own library, which is made at the first upload. */
+        post: operations["knowledge_my_files_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/principals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description People and groups to share with, by name. */
+        get: operations["knowledge_principals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["knowledge_search_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/versions/{id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What changed since an earlier version. */
+        get: operations["knowledge_versions_changes_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/versions/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The original file, always as a download. A browser must never run what someone uploaded. */
+        get: operations["knowledge_versions_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/versions/{id}/pages/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A picture of one page. */
+        get: operations["knowledge_versions_pages_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/versions/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["knowledge_versions_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/knowledge/versions/{id}/sections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The text of a version as it was read, for documents without pages. */
+        get: operations["knowledge_versions_sections_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/preferences": {
         parameters: {
             query?: never;
@@ -439,6 +821,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @enum {string} */
+        AccessLevelEnum: "view" | "edit" | "manage";
+        /**
+         * @description * `ask` - Answer
+         *     * `compare` - Compare documents
+         * @enum {string}
+         */
+        AnswerModeEnum: "ask" | "compare";
         AnswerOptionsRequest: {
             /** Format: uuid */
             model?: string | null;
@@ -453,6 +843,10 @@ export interface components {
             content: string;
             /** Format: uuid */
             parent?: string | null;
+            /** @description Leave it out for an answer without documents. */
+            sources?: components["schemas"]["SourcesRequest"] | null;
+            /** @default ask */
+            mode: components["schemas"]["AnswerModeEnum"];
         };
         AskResult: {
             question: components["schemas"]["Message"];
@@ -481,6 +875,55 @@ export interface components {
             description?: string;
             is_default?: boolean;
             readonly supports_reasoning: boolean;
+            readonly is_available: boolean;
+        };
+        Change: {
+            kind: components["schemas"]["ChangeKindEnum"];
+            heading_path: string[];
+            old_text: string;
+            new_text: string;
+            old_page: number | null;
+            new_page: number | null;
+        };
+        /**
+         * @description * `added` - Added
+         *     * `removed` - Removed
+         *     * `changed` - Changed
+         * @enum {string}
+         */
+        ChangeKindEnum: "added" | "removed" | "changed";
+        /** @description One searchable passage, with everything needed to show its place in the document. */
+        Chunk: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            document: string;
+            title: string;
+            library_name: string;
+            /** Format: uuid */
+            readonly version: string;
+            version_number: number;
+            section_position: number;
+            readonly start: number;
+            readonly end: number;
+            readonly text: string;
+            readonly heading_path: string[];
+            readonly page: number | null;
+            /** @description Left, top, right and bottom, as fractions of the page. */
+            boxes: number[][];
+        };
+        Citation: {
+            readonly number: number;
+            /** Format: uuid */
+            readonly chunk: string | null;
+            /** Format: uuid */
+            readonly document: string | null;
+            readonly title: string;
+            readonly heading_path: string[];
+            readonly page: number | null;
+            readonly quote: string;
+            readonly is_weak: boolean;
+            /** @description False once the document was deleted or closed to this person. */
             readonly is_available: boolean;
         };
         Conversation: {
@@ -515,6 +958,111 @@ export interface components {
             provider_name: string;
             engine_name: string;
         };
+        Document: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly library: string;
+            readonly library_name: string;
+            title: string;
+            tags?: string[];
+            readonly is_restricted: boolean;
+            /** Format: uuid */
+            readonly current_version: string | null;
+            /** @description The newest version, ready or not. */
+            readonly latest: components["schemas"]["Version"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        DocumentAccess: {
+            is_restricted: boolean;
+            grants: components["schemas"]["Grant"][];
+        };
+        DocumentAccessRequest: {
+            is_restricted: boolean;
+            grants: components["schemas"]["GrantRequest"][];
+        };
+        DocumentDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly library: string;
+            readonly library_name: string;
+            title: string;
+            tags?: string[];
+            readonly is_restricted: boolean;
+            /** Format: uuid */
+            readonly current_version: string | null;
+            /** @description The newest version, ready or not. */
+            readonly latest: components["schemas"]["Version"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly versions: components["schemas"]["Version"][];
+            /** @description What the person asking may do with it. */
+            readonly level: components["schemas"]["AccessLevelEnum"];
+        };
+        FailedJob: {
+            /** Format: uuid */
+            version: string;
+            title: string;
+            library_name: string;
+            owner_name: string;
+            step_name: string;
+            error?: string;
+            /** Format: date-time */
+            finished_at?: string | null;
+        };
+        Grant: {
+            principal: components["schemas"]["PrincipalEnum"];
+            /** Format: uuid */
+            user?: string | null;
+            /** Format: uuid */
+            group?: string | null;
+            level: components["schemas"]["AccessLevelEnum"];
+            readonly name: string;
+        };
+        GrantRequest: {
+            principal: components["schemas"]["PrincipalEnum"];
+            /** Format: uuid */
+            user?: string | null;
+            /** Format: uuid */
+            group?: string | null;
+            level: components["schemas"]["AccessLevelEnum"];
+        };
+        /**
+         * @description * `cited` - Every citation fits
+         *     * `weak` - Some citations may not fit
+         *     * `uncited` - No citations
+         *     * `not_found` - Nothing found
+         * @enum {string}
+         */
+        GroundingEnum: "cited" | "weak" | "uncited" | "not_found";
+        Group: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            description?: string;
+            readonly members: components["schemas"]["GroupMember"][];
+        };
+        GroupMember: {
+            /** Format: uuid */
+            readonly id: string;
+            username: string;
+            display_name: string;
+        };
+        GroupMemberRequest: {
+            username: string;
+            display_name: string;
+        };
+        GroupRequest: {
+            name: string;
+            description?: string;
+            member_ids?: string[];
+        };
         Host: {
             /** Format: double */
             cpu_percent: number;
@@ -523,6 +1071,77 @@ export interface components {
             disk_used_bytes: number;
             disk_total_bytes: number;
             database_bytes: number;
+        };
+        Job: {
+            readonly step: components["schemas"]["StepEnum"];
+            readonly step_name: string;
+            readonly status: components["schemas"]["JobStatusEnum"];
+            /** @description Percent of the current step. */
+            readonly progress: number;
+            readonly attempts: number;
+            readonly error: string;
+        };
+        /**
+         * @description * `queued` - Waiting
+         *     * `running` - Running
+         *     * `done` - Done
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        JobStatusEnum: "queued" | "running" | "done" | "failed";
+        KnowledgeStatus: {
+            documents: number;
+            libraries: number;
+            file_bytes: number;
+            vectors: number | null;
+            waiting: number;
+            running: number;
+            failed: number;
+            median_seconds: number | null;
+            embedding_model: string | null;
+            search_model: string | null;
+            reranking_model: string | null;
+            to_reindex: number;
+            settings: components["schemas"]["RetrievalSettings"];
+            failures: components["schemas"]["FailedJob"][];
+        };
+        Library: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            description?: string;
+            readonly is_personal: boolean;
+            readonly owner_name: string;
+            /** @default 0 */
+            readonly document_count: number;
+            /** @description What the person asking may do here. */
+            readonly level: components["schemas"]["AccessLevelEnum"];
+            readonly is_shared: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        LibraryAccess: {
+            readonly owner_name: string;
+            grants: components["schemas"]["Grant"][];
+        };
+        LibraryAccessRequest: {
+            grants: components["schemas"]["GrantRequest"][];
+        };
+        /** @description For administrators: whose it is and how large, but not what it contains. */
+        LibraryOwner: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            /** Format: uuid */
+            owner: string;
+            readonly owner_name: string;
+            readonly owner_is_active: boolean;
+            /** @default 0 */
+            readonly document_count: number;
+        };
+        LibraryRequest: {
+            name: string;
+            description?: string;
         };
         LoadedModel: {
             name: string;
@@ -554,6 +1173,7 @@ export interface components {
             readonly permissions: string[];
             readonly preferences: components["schemas"]["Preferences"];
         };
+        /** @description Make it with `for_user`, which finds out which citations the person may still open. */
         Message: {
             /** Format: uuid */
             readonly id: string;
@@ -570,6 +1190,11 @@ export interface components {
             readonly reasoning_level: components["schemas"]["ReasoningLevelEnum"];
             readonly context_trimmed: boolean;
             readonly hit_length_limit: boolean;
+            readonly sources: components["schemas"]["Sources"] | null;
+            readonly mode: components["schemas"]["AnswerModeEnum"];
+            readonly grounding: components["schemas"]["GroundingEnum"];
+            readonly sources_partial: boolean;
+            readonly citations: components["schemas"]["Citation"][];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -595,6 +1220,13 @@ export interface components {
             running: number;
             queued: number;
         };
+        /**
+         * @description * `chat` - Chat
+         *     * `embedding` - Embeddings
+         *     * `reranking` - Reranking
+         * @enum {string}
+         */
+        ModelRoleEnum: "chat" | "embedding" | "reranking";
         ModelUsageRow: {
             model: string;
             requests: number;
@@ -647,6 +1279,36 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Conversation"][];
         };
+        PaginatedDocumentList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Document"][];
+        };
+        PaginatedLibraryOwnerList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["LibraryOwner"][];
+        };
         PaginatedLoginEventList: {
             /** @example 123 */
             count: number;
@@ -661,6 +1323,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["LoginEvent"][];
+        };
+        PaginatedSectionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Section"][];
         };
         PaginatedUserList: {
             /** @example 123 */
@@ -688,6 +1365,24 @@ export interface components {
             /** Format: uuid */
             current_message?: string | null;
         };
+        PatchedDocumentDetailRequest: {
+            title?: string;
+            tags?: string[];
+        };
+        PatchedGroupRequest: {
+            name?: string;
+            description?: string;
+            member_ids?: string[];
+        };
+        /** @description For administrators: whose it is and how large, but not what it contains. */
+        PatchedLibraryOwnerRequest: {
+            /** Format: uuid */
+            owner?: string;
+        };
+        PatchedLibraryRequest: {
+            name?: string;
+            description?: string;
+        };
         PatchedProviderRequest: {
             name?: string;
             kind?: components["schemas"]["ProviderKindEnum"];
@@ -698,7 +1393,7 @@ export interface components {
             /** Format: uuid */
             provider?: string;
             /** @default chat */
-            role: components["schemas"]["RegisteredModelRoleEnum"];
+            role: components["schemas"]["ModelRoleEnum"];
             /** @description The name the engine knows it by. */
             engine_name?: string;
             display_name?: string;
@@ -712,7 +1407,18 @@ export interface components {
             reasoning?: {
                 [key: string]: unknown;
             };
+            /** @description Text that an embedding model expects in front of a search query. */
+            query_prefix?: string;
             is_active?: boolean;
+        };
+        PatchedRetrievalSettingsRequest: {
+            candidates?: number;
+            passages?: number;
+            /** Format: double */
+            minimum_score?: number;
+            expand_queries?: boolean;
+            part_tokens?: number;
+            section_tokens?: number;
         };
         PatchedUserRequest: {
             username?: string;
@@ -744,6 +1450,20 @@ export interface components {
             /** @default auto */
             reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
         };
+        Principal: {
+            principal: components["schemas"]["PrincipalEnum"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            detail: string;
+        };
+        /**
+         * @description * `user` - Person
+         *     * `group` - Group
+         *     * `everyone` - Everyone
+         * @enum {string}
+         */
+        PrincipalEnum: "user" | "group" | "everyone";
         Provider: {
             /** Format: uuid */
             readonly id: string;
@@ -761,9 +1481,10 @@ export interface components {
         /**
          * @description * `ollama` - Ollama
          *     * `vllm` - vLLM
+         *     * `llamacpp` - llama.cpp
          * @enum {string}
          */
-        ProviderKindEnum: "ollama" | "vllm";
+        ProviderKindEnum: "ollama" | "vllm" | "llamacpp";
         ProviderRequest: {
             name: string;
             kind: components["schemas"]["ProviderKindEnum"];
@@ -794,7 +1515,7 @@ export interface components {
             provider: string;
             readonly provider_name: string;
             /** @default chat */
-            role: components["schemas"]["RegisteredModelRoleEnum"];
+            role: components["schemas"]["ModelRoleEnum"];
             /** @description The name the engine knows it by. */
             engine_name: string;
             display_name: string;
@@ -808,6 +1529,8 @@ export interface components {
             reasoning?: {
                 [key: string]: unknown;
             };
+            /** @description Text that an embedding model expects in front of a search query. */
+            query_prefix?: string;
             is_active?: boolean;
             /** @default false */
             readonly is_default: boolean;
@@ -816,7 +1539,7 @@ export interface components {
             /** Format: uuid */
             provider: string;
             /** @default chat */
-            role: components["schemas"]["RegisteredModelRoleEnum"];
+            role: components["schemas"]["ModelRoleEnum"];
             /** @description The name the engine knows it by. */
             engine_name: string;
             display_name: string;
@@ -830,13 +1553,10 @@ export interface components {
             reasoning?: {
                 [key: string]: unknown;
             };
+            /** @description Text that an embedding model expects in front of a search query. */
+            query_prefix?: string;
             is_active?: boolean;
         };
-        /**
-         * @description * `chat` - Chat
-         * @enum {string}
-         */
-        RegisteredModelRoleEnum: "chat";
         RegistryStatus: {
             gateway_ok: boolean;
             providers: components["schemas"]["ProviderHealth"][];
@@ -850,10 +1570,39 @@ export interface components {
          * @enum {string}
          */
         ResultEnum: "success" | "failed" | "locked";
+        RetrievalSettings: {
+            candidates?: number;
+            passages?: number;
+            /** Format: double */
+            minimum_score?: number;
+            expand_queries?: boolean;
+            part_tokens?: number;
+            section_tokens?: number;
+        };
         Role: {
             code: string;
             name: string;
             readonly permissions: string[];
+        };
+        SearchHit: {
+            /** Format: double */
+            score: number | null;
+            chunk: components["schemas"]["Chunk"];
+        };
+        SearchRequest: {
+            query: string;
+            libraries?: string[];
+            documents?: string[];
+            /** @default 10 */
+            limit: number;
+        };
+        Section: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly position: number;
+            readonly text: string;
+            readonly heading_path: string[];
+            readonly page: number | null;
         };
         ServiceStatus: {
             name: string;
@@ -862,6 +1611,28 @@ export interface components {
         };
         SessionState: {
             user: components["schemas"]["Me"] | null;
+        };
+        /** @description Two empty lists search everything the person can read. */
+        Sources: {
+            libraries?: string[];
+            documents?: string[];
+        };
+        /** @description Two empty lists search everything the person can read. */
+        SourcesRequest: {
+            libraries?: string[];
+            documents?: string[];
+        };
+        /**
+         * @description * `check` - Checking the file
+         *     * `read` - Reading text and pages
+         *     * `split` - Splitting into passages
+         *     * `index` - Adding to the search index
+         * @enum {string}
+         */
+        StepEnum: "check" | "read" | "split" | "index";
+        UploadRequest: {
+            /** Format: binary */
+            file: string;
         };
         User: {
             /** Format: uuid */
@@ -897,6 +1668,31 @@ export interface components {
             last_seen_at?: string;
             readonly is_current: boolean;
         };
+        Version: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly file_name: string;
+            readonly size_bytes: number;
+            readonly status: components["schemas"]["VersionStatusEnum"];
+            /** @description Found by reading the content. */
+            readonly kind: string;
+            readonly page_count: number | null;
+            readonly metadata: unknown;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly job: components["schemas"]["Job"];
+        };
+        /**
+         * @description * `queued` - Waiting
+         *     * `processing` - Being read
+         *     * `ready` - Ready
+         *     * `failed` - Failed
+         * @enum {string}
+         */
+        VersionStatusEnum: "queued" | "processing" | "ready" | "failed";
     };
     responses: never;
     parameters: never;
@@ -930,6 +1726,205 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedAuditLogList"];
+                };
+            };
+        };
+    };
+    admin_groups_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"][];
+                };
+            };
+        };
+    };
+    admin_groups_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+        };
+    };
+    admin_groups_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+        };
+    };
+    admin_groups_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_groups_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedGroupRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Group"];
+                };
+            };
+        };
+    };
+    admin_knowledge_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnowledgeStatus"];
+                };
+            };
+        };
+    };
+    admin_knowledge_settings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedRetrievalSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetrievalSettings"];
+                };
+            };
+        };
+    };
+    admin_libraries_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLibraryOwnerList"];
+                };
+            };
+        };
+    };
+    admin_libraries_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLibraryOwnerRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryOwner"];
                 };
             };
         };
@@ -1627,6 +2622,582 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AskResult"];
+                };
+            };
+        };
+    };
+    knowledge_chunks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Chunk"];
+                };
+            };
+        };
+    };
+    knowledge_documents_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Only documents that can be searched already. */
+                ready?: boolean;
+                search?: string;
+                tag?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDocumentList"];
+                };
+            };
+        };
+    };
+    knowledge_documents_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+        };
+    };
+    knowledge_documents_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    knowledge_documents_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDocumentDetailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentDetail"];
+                };
+            };
+        };
+    };
+    knowledge_documents_access_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentAccess"];
+                };
+            };
+        };
+    };
+    knowledge_documents_access_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentAccessRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentAccess"];
+                };
+            };
+        };
+    };
+    knowledge_documents_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Version"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"][];
+                };
+            };
+        };
+    };
+    knowledge_libraries_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    knowledge_libraries_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLibraryRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Library"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_access_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAccess"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_access_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryAccessRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryAccess"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_documents_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                /** @description Only documents that can be searched already. */
+                ready?: boolean;
+                search?: string;
+                tag?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDocumentList"];
+                };
+            };
+        };
+    };
+    knowledge_libraries_documents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
+    knowledge_my_files_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["UploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Document"];
+                };
+            };
+        };
+    };
+    knowledge_principals_list: {
+        parameters: {
+            query?: {
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Principal"][];
+                };
+            };
+        };
+    };
+    knowledge_search_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
+                };
+            };
+        };
+    };
+    knowledge_versions_changes_list: {
+        parameters: {
+            query: {
+                since: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Change"][];
+                };
+            };
+        };
+    };
+    knowledge_versions_file_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    knowledge_versions_pages_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
+                };
+            };
+        };
+    };
+    knowledge_versions_retry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    knowledge_versions_sections_list: {
+        parameters: {
+            query?: {
+                /** @description Start at this position. */
+                around?: number;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSectionList"];
                 };
             };
         };

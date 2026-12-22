@@ -16,3 +16,5 @@ bundle/
 *.safetensors
 test-results/
 playwright-report/
+deploy/models/
+deploy/clamav/

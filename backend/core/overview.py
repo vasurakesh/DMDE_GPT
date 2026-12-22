@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import psutil
 import structlog
+from celery import current_app
 from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q, Sum
@@ -17,13 +18,8 @@ ACTIVE_WINDOW = timedelta(minutes=15)
 
 
 def check_dependencies() -> dict[str, bool]:
-    from knowledge.vectors import store
-
-    return {
-        "PostgreSQL": _works(_ping_database),
-        "Valkey": _works(valkey.client().ping),
-        "Qdrant": store().healthy(),
-    }
+    """What the web process cannot work without. A chat still works without Qdrant."""
+    return {"PostgreSQL": _works(_ping_database), "Valkey": _works(valkey.client().ping)}
 
 
 def build_overview() -> dict:
@@ -72,6 +68,9 @@ def _services(status: dict) -> list[dict]:
     rows = [
         {"name": name, "healthy": ok, "detail": ""} for name, ok in check_dependencies().items()
     ]
+    from knowledge.vectors import store
+
+    rows.append({"name": "Qdrant", "healthy": store().healthy(), "detail": ""})
     rows.append(_ingestion_row())
     rows.append(
         {
@@ -91,13 +90,14 @@ def _services(status: dict) -> list[dict]:
 
 
 def _ingestion_row() -> dict:
-    """The heartbeat is a task that runs every minute, so it covers the scheduler too."""
-    seen = valkey.client().get("knowledge:alive")
-    return {
-        "name": "Document processing",
-        "healthy": seen is not None,
-        "detail": "" if seen else "The ingest worker or the scheduler does not respond",
-    }
+    # The main process of the worker answers, even when all of its tasks are long ones.
+    inspect = current_app.control.inspect(["ingest@dmdegpt"], timeout=1, limit=1)
+    try:
+        healthy = bool(inspect.ping())
+    except Exception:
+        healthy = False
+    detail = "" if healthy else "The ingest worker does not respond"
+    return {"name": "Document processing", "healthy": healthy, "detail": detail}
 
 
 def _model_rows(since) -> list[dict]:

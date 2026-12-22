@@ -8,7 +8,7 @@ import { Notice } from "@/ui/State";
 
 import { type Provider, useChangeRegistry } from "./models";
 
-const DEFAULT_URL = { ollama: "http://ollama:11434", vllm: "http://vllm:8000" };
+const DEFAULT_URL = { ollama: "http://ollama:11434", vllm: "http://vllm:8000", llamacpp: "http://inference:8080" };
 
 export function ProviderDialog({ provider, onClose }: { provider: Provider | null; onClose: () => void }) {
   const [form, setForm] = useState({
@@ -46,6 +46,7 @@ export function ProviderDialog({ provider, onClose }: { provider: Provider | nul
         >
           <option value="ollama">Ollama</option>
           <option value="vllm">vLLM</option>
+          <option value="llamacpp">llama.cpp</option>
         </SelectField>
         <InputField
           label="Address"

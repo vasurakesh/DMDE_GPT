@@ -156,7 +156,6 @@ DELETED_CHAT_DAYS = env.number("DMDEGPT_DELETED_CHAT_DAYS", 30)
 
 # Uploads and what is made from them. Only paths and text go into the database.
 FILES_DIR = env.text("DMDEGPT_FILES_DIR", "/data/files")
-FILE_UPLOAD_TEMP_DIR = env.text("DMDEGPT_UPLOAD_TEMP_DIR", FILES_DIR)
 FILE_UPLOAD_HANDLERS = ["django.core.files.uploadhandler.TemporaryFileUploadHandler"]
 MAX_UPLOAD_MB = env.number("DMDEGPT_MAX_UPLOAD_MB", 200)
 MAX_PAGES = env.number("DMDEGPT_MAX_PAGES", 2000)
@@ -173,7 +172,11 @@ CELERY_BROKER_URL = VALKEY_URL
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 CELERY_TASK_ACKS_LATE = True
-CELERY_TASK_ROUTES = {"knowledge.tasks.*": {"queue": "ingest"}}
+# These need the models or take long. A worker of their own keeps them from delaying the rest.
+CELERY_TASK_ROUTES = {
+    "knowledge.tasks.process": {"queue": "ingest"},
+    "knowledge.tasks.reindex": {"queue": "ingest"},
+}
 # One long document must not hold up others that already wait behind it.
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 # A task that is still running after this long is given to a second worker, which finds the job

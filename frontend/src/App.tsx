@@ -10,6 +10,10 @@ import { LoginPage } from "@/auth/LoginPage";
 import { useSession } from "@/auth/session";
 import { ChatPage } from "@/chat/ChatPage";
 import { NewChatPage } from "@/chat/NewChatPage";
+import { DocumentPage } from "@/knowledge/DocumentPage";
+import { LibrariesPage } from "@/knowledge/LibrariesPage";
+import { LibraryPage } from "@/knowledge/LibraryPage";
+import { SearchPage } from "@/knowledge/SearchPage";
 import { Shell } from "@/layout/Shell";
 import { SettingsPage } from "@/settings/SettingsPage";
 import { Empty, QueryState } from "@/ui/State";
@@ -41,6 +45,12 @@ function Pages() {
             <Route element={<Shell />}>
               <Route index element={<NewChatPage />} />
               <Route path="c/:id" element={<ChatPage />} />
+              <Route path="knowledge">
+                <Route index element={<LibrariesPage />} />
+                <Route path="search" element={<SearchPage />} />
+                <Route path="libraries/:id" element={<LibraryPage />} />
+                <Route path="documents/:id" element={<DocumentPage />} />
+              </Route>
               <Route path="settings" element={<SettingsPage />} />
               <Route path="admin" element={<AdminLayout />}>
                 {adminPages.map(({ path, Page }) => (

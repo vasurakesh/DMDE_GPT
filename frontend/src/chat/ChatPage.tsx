@@ -9,6 +9,7 @@ import { LoadError, Loading, Notice } from "@/ui/State";
 import { useToast } from "@/ui/Toast";
 
 import { AnswerView, LiveAnswerView } from "./AnswerView";
+import { type Citation, CitationPanel } from "./Citations";
 import { Composer } from "./Composer";
 import { useAnswerOptions } from "./options";
 import {
@@ -21,6 +22,7 @@ import {
   useUpdateConversation,
 } from "./queries";
 import { QuestionView } from "./QuestionView";
+import { type AnswerMode, type Sources, toSources, useSourceChoice } from "./sources";
 import { currentBranch, isActive, type Message, newestLeaf } from "./tree";
 
 export function ChatPage() {
@@ -75,11 +77,14 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
   const update = useUpdateConversation();
   const stop = useStop();
   const view = useFollowEnd();
+  const asked = steps.findLast((step) => step.message.role === "user")?.message;
+  const sources = useSourceChoice(toSources(asked?.sources), asked?.mode);
+  const [citation, setCitation] = useState<Citation | null>(null);
 
   const next = { model: options.model?.id ?? null, reasoning_level: options.level };
-  const send = (content: string, parent: string | null) => {
+  const send = (content: string, parent: string | null, from: Sources | null, mode: AnswerMode) => {
     view.toEnd();
-    return ask.mutateAsync({ conversationId: conversation.id, content, parent, ...next });
+    return ask.mutateAsync({ conversationId: conversation.id, content, parent, sources: from, mode, ...next });
   };
   const choose = (version: string) =>
     update.mutate(
@@ -89,71 +94,76 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
   const error = ask.error ?? regenerate.error ?? stop.error;
   const canAct = canUse && !active;
   return (
-    <div className="flex h-full flex-col">
-      <div ref={view.scroller} onScroll={view.onScroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div ref={view.content} className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-          {conversation.is_temporary && (
-            <p className="text-muted text-center text-[13px]">Temporary chat. It is erased after a day.</p>
-          )}
-          {steps.map((step) => {
-            const { message } = step;
-            if (message.role === "user") {
+    <div className="flex h-full">
+      <div className="flex h-full min-w-0 flex-1 flex-col">
+        <div ref={view.scroller} onScroll={view.onScroll} className="min-h-0 flex-1 overflow-y-auto">
+          <div ref={view.content} className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+            {conversation.is_temporary && (
+              <p className="text-muted text-center text-[13px]">Temporary chat. It is erased after a day.</p>
+            )}
+            {steps.map((step) => {
+              const { message } = step;
+              if (message.role === "user") {
+                return (
+                  <QuestionView
+                    key={message.id}
+                    step={step}
+                    canAct={canAct}
+                    onEdit={(content) => send(content, message.parent ?? null, toSources(message.sources), message.mode)}
+                    onChoose={choose}
+                  />
+                );
+              }
+              if (isActive(message)) {
+                return <LiveAnswerView key={message.id} message={message} conversationId={conversation.id} />;
+              }
               return (
-                <QuestionView
+                <AnswerView
                   key={message.id}
                   step={step}
                   canAct={canAct}
-                  onEdit={(content) => send(content, message.parent ?? null)}
+                  onRegenerate={() => regenerate.mutate({ messageId: message.id, ...next })}
                   onChoose={choose}
+                  onCitation={setCitation}
                 />
               );
-            }
-            if (isActive(message)) {
-              return <LiveAnswerView key={message.id} message={message} conversationId={conversation.id} />;
-            }
-            return (
-              <AnswerView
-                key={message.id}
-                step={step}
-                canAct={canAct}
-                onRegenerate={() => regenerate.mutate({ messageId: message.id, ...next })}
-                onChoose={choose}
-              />
-            );
-          })}
+            })}
+          </div>
+        </div>
+        <div className="relative mx-auto w-full max-w-3xl px-4 pb-4">
+          {!view.atEnd && (
+            <IconButton
+              label="Go to the end"
+              variant="secondary"
+              className="absolute -top-11 left-1/2 -translate-x-1/2 rounded-full shadow"
+              onClick={view.toEnd}
+            >
+              <ArrowDown className="size-4" />
+            </IconButton>
+          )}
+          {error && (
+            <div className="mb-2">
+              <Notice tone="danger">{errorText(error)}</Notice>
+            </div>
+          )}
+          {canUse ? (
+            <Composer
+              {...options}
+              sources={sources}
+              busy={ask.isPending || regenerate.isPending}
+              answering={!!active}
+              onModel={options.setModel}
+              onLevel={options.setLevel}
+              onSend={(content) => send(content, last?.id ?? null, sources.value, sources.mode)}
+              onStop={() => active && stop.mutate(active.id)}
+            />
+          ) : (
+            <p className="text-muted text-center">Your account can read conversations but not add to them.</p>
+          )}
+          <p className="text-muted mt-2 text-center text-xs">AI can be wrong. Check important facts.</p>
         </div>
       </div>
-      <div className="relative mx-auto w-full max-w-3xl px-4 pb-4">
-        {!view.atEnd && (
-          <IconButton
-            label="Go to the end"
-            variant="secondary"
-            className="absolute -top-11 left-1/2 -translate-x-1/2 rounded-full shadow"
-            onClick={view.toEnd}
-          >
-            <ArrowDown className="size-4" />
-          </IconButton>
-        )}
-        {error && (
-          <div className="mb-2">
-            <Notice tone="danger">{errorText(error)}</Notice>
-          </div>
-        )}
-        {canUse ? (
-          <Composer
-            {...options}
-            busy={ask.isPending || regenerate.isPending}
-            answering={!!active}
-            onModel={options.setModel}
-            onLevel={options.setLevel}
-            onSend={(content) => send(content, last?.id ?? null)}
-            onStop={() => active && stop.mutate(active.id)}
-          />
-        ) : (
-          <p className="text-muted text-center">Your account can read conversations but not add to them.</p>
-        )}
-        <p className="text-muted mt-2 text-center text-xs">AI can be wrong. Check important facts.</p>
-      </div>
+      {citation && <CitationPanel citation={citation} onClose={() => setCitation(null)} />}
     </div>
   );
 }

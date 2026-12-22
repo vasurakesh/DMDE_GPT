@@ -1,10 +1,12 @@
 import { Check, Copy } from "lucide-react";
-import { type ComponentProps, memo, useRef, useState } from "react";
+import { type ComponentProps, memo, useMemo, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import rehypeHighlight from "rehype-highlight";
 import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+
+import { citationMarkers } from "./citationMarkers";
 
 export function useCopy() {
   const [copied, setCopied] = useState(false);
@@ -72,14 +74,40 @@ export function normalizeMath(text: string): string {
     .join("");
 }
 
+const NONE: number[] = [];
+
+interface Props {
+  text: string;
+  /** The citation numbers that can be opened. */
+  citations?: number[];
+  onCitation?: (number: number) => void;
+}
+
 /** Raw HTML in an answer is shown as text, never run. */
-export const Markdown = memo(function Markdown({ text }: { text: string }) {
+export const Markdown = memo(function Markdown({ text, citations = NONE, onCitation }: Props) {
+  const all = useMemo(
+    () => ({
+      ...components,
+      // Only citationMarkers makes buttons, because HTML from the model never becomes elements.
+      button: ({ value }: ComponentProps<"button">) => (
+        <button
+          type="button"
+          aria-label={`Source ${value}`}
+          className="bg-accent-soft text-accent hover:bg-accent hover:text-accent-ink mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] items-center justify-center rounded px-1 align-[0.1em] text-[0.75em] font-semibold tabular-nums"
+          onClick={() => onCitation?.(Number(value))}
+        >
+          {value}
+        </button>
+      ),
+    }),
+    [onCitation],
+  );
   return (
     <div className="answer">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: true }]]}
-        rehypePlugins={[rehypeKatex, rehypeHighlight]}
-        components={components}
+        rehypePlugins={[rehypeKatex, rehypeHighlight, citationMarkers(citations)]}
+        components={all}
       >
         {normalizeMath(text)}
       </ReactMarkdown>

@@ -61,7 +61,7 @@ fi
 # as unprivileged users of their own.
 mkdir -p secrets certs models backups
 chmod 755 certs models
-for name in secret_key db_owner_password db_app_password valkey_password gateway_token; do
+for name in secret_key db_owner_password db_app_password valkey_password gateway_token qdrant_key; do
   if [ ! -f "secrets/$name" ]; then
     openssl rand -hex 32 >"secrets/$name"
     chmod 444 "secrets/$name"

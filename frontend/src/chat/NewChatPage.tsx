@@ -8,6 +8,7 @@ import { Empty, Notice } from "@/ui/State";
 import { Composer } from "./Composer";
 import { type ChatLocationState, useAnswerOptions } from "./options";
 import { useAsk } from "./queries";
+import { useSourceChoice } from "./sources";
 
 export function NewChatPage() {
   const me = useMe();
@@ -16,6 +17,7 @@ export function NewChatPage() {
   const [isTemporary, setTemporary] = useState(false);
   const options = useAnswerOptions();
   const ask = useAsk();
+  const sources = useSourceChoice();
   if (!can("chat.use")) {
     return <Empty title="Your account can read conversations but not start them." />;
   }
@@ -26,8 +28,10 @@ export function NewChatPage() {
       isTemporary,
       model: options.model?.id ?? null,
       reasoning_level: options.level,
+      sources: sources.value,
+      mode: sources.mode,
     });
-    navigate(`/c/${conversation.id}`, { state: { level: options.level } satisfies ChatLocationState });
+    navigate(`/c/${conversation.id}`, { state: { level: options.level, sources: sources.value, mode: sources.mode } satisfies ChatLocationState });
   };
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col justify-center px-4 pb-[12dvh]">
@@ -36,6 +40,7 @@ export function NewChatPage() {
       </h1>
       <Composer
         {...options}
+        sources={sources}
         busy={ask.isPending}
         answering={false}
         temporary={{ value: isTemporary, onChange: setTemporary }}

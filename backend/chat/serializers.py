@@ -48,7 +48,9 @@ class CitationSerializer(serializers.ModelSerializer):
             "is_weak",
             "is_available",
         ]
+        read_only_fields = fields
 
+    heading_path = serializers.ListField(child=serializers.CharField(), read_only=True)
     is_available = serializers.SerializerMethodField(
         help_text="False once the document was deleted or closed to this person."
     )
