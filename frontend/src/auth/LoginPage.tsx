@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 
 import { api, errorText } from "@/api/client";
@@ -7,18 +7,15 @@ import { InputField } from "@/ui/Field";
 import { Logo } from "@/ui/Logo";
 import { Notice } from "@/ui/State";
 
-import type { Me } from "./session";
+import { type Me, useSetUser } from "./session";
 
 export function LoginPage() {
-  const client = useQueryClient();
+  const setUser = useSetUser();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const login = useMutation({
     mutationFn: () => api<Me>("auth/login", "POST", { username, password }),
-    onSuccess: (user) => {
-      client.clear();
-      client.setQueryData(["session"], { user });
-    },
+    onSuccess: setUser,
     onError: () => setPassword(""),
   });
   const submit = (event: FormEvent) => {

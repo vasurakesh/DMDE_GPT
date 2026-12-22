@@ -97,7 +97,7 @@ function Overview({ data }: { data: Schema["Overview"] }) {
                   <dt>Loaded: {model.name}</dt>
                   <dd>
                     {model.memory_bytes ? formatBytes(model.memory_bytes) : "Size unknown"}
-                    {!!model.gpu_memory_bytes && ` (${formatBytes(model.gpu_memory_bytes)} on GPU)`}
+                    {!!model.gpu_memory_bytes && `, ${formatBytes(model.gpu_memory_bytes)} of it on the accelerator`}
                   </dd>
                 </div>
               ))}

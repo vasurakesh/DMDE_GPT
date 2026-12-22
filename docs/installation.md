@@ -1,0 +1,93 @@
+# Installation
+
+You need two machines: one with internet access to prepare the bundle, and the server.
+
+## The server
+
+- Ubuntu Server 24.04, 64-bit x86. Other Linux systems with Docker Engine 27 or newer and
+  Compose 2.30 or newer should work but have not been tested.
+- Without a GPU, use only small models, for trying things out. For real use, plan an NVIDIA GPU
+  with enough memory for the model file plus its context.
+- Free disk space: 25 GB, plus the model files twice (the file, and the copy inside Ollama).
+
+## 1. Prepare the bundle on the connected machine
+
+You need Docker and a copy of this repository.
+
+```sh
+scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.1.0.tar
+scripts/download-host-packages.sh       # only if the server does not have Docker yet
+```
+
+Behind a proxy that inspects HTTPS, set `BUILD_CA=/path/to/authority.crt` first.
+
+Download the model as a GGUF file from a source you trust, and note its published SHA-256.
+Copy the bundle, its `.sha256` file, the packages and the model to the server on approved media.
+
+## 2. Install Docker, if it is missing
+
+```sh
+sudo apt-get install ./host-packages/*.deb
+```
+
+For NVIDIA GPUs, also install the driver and the NVIDIA Container Toolkit from their offline
+packages, then run `sudo nvidia-ctk runtime configure --runtime=docker` and restart Docker. This
+step has not been tested by us yet, because our test machine has no GPU.
+
+## 3. Install DMDEGPT
+
+```sh
+sha256sum --check dmdegpt-0.1.0.tar.sha256
+sudo tar -xf dmdegpt-0.1.0.tar -C /opt
+cd /opt/dmdegpt-0.1.0
+sudo ./install.sh --hostname dmdegpt.example.lan --admin yourname
+```
+
+`--hostname` is the name or IP address that people type in the browser. The script checks every
+file, loads the images, generates passwords and a certificate, starts the services, waits until
+they are healthy, and asks for the administrator's password.
+
+It is safe to run again. Settings, passwords and data that exist are kept.
+
+**Certificate.** The script makes its own authority. Install `certs/ca.crt` as a trusted
+authority on people's computers, or replace `certs/server.crt` and `certs/server.key` with a
+certificate from your organization and run `sudo docker compose restart nginx`. The key must be
+readable by user 101.
+
+## 4. Add a model
+
+```sh
+sha256sum /media/usb/model.gguf        # compare with the published value
+sudo cp /media/usb/model.gguf models/
+sudo ./import-model.sh models/model.gguf my-model --display-name "My model" --context 16384
+```
+
+If the model can reason, add the engine's setting for each level. Examples:
+
+- on or off: `--reasoning '{"fast": false, "balanced": true, "deep": true, "maximum": true}'`
+- levels: `--reasoning '{"fast": "low", "balanced": "medium", "deep": "high", "maximum": "high"}'`
+
+You can change all of this later under Administration, Models.
+
+## 5. Check that nothing can reach the internet
+
+```sh
+sudo ./verify-offline.sh
+```
+
+Every container tries to open connections to public addresses, and the script fails if one
+succeeds. Run it while the server still has a connection, if it ever has one: that is when the
+result means most.
+
+## Using vLLM
+
+The adapter is tested against vLLM's documented format, not yet against a running vLLM server.
+
+1. Build the bundle with the image: `scripts/build-bundle.sh --with-image vllm/vllm-openai:TAG`.
+   Choose a tag that supports your model.
+2. Copy the model's directory (safetensors format) to `models/`.
+3. Add to `.env`: `VLLM_IMAGE`, `VLLM_MODEL_DIR` (the directory's name) and `VLLM_MODEL_NAME`,
+   and append `:compose.vllm.yaml` to `COMPOSE_FILE`.
+4. Run `sudo ./install.sh`, then add the server `http://vllm:8000` under Administration, Models,
+   and register the model. Set "Answers at the same time" much higher than for Ollama, for
+   example 32. Measure with your own hardware before promising a number of users.

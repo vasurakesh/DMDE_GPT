@@ -3,6 +3,7 @@ import { useDeferredValue, useState } from "react";
 
 import { api, type Schema } from "@/api/client";
 import { Badge } from "@/ui/Badge";
+import { cn } from "@/ui/cn";
 import { inputClass } from "@/ui/Field";
 import { formatDateTime } from "@/ui/format";
 import { Empty, QueryState } from "@/ui/State";
@@ -38,7 +39,7 @@ export function AuditPage() {
       <div className="mb-3 flex flex-wrap gap-2">
         <select
           aria-label="Kind of action"
-          className={`${inputClass} w-auto`}
+          className={cn(inputClass, "w-auto")}
           value={action}
           onChange={(e) => {
             setAction(e.target.value);

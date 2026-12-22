@@ -13,7 +13,7 @@ def admin(make_user, client_for):
     return client_for(make_user("admin", "admin"))
 
 
-def _publish(model, *, available=True, installed=("tiny", "extra")):
+def _publish(model, *, available=True, installed=("tiny:latest", "extra")):
     provider = {
         "id": str(model.provider_id),
         "name": "Engine",

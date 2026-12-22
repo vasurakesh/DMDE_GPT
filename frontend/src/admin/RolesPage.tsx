@@ -26,7 +26,7 @@ export function RolesPage() {
       <QueryState query={roles}>
         {(rows) => (
           <Table label="Roles and what they allow" headings={["Role", ...Object.values(LABELS)]}>
-            {rows.map((role) => (
+            {rows.toSorted((a, b) => b.permissions.length - a.permissions.length).map((role) => (
               <tr key={role.code}>
                 <td className="font-medium whitespace-nowrap">{role.name}</td>
                 {Object.keys(LABELS).map((code) => (

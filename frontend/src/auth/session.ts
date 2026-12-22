@@ -24,12 +24,19 @@ export function useCan() {
   return (code: string) => permissions.includes(code);
 }
 
-export function useSignOut() {
+/** Change who is signed in. Nothing of one person may stay in memory for the next. */
+export function useSetUser() {
   const client = useQueryClient();
+  return (user: Me | null) => {
+    client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== "session" });
+    client.setQueryData(["session"], { user });
+  };
+}
+
+export function useSignOut() {
+  const setUser = useSetUser();
   return async () => {
     await api("auth/logout", "POST").catch(() => {});
-    // Nothing of this person may stay in memory for the next one.
-    client.clear();
-    client.setQueryData(["session"], { user: null });
+    setUser(null);
   };
 }

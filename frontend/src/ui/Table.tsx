@@ -7,7 +7,7 @@ export function Table({ label, headings, children }: { label: string; headings: 
         <thead className="bg-panel text-muted border-b text-[13px]">
           <tr>
             {headings.map((heading) => (
-              <th key={heading} scope="col" className="px-3 py-2 font-medium whitespace-nowrap">
+              <th key={heading} scope="col" className="px-3 py-2 align-bottom font-medium">
                 {heading}
               </th>
             ))}

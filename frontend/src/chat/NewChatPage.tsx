@@ -6,7 +6,7 @@ import { useCan, useMe } from "@/auth/session";
 import { Empty, Notice } from "@/ui/State";
 
 import { Composer } from "./Composer";
-import { useAnswerOptions } from "./options";
+import { type ChatLocationState, useAnswerOptions } from "./options";
 import { useAsk } from "./queries";
 
 export function NewChatPage() {
@@ -27,7 +27,7 @@ export function NewChatPage() {
       model: options.model?.id ?? null,
       reasoning_level: options.level,
     });
-    navigate(`/c/${conversation.id}`);
+    navigate(`/c/${conversation.id}`, { state: { level: options.level } satisfies ChatLocationState });
   };
   return (
     <div className="mx-auto flex h-full w-full max-w-3xl flex-col justify-center px-4 pb-[12dvh]">

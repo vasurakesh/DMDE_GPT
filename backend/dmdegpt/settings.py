@@ -66,6 +66,8 @@ DATABASE_APP_ROLE = env.text("DMDEGPT_DB_APP_ROLE", "dmdegpt_app")
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 VALKEY_URL = env.text("DMDEGPT_VALKEY_URL", "redis://localhost:6379/0")
+if _valkey_password := env.text("DMDEGPT_VALKEY_PASSWORD", ""):
+    VALKEY_URL = VALKEY_URL.replace("://", f"://:{_valkey_password}@", 1)
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",

@@ -16,6 +16,7 @@ dependencies = [
   "uvicorn[standard]>=0.58,<0.59",
   "structlog>=26.1,<27",
   "psutil>=7,<8",
+  "packaging",  # Needed by the Valkey transport of Celery, which does not declare it.
 ]
 
 [dependency-groups]

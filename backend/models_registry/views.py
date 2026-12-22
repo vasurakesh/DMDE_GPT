@@ -120,7 +120,8 @@ class RegistryStatusView(APIView):
             {"provider": p["id"], "provider_name": p["name"], "engine_name": name}
             for p in status["providers"]
             for name in p["installed"]
-            if (p["id"], name) not in known
+            # Ollama lists "name:latest" for a model that was created as "name".
+            if not {(p["id"], name), (p["id"], name.removesuffix(":latest"))} & known
         ]
         return Response(
             RegistryStatusSerializer(
