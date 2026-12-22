@@ -36,15 +36,15 @@ export function SearchPage() {
           onChange={(e) => setText(e.target.value)}
         />
         <select
-          aria-label="Library"
+          aria-label="Library or notebook"
           className={`${inputClass} sm:max-w-52`}
           value={library}
           onChange={(e) => setParams({ q: query, library: e.target.value })}
         >
-          <option value="">All libraries</option>
+          <option value="">Everything</option>
           {libraries.data?.map((l) => (
             <option key={l.id} value={l.id}>
-              {l.name}
+              {l.project_name ? `${l.project_name}: ${l.name}` : l.name}
             </option>
           ))}
         </select>

@@ -1,8 +1,8 @@
-import { Navigate, NavLink, Outlet, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation } from "react-router";
 
 import { useCan } from "@/auth/session";
-import { cn } from "@/ui/cn";
 import { Empty } from "@/ui/State";
+import { Tabs } from "@/ui/Tabs";
 
 import { adminPages } from "./pages";
 
@@ -17,22 +17,7 @@ export function AdminLayout() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
       <h1 className="mb-4 text-xl font-semibold">Administration</h1>
-      <nav aria-label="Administration" className="mb-6 flex gap-1 overflow-x-auto border-b">
-        {allowed.map((page) => (
-          <NavLink
-            key={page.path}
-            to={page.path}
-            className={({ isActive }) =>
-              cn(
-                "text-muted hover:text-ink -mb-px border-b-2 border-transparent px-3 py-2 whitespace-nowrap",
-                isActive && "border-accent text-ink font-medium",
-              )
-            }
-          >
-            {page.label}
-          </NavLink>
-        ))}
-      </nav>
+      <Tabs label="Administration" tabs={allowed.map(({ path, label }) => ({ to: path, label }))} />
       {current && !can(current.permission) ? <Empty title="Your account cannot open this page." /> : <Outlet />}
     </div>
   );

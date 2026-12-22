@@ -1999,6 +1999,8 @@ export interface components {
             readonly id: string;
             name: string;
             description?: string;
+            /** Format: uuid */
+            readonly owner: string;
             readonly owner_name: string;
             /** @description What the person asking may do here. */
             readonly level: components["schemas"]["AccessLevelEnum"];
@@ -2020,6 +2022,8 @@ export interface components {
             readonly id: string;
             name: string;
             description?: string;
+            /** Format: uuid */
+            readonly owner: string;
             readonly owner_name: string;
             /** @description What the person asking may do here. */
             readonly level: components["schemas"]["AccessLevelEnum"];

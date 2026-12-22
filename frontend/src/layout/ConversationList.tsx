@@ -1,4 +1,4 @@
-import { Download, Ellipsis, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import { Download, Ellipsis, FolderInput, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { NavLink, useNavigate, useParams } from "react-router";
 
@@ -10,6 +10,7 @@ import {
   useDeleteConversation,
   useUpdateConversation,
 } from "@/chat/queries";
+import { MoveDialog } from "@/projects/MoveDialog";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Confirm, Dialog } from "@/ui/Dialog";
@@ -20,8 +21,14 @@ import { useToast } from "@/ui/Toast";
 
 import { groupByAge } from "./groups";
 
-export function ConversationList({ search }: { search: string }) {
-  const query = useConversations(search);
+interface ListProps {
+  search?: string;
+  /** Only the chats of this project. */
+  project?: string;
+}
+
+export function ConversationList({ search = "", project }: ListProps) {
+  const query = useConversations(search, project);
   if (query.isError && !query.data) return <LoadError error={query.error} onRetry={query.refetch} />;
   if (!query.data) return <Loading />;
   const chats = query.data.pages.flatMap((page) => page.results);
@@ -39,7 +46,7 @@ export function ConversationList({ search }: { search: string }) {
           <h2 className="text-muted px-2.5 pb-1 text-xs font-medium">{label}</h2>
           <ul>
             {items.map((chat) => (
-              <Row key={chat.id} chat={chat} />
+              <Row key={chat.id} chat={chat} showProject={!project} />
             ))}
           </ul>
         </section>
@@ -53,9 +60,10 @@ export function ConversationList({ search }: { search: string }) {
   );
 }
 
-function Row({ chat }: { chat: Conversation }) {
-  const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
-  const canUse = useCan()("chat.use");
+function Row({ chat, showProject }: { chat: Conversation; showProject: boolean }) {
+  const [dialog, setDialog] = useState<"rename" | "delete" | "move" | null>(null);
+  const can = useCan();
+  const canUse = can("chat.use");
   const update = useUpdateConversation();
   const toast = useToast();
   const title = chat.title || "New chat";
@@ -65,10 +73,13 @@ function Row({ chat }: { chat: Conversation }) {
       <NavLink
         to={`/c/${chat.id}`}
         className={({ isActive }) =>
-          cn("hover:bg-hover block truncate rounded-lg py-2 pr-9 pl-2.5", isActive && "bg-hover font-medium")
+          cn("hover:bg-hover block rounded-lg py-2 pr-9 pl-2.5", isActive && "bg-hover font-medium")
         }
       >
-        {title}
+        <span className="block truncate">{title}</span>
+        {showProject && chat.project_name && (
+          <span className="text-muted block truncate text-xs font-normal">{chat.project_name}</span>
+        )}
       </NavLink>
       <Menu
         trigger={
@@ -97,6 +108,11 @@ function Row({ chat }: { chat: Conversation }) {
             <MenuItem icon={<Pencil className={icon} />} onSelect={() => setDialog("rename")}>
               Rename
             </MenuItem>
+            {!chat.project && can("projects.read") && (
+              <MenuItem icon={<FolderInput className={icon} />} onSelect={() => setDialog("move")}>
+                Move to a project
+              </MenuItem>
+            )}
           </>
         )}
         <MenuItem
@@ -115,6 +131,7 @@ function Row({ chat }: { chat: Conversation }) {
         )}
       </Menu>
       {dialog === "rename" && <Rename chat={chat} onClose={() => setDialog(null)} />}
+      {dialog === "move" && <MoveDialog chat={chat} onClose={() => setDialog(null)} />}
       {dialog === "delete" && <Delete chat={chat} title={title} onClose={() => setDialog(null)} />}
     </li>
   );

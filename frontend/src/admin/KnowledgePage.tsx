@@ -1,21 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useDeferredValue, useState } from "react";
+import { type FormEvent, useState } from "react";
 
 import { api, errorText, fieldError, type Schema } from "@/api/client";
 import { Button } from "@/ui/Button";
-import { Dialog } from "@/ui/Dialog";
-import { inputClass, InputField } from "@/ui/Field";
+import { InputField } from "@/ui/Field";
 import { formatBytes, formatDateTime } from "@/ui/format";
 import { Stat } from "@/ui/Stat";
 import { Empty, Notice, QueryState } from "@/ui/State";
-import { Pager, Table } from "@/ui/Table";
+import { Table } from "@/ui/Table";
 import { useToast } from "@/ui/Toast";
 
-import { useUsers } from "./users";
+import { Owners } from "./Owners";
 
 type KnowledgeStatus = Schema["KnowledgeStatus"];
 type Settings = Schema["RetrievalSettings"];
-type Owned = Schema["LibraryOwner"];
 
 export function KnowledgePage() {
   const query = useQuery({
@@ -26,7 +24,7 @@ export function KnowledgePage() {
   return (
     <div className="space-y-8">
       <QueryState query={query}>{(data) => <Status data={data} />}</QueryState>
-      <Owners />
+      <Owners path="libraries" title="Libraries and their owners" />
     </div>
   );
 }
@@ -161,93 +159,5 @@ function SettingsForm({ settings, reranking }: { settings: Settings; reranking: 
         </Button>
       </form>
     </section>
-  );
-}
-
-function Owners() {
-  const [page, setPage] = useState(1);
-  const [changing, setChanging] = useState<Owned | null>(null);
-  const query = useQuery({
-    queryKey: ["admin-libraries", page],
-    queryFn: () => api<Schema["PaginatedLibraryOwnerList"]>(`admin/libraries?page=${page}`),
-  });
-  return (
-    <section aria-labelledby="owners">
-      <h2 id="owners" className="mb-2 font-semibold">
-        Libraries and their owners
-      </h2>
-      <QueryState query={query}>
-        {(data) =>
-          data.results.length === 0 ? (
-            <div className="rounded-xl border">
-              <Empty title="There is no library yet" />
-            </div>
-          ) : (
-            <>
-              <Table label="Libraries" headings={["Library", "Documents", "Owner", "Actions"]}>
-                {data.results.map((library) => (
-                  <tr key={library.id}>
-                    <td className="font-medium">{library.name}</td>
-                    <td className="tabular-nums">{library.document_count}</td>
-                    <td>
-                      {library.owner_name}
-                      {!library.owner_is_active && <span className="text-danger ml-2 text-[13px]">Account turned off</span>}
-                    </td>
-                    <td>
-                      <Button size="sm" onClick={() => setChanging(library)}>
-                        Change owner
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </Table>
-              <Pager page={page} data={data} onChange={setPage} />
-            </>
-          )
-        }
-      </QueryState>
-      {changing && <OwnerDialog library={changing} onClose={() => setChanging(null)} />}
-    </section>
-  );
-}
-
-function OwnerDialog({ library, onClose }: { library: Owned; onClose: () => void }) {
-  const [text, setText] = useState("");
-  const users = useUsers(useDeferredValue(text.trim()), 1);
-  const client = useQueryClient();
-  const save = useMutation({
-    mutationFn: (owner: string) => api(`admin/libraries/${library.id}`, "PATCH", { owner }),
-    onSuccess: () => {
-      onClose();
-      return client.invalidateQueries({ queryKey: ["admin-libraries"] });
-    },
-  });
-  return (
-    <Dialog title={`New owner of ${library.name}`} onClose={onClose}>
-      {save.isError && <Notice tone="danger">{errorText(save.error)}</Notice>}
-      <p className="text-muted mb-3">
-        The new owner can read, change, share and delete everything in it. {library.owner_name} loses these rights.
-      </p>
-      <input
-        type="search"
-        aria-label="Find a person"
-        placeholder="Type a name"
-        className={inputClass}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <ul aria-label="People" className="mt-3 max-h-60 divide-y overflow-y-auto rounded-lg border">
-        {users.data?.results
-          .filter((user) => user.is_active && user.id !== library.owner)
-          .map((user) => (
-            <li key={user.id} className="flex items-center justify-between px-3 py-2">
-              {user.display_name}
-              <Button size="sm" busy={save.isPending} onClick={() => save.mutate(user.id)}>
-                Choose
-              </Button>
-            </li>
-          ))}
-      </ul>
-    </Dialog>
   );
 }

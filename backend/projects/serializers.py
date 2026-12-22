@@ -26,6 +26,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "description",
+            "owner",
             "owner_name",
             "level",
             "is_shared",
@@ -36,6 +37,7 @@ class ProjectSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+        read_only_fields = ["owner"]
 
     @extend_schema_field(serializers.ChoiceField(choices=AccessGrant.Level.choices))
     def get_level(self, project):

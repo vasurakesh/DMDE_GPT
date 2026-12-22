@@ -1,10 +1,10 @@
-import { EllipsisVertical, GitCompareArrows, Lock, MessageSquareText, Pencil, Trash2, Users } from "lucide-react";
+import { ClipboardPaste, EllipsisVertical, GitCompareArrows, Lock, MessageSquareText, Pencil, Trash2, Users } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { errorText } from "@/api/client";
 import { useCan } from "@/auth/session";
-import { type AskAbout, MAX_COMPARED } from "@/chat/sources";
+import { type AskAbout, EVERYTHING, MAX_COMPARED } from "@/chat/sources";
 import { Button } from "@/ui/Button";
 import { Confirm } from "@/ui/Dialog";
 import { inputClass } from "@/ui/Field";
@@ -17,6 +17,8 @@ import { useToast } from "@/ui/Toast";
 
 import { LibraryAccessDialog } from "./AccessDialog";
 import { LibraryDialog } from "./LibrariesPage";
+import { PasteDialog } from "./PasteDialog";
+import { PlaceLinks } from "./Place";
 import { type Document, type Library, useChangeKnowledge, useDocuments, useLibrary } from "./queries";
 import { Status } from "./Status";
 import { UploadArea, UploadButton, useUploads } from "./UploadArea";
@@ -30,21 +32,22 @@ function Content({ library }: { library: Library }) {
   const [text, setText] = useState("");
   const [page, setPage] = useState(1);
   const [chosen, setChosen] = useState<Document[]>([]);
-  const [dialog, setDialog] = useState<"share" | "edit" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"share" | "edit" | "delete" | "paste" | null>(null);
   const query = useDocuments({ library: library.id, search: useDeferredValue(text.trim()), page });
   const uploads = useUploads(`knowledge/libraries/${library.id}/documents`);
   const change = useChangeKnowledge();
   const navigate = useNavigate();
   const toast = useToast();
   const can = useCan();
+  const kind = library.project ? "notebook" : "library";
   const canEdit = can("knowledge.use") && library.level !== "view";
   const canManage = can("knowledge.use") && library.level === "manage" && !library.is_personal;
   const failed = { onError: (error: unknown) => toast(errorText(error), true) };
 
   const ask = (mode: AskAbout["mode"]) => {
     const documents = chosen.map(({ id }) => id);
-    const sources = chosen.length ? { libraries: [], documents } : { libraries: [library.id], documents: [] };
-    navigate("/", { state: { sources, mode } satisfies AskAbout });
+    const sources = chosen.length ? { ...EVERYTHING, documents } : { ...EVERYTHING, libraries: [library.id] };
+    navigate(library.project ? `/projects/${library.project}` : "/", { state: { sources, mode } satisfies AskAbout });
   };
   const toggle = (document: Document) =>
     setChosen(
@@ -53,9 +56,7 @@ function Content({ library }: { library: Library }) {
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
       <nav aria-label="Breadcrumb" className="text-muted mb-1 text-[13px]">
-        <Link to="/knowledge" className="hover:text-ink">
-          Knowledge
-        </Link>
+        <PlaceLinks project={library.project} projectName={library.project_name} />
       </nav>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-0">
@@ -72,14 +73,20 @@ function Content({ library }: { library: Library }) {
             )}
             <Button onClick={() => ask("ask")}>
               <MessageSquareText className="size-4" aria-hidden />
-              {chosen.length ? `Ask about ${chosen.length} chosen` : "Ask about this library"}
+              {chosen.length ? `Ask about ${chosen.length} chosen` : `Ask about this ${kind}`}
             </Button>
           </>
         )}
-        {canManage && (
+        {canManage && !library.project && (
           <Button onClick={() => setDialog("share")}>
             <Users className="size-4" aria-hidden />
             Share
+          </Button>
+        )}
+        {canEdit && (
+          <Button onClick={() => setDialog("paste")}>
+            <ClipboardPaste className="size-4" aria-hidden />
+            Paste text
           </Button>
         )}
         {canEdit && <UploadButton label="Add files" multiple variant="primary" onFiles={uploads.add} />}
@@ -95,7 +102,7 @@ function Content({ library }: { library: Library }) {
               Edit
             </MenuItem>
             <MenuItem danger icon={<Trash2 className="size-4" />} onSelect={() => setDialog("delete")}>
-              Delete library
+              Delete {kind}
             </MenuItem>
           </Menu>
         )}
@@ -145,18 +152,19 @@ function Content({ library }: { library: Library }) {
       {dialog === "share" && (
         <LibraryAccessDialog id={library.id} name={library.name} onClose={() => setDialog(null)} />
       )}
+      {dialog === "paste" && <PasteDialog onClose={() => setDialog(null)} onFile={(file) => uploads.add([file])} />}
       {dialog === "edit" && <LibraryDialog library={library} onClose={() => setDialog(null)} />}
       {dialog === "delete" && (
         <Confirm
           title={`Delete ${library.name}?`}
-          text="The library and all of its documents disappear for everyone, and answers can no longer use them."
+          text={`The ${kind} and all of its documents disappear for everyone, and answers can no longer use them.`}
           action="Delete"
           busy={change.isPending}
           onClose={() => setDialog(null)}
           onConfirm={() =>
             change.mutate(
               { path: `libraries/${library.id}`, method: "DELETE" },
-              { ...failed, onSuccess: () => navigate("/knowledge") },
+              { ...failed, onSuccess: () => navigate(library.project ? `/projects/${library.project}/sources` : "/knowledge") },
             )
           }
         />

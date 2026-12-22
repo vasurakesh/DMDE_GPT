@@ -15,6 +15,12 @@ import { LibrariesPage } from "@/knowledge/LibrariesPage";
 import { LibraryPage } from "@/knowledge/LibraryPage";
 import { SearchPage } from "@/knowledge/SearchPage";
 import { Shell } from "@/layout/Shell";
+import { NotesPage } from "@/memory/NoteList";
+import { NewNotePage, NotePage } from "@/memory/NotePage";
+import { ProjectActivity, ProjectChats, ProjectLayout, ProjectMemory, ProjectNotes } from "@/projects/ProjectPage";
+import { ProjectSettings } from "@/projects/ProjectSettings";
+import { ProjectSources } from "@/projects/ProjectSources";
+import { ProjectsPage } from "@/projects/ProjectsPage";
 import { SettingsPage } from "@/settings/SettingsPage";
 import { Empty, QueryState } from "@/ui/State";
 import { ToastProvider } from "@/ui/Toast";
@@ -45,6 +51,22 @@ function Pages() {
             <Route element={<Shell />}>
               <Route index element={<NewChatPage />} />
               <Route path="c/:id" element={<ChatPage />} />
+              <Route path="projects">
+                <Route index element={<ProjectsPage />} />
+                <Route path=":id" element={<ProjectLayout />}>
+                  <Route index element={<ProjectChats />} />
+                  <Route path="sources" element={<ProjectSources />} />
+                  <Route path="notes" element={<ProjectNotes />} />
+                  <Route path="memory" element={<ProjectMemory />} />
+                  <Route path="activity" element={<ProjectActivity />} />
+                  <Route path="settings" element={<ProjectSettings />} />
+                </Route>
+              </Route>
+              <Route path="notes">
+                <Route index element={<NotesPage />} />
+                <Route path="new" element={<NewNotePage />} />
+                <Route path=":id" element={<NotePage />} />
+              </Route>
               <Route path="knowledge">
                 <Route index element={<LibrariesPage />} />
                 <Route path="search" element={<SearchPage />} />

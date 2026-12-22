@@ -13,7 +13,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { errorText, fieldError } from "@/api/client";
 import { useCan } from "@/auth/session";
-import type { AskAbout } from "@/chat/sources";
+import { type AskAbout, EVERYTHING } from "@/chat/sources";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Confirm, Dialog } from "@/ui/Dialog";
@@ -27,7 +27,7 @@ import { useToast } from "@/ui/Toast";
 
 import { DocumentAccessDialog } from "./AccessDialog";
 import { Tags } from "./LibraryPage";
-import { MarkedText, PageImage } from "./Place";
+import { MarkedText, PageImage, PlaceLinks } from "./Place";
 import {
   type Chunk,
   type DocumentDetail,
@@ -82,9 +82,7 @@ function Content({ document, passage }: { document: DocumentDetail; passage?: Ch
   return (
     <div className="mx-auto max-w-4xl px-4 py-6">
       <nav aria-label="Breadcrumb" className="text-muted mb-1 flex gap-1.5 text-[13px]">
-        <Link to="/knowledge" className="hover:text-ink">
-          Knowledge
-        </Link>
+        <PlaceLinks project={document.project} projectName={document.project_name} />
         <span aria-hidden>/</span>
         <Link to={`/knowledge/libraries/${document.library}`} className="hover:text-ink truncate">
           {document.library_name}
@@ -98,8 +96,8 @@ function Content({ document, passage }: { document: DocumentDetail; passage?: Ch
         {version && can("chat.use") && (
           <Button
             onClick={() =>
-              navigate("/", {
-                state: { sources: { libraries: [], documents: [document.id] }, mode: "ask" } satisfies AskAbout,
+              navigate(document.project ? `/projects/${document.project}` : "/", {
+                state: { sources: { ...EVERYTHING, documents: [document.id] }, mode: "ask" } satisfies AskAbout,
               })
             }
           >

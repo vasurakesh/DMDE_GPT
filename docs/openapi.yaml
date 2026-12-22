@@ -4490,6 +4490,10 @@ components:
         description:
           type: string
           maxLength: 500
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
         owner_name:
           type: string
           readOnly: true
@@ -4529,6 +4533,7 @@ components:
       - is_shared
       - level
       - name
+      - owner
       - owner_name
       - updated_at
     ProjectDetail:
@@ -4544,6 +4549,10 @@ components:
         description:
           type: string
           maxLength: 500
+        owner:
+          type: string
+          format: uuid
+          readOnly: true
         owner_name:
           type: string
           readOnly: true
@@ -4598,6 +4607,7 @@ components:
       - is_shared
       - level
       - name
+      - owner
       - owner_name
       - ready_documents
       - updated_at

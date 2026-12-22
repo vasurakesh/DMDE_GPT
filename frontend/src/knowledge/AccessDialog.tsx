@@ -10,7 +10,9 @@ import { Notice, QueryState } from "@/ui/State";
 
 import { type Grant, type Level, useAccess, useChangeKnowledge, usePrincipals } from "./queries";
 
-const LEVELS: { value: Level; label: string }[] = [
+export type LevelChoice = { value: Level; label: string };
+
+const LEVELS: LevelChoice[] = [
   { value: "view", label: "Can read" },
   { value: "edit", label: "Can add and change" },
   { value: "manage", label: "Can also share and delete" },
@@ -19,7 +21,13 @@ const NAMES = { user: "Person", group: "Group", everyone: "Everyone with an acco
 
 const keyOf = (grant: Grant) => grant.user ?? grant.group ?? "everyone";
 
-function Grants({ grants, levels, onChange }: { grants: Grant[]; levels: typeof LEVELS; onChange: (g: Grant[]) => void }) {
+interface GrantsProps {
+  grants: Grant[];
+  levels: LevelChoice[];
+  onChange: (grants: Grant[]) => void;
+}
+
+export function Grants({ grants, levels, onChange }: GrantsProps) {
   const [text, setText] = useState("");
   const search = useDeferredValue(text.trim());
   const found = usePrincipals(search);
@@ -119,7 +127,7 @@ function Footer({ busy, onClose, onSave }: { busy: boolean; onClose: () => void;
 
 export function LibraryAccessDialog({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
   const path = `libraries/${id}/access`;
-  const query = useAccess<Schema["LibraryAccess"]>(path);
+  const query = useAccess<Schema["Access"]>(path);
   const save = useChangeKnowledge();
   const [draft, setDraft] = useState<Grant[] | null>(null);
   return (

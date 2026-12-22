@@ -16,23 +16,29 @@ export const isBusy = (version: Version) => version.status === "queued" || versi
 const KEY = "knowledge";
 const POLL = 2_000;
 
-export const useLibraries = () =>
-  useQuery({ queryKey: [KEY, "libraries"], queryFn: () => api<Library[]>("knowledge/libraries") });
+/** Those of one project: its notebooks and the libraries connected to it. Or all of them. */
+export const useLibraries = (project?: string | null) =>
+  useQuery({
+    queryKey: [KEY, "libraries", project ?? null],
+    queryFn: () => api<Library[]>(`knowledge/libraries${project ? `?project=${project}` : ""}`),
+  });
 
 export const useLibrary = (id: string) =>
   useQuery({ queryKey: [KEY, "library", id], queryFn: () => api<Library>(`knowledge/libraries/${id}`) });
 
 interface DocumentFilter {
   library?: string;
+  project?: string | null;
   search?: string;
   tag?: string;
   ready?: boolean;
   page?: number;
 }
 
-export function useDocuments({ library, search = "", tag = "", ready, page = 1 }: DocumentFilter) {
+export function useDocuments({ library, project, search = "", tag = "", ready, page = 1 }: DocumentFilter) {
   const params = new URLSearchParams({ search, tag, page: String(page) });
   if (ready) params.set("ready", "true");
+  if (project) params.set("project", project);
   const path = library ? `knowledge/libraries/${library}/documents` : "knowledge/documents";
   return useQuery({
     queryKey: [KEY, "documents", path, params.toString()],

@@ -1,6 +1,6 @@
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, FolderKanban } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 
 import { errorText } from "@/api/client";
 import { useCan } from "@/auth/session";
@@ -78,7 +78,8 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
   const stop = useStop();
   const view = useFollowEnd();
   const asked = steps.findLast((step) => step.message.role === "user")?.message;
-  const sources = useSourceChoice(toSources(asked?.sources), asked?.mode);
+  const project = conversation.project ?? null;
+  const sources = useSourceChoice(toSources(asked?.sources), asked?.mode, project);
   const [citation, setCitation] = useState<Citation | null>(null);
 
   const next = { model: options.model?.id ?? null, reasoning_level: options.level };
@@ -98,8 +99,16 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
       <div className="flex h-full min-w-0 flex-1 flex-col">
         <div ref={view.scroller} onScroll={view.onScroll} className="min-h-0 flex-1 overflow-y-auto">
           <div ref={view.content} className="mx-auto max-w-3xl space-y-6 px-4 py-6">
+            {project && (
+              <nav aria-label="Breadcrumb" className="text-muted text-[13px]">
+                <Link to={`/projects/${project}`} className="hover:text-ink inline-flex items-center gap-1.5">
+                  <FolderKanban className="size-3.5" aria-hidden />
+                  {conversation.project_name}
+                </Link>
+              </nav>
+            )}
             {conversation.is_temporary && (
-              <p className="text-muted text-center text-[13px]">Temporary chat. It is erased after a day.</p>
+              <p className="text-muted text-center text-[13px]">Temporary chat. It is erased after a day, and nothing from it is remembered.</p>
             )}
             {steps.map((step) => {
               const { message } = step;
@@ -108,6 +117,7 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
                   <QuestionView
                     key={message.id}
                     step={step}
+                    conversation={conversation}
                     canAct={canAct}
                     onEdit={(content) => send(content, message.parent ?? null, toSources(message.sources), message.mode)}
                     onChoose={choose}
@@ -121,6 +131,7 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
                 <AnswerView
                   key={message.id}
                   step={step}
+                  conversation={conversation}
                   canAct={canAct}
                   onRegenerate={() => regenerate.mutate({ messageId: message.id, ...next })}
                   onChoose={choose}

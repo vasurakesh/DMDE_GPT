@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 
-import { useSourceChoice } from "./sources";
+import { EVERYTHING, useSourceChoice } from "./sources";
 
 const documents: Record<string, object> = {
   a: { id: "a", title: "Lease", current_version: "v", latest: { status: "ready", job: {} } },
@@ -36,23 +36,23 @@ afterEach(() => vi.unstubAllGlobals());
 test("a question waits until every chosen document can be read", async () => {
   const choice = show();
   expect(choice.current.isReady).toBe(true);
-  act(() => choice.current.set({ libraries: [], documents: ["a"] }));
+  act(() => choice.current.set({ ...EVERYTHING, documents: ["a"] }));
   await waitFor(() => expect(choice.current.isReady).toBe(true));
-  act(() => choice.current.set({ libraries: [], documents: ["a", "b"] }));
+  act(() => choice.current.set({ ...EVERYTHING, documents: ["a", "b"] }));
   await waitFor(() => expect(choice.current.chips[1]?.name).toBe("Scan"));
   expect(choice.current.isReady).toBe(false);
 });
 
 test("removing the last source does not turn into searching everything", () => {
   const choice = show();
-  act(() => choice.current.set({ libraries: [], documents: ["a"] }));
+  act(() => choice.current.set({ ...EVERYTHING, documents: ["a"] }));
   act(() => choice.current.remove("a"));
   expect(choice.current.value).toBeNull();
 });
 
 test("comparing needs two documents", () => {
   const choice = show();
-  act(() => choice.current.set({ libraries: [], documents: ["a", "b"] }));
+  act(() => choice.current.set({ ...EVERYTHING, documents: ["a", "b"] }));
   act(() => choice.current.setMode("compare"));
   expect(choice.current.mode).toBe("compare");
   act(() => choice.current.remove("b"));
@@ -61,7 +61,7 @@ test("comparing needs two documents", () => {
 
 test("a source that is gone blocks the question instead of being ignored", async () => {
   const choice = show();
-  act(() => choice.current.set({ libraries: [], documents: ["gone"] }));
+  act(() => choice.current.set({ ...EVERYTHING, documents: ["gone"] }));
   await waitFor(() => expect(choice.current.chips[0]?.name).toBe("No longer available"));
   expect(choice.current.isReady).toBe(false);
 });

@@ -1,23 +1,26 @@
-import { FileText, FolderOpen, GitCompareArrows, Library as LibraryIcon, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { FileText, FolderKanban, FolderOpen, GitCompareArrows, Library as LibraryIcon, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 
 import { useDocuments, useLibraries } from "@/knowledge/queries";
+import { useProjects } from "@/projects/queries";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
 import { Dialog } from "@/ui/Dialog";
 import { inputClass } from "@/ui/Field";
 import { Empty, QueryState } from "@/ui/State";
 
-import { type Chip, isEverything, type SourceChoice, type Sources, useSourceChips } from "./sources";
+import { type Chip, EVERYTHING, isEverything, type SourceChoice, type Sources, useSourceChips } from "./sources";
 
 function ChipIcon({ chip }: { chip: Chip }) {
   if (chip.state === "busy") return <LoaderCircle className="text-accent size-3.5 shrink-0 animate-spin" aria-hidden />;
   if (chip.state === "failed") return <TriangleAlert className="text-danger size-3.5 shrink-0" aria-hidden />;
-  const Icon = chip.kind === "library" ? FolderOpen : FileText;
+  const Icon = { library: FolderOpen, document: FileText, project: FolderKanban }[chip.kind];
   return <Icon className="text-accent size-3.5 shrink-0" aria-hidden />;
 }
 
 const CHIP = "bg-hover inline-flex max-w-full items-center gap-1.5 rounded-lg py-1 pr-1 pl-2 text-[13px]";
+
+const everythingIn = (project: string | null) => (project ? "Sources of this project" : "All documents");
 
 /** What the next question will be answered from, above the message box. */
 export function SourceBar({ choice }: { choice: SourceChoice }) {
@@ -29,8 +32,8 @@ export function SourceBar({ choice }: { choice: SourceChoice }) {
         {value && isEverything(value) && (
           <li className={CHIP}>
             <LibraryIcon className="text-accent size-3.5" aria-hidden />
-            All documents
-            <Remove name="All documents" onClick={() => choice.set(null)} />
+            {everythingIn(choice.project)}
+            <Remove name={everythingIn(choice.project)} onClick={() => choice.set(null)} />
           </li>
         )}
         {chips.map((chip) => (
@@ -85,11 +88,11 @@ function Remove({ name, onClick }: { name: string; onClick: () => void }) {
 }
 
 /** The sources of a question that was already asked. */
-export function AskedSources({ sources }: { sources: Sources }) {
+export function AskedSources({ sources, project }: { sources: Sources; project: string | null }) {
   const chips = useSourceChips(sources);
   return (
     <p className="text-muted mt-1 max-w-[85%] text-right text-[13px]">
-      From {isEverything(sources) ? "all documents" : chips.map((c) => c.name).join(", ")}
+      From {isEverything(sources) ? everythingIn(project).toLowerCase() : chips.map((c) => c.name).join(", ")}
     </p>
   );
 }
@@ -101,26 +104,35 @@ export function SourceDialog({ choice, onClose }: { choice: SourceChoice; onClos
   const [some, setSome] = useState(!!choice.value && !isEverything(choice.value));
   const [text, setText] = useState("");
   const search = useDeferredValue(text.trim());
-  const libraries = useLibraries();
-  const documents = useDocuments({ search, ready: true });
-  const chosen = draft ?? { libraries: [], documents: [] };
+  const { project } = choice;
+  const libraries = useLibraries(project);
+  const projects = useProjects(search, 1, 100);
+  const documents = useDocuments({ search, ready: true, project });
+  const chosen = draft ?? EVERYTHING;
   const toggle = (kind: keyof Sources, id: string) =>
     setDraft({
       ...chosen,
       [kind]: chosen[kind].includes(id) ? chosen[kind].filter((x) => x !== id) : [...chosen[kind], id],
     });
-  const count = chosen.libraries.length + chosen.documents.length;
+  const count = chosen.libraries.length + chosen.documents.length + chosen.projects.length;
   const options = [
     { label: "No documents", hint: "Answer from what the model knows", on: !some && !draft, pick: () => (setSome(false), setDraft(null)) },
     {
-      label: "All documents",
-      hint: "Search everything you can open",
+      label: everythingIn(project),
+      hint: project ? "Search its notebooks and connected libraries" : "Search everything you can open",
       on: !some && !!draft,
-      pick: () => (setSome(false), setDraft({ libraries: [], documents: [] })),
+      pick: () => (setSome(false), setDraft(EVERYTHING)),
     },
-    { label: "Chosen libraries and documents", hint: "", on: some, pick: () => setSome(true) },
+    { label: project ? "Chosen notebooks and documents" : "Chosen projects, libraries and documents", hint: "", on: some, pick: () => setSome(true) },
   ];
-  const matches = libraries.data?.filter((l) => l.name.toLowerCase().includes(search.toLowerCase())) ?? [];
+  // Outside of a project its notebooks are chosen together, by choosing the project.
+  const folders = [
+    ...((!project && projects.data?.results) || []).map(({ id, name }) => ({ kind: "projects" as const, id, name })),
+    ...(libraries.data ?? [])
+      .filter((l) => (project || !l.project) && l.name.toLowerCase().includes(search.toLowerCase()))
+      .map(({ id, name }) => ({ kind: "libraries" as const, id, name })),
+  ];
+  const find = project ? "Find a notebook or document" : "Find a project, library or document";
   return (
     <Dialog title="Answer from" onClose={onClose}>
       <fieldset className="mb-3 space-y-1">
@@ -143,8 +155,8 @@ export function SourceDialog({ choice, onClose }: { choice: SourceChoice; onClos
         <>
           <input
             type="search"
-            aria-label="Find a library or document"
-            placeholder="Find a library or document"
+            aria-label={find}
+            placeholder={find}
             className={`${inputClass} mb-2`}
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -152,22 +164,28 @@ export function SourceDialog({ choice, onClose }: { choice: SourceChoice; onClos
           <div className="max-h-72 overflow-y-auto rounded-lg border">
             <QueryState query={documents}>
               {(data) =>
-                matches.length + data.results.length === 0 ? (
+                folders.length + data.results.length === 0 ? (
                   <Empty title="Nothing to choose">Add documents under Knowledge, or attach a file.</Empty>
                 ) : (
                   <ul className="divide-y">
-                    {matches.map((library) => (
-                      <li key={library.id}>
+                    {folders.map(({ kind, id, name }) => (
+                      <li key={id}>
                         <label className={ROW}>
                           <input
                             type="checkbox"
                             className="accent-accent size-4"
-                            checked={chosen.libraries.includes(library.id)}
-                            onChange={() => toggle("libraries", library.id)}
+                            checked={chosen[kind].includes(id)}
+                            onChange={() => toggle(kind, id)}
                           />
-                          <FolderOpen className="text-accent size-4" aria-hidden />
-                          <span className="min-w-0 flex-1 truncate">{library.name}</span>
-                          <span className="text-muted text-[13px]">Whole library</span>
+                          {kind === "projects" ? (
+                            <FolderKanban className="text-accent size-4" aria-hidden />
+                          ) : (
+                            <FolderOpen className="text-accent size-4" aria-hidden />
+                          )}
+                          <span className="min-w-0 flex-1 truncate">{name}</span>
+                          <span className="text-muted text-[13px]">
+                            {kind === "projects" ? "Whole project" : project ? "All of it" : "Whole library"}
+                          </span>
                         </label>
                       </li>
                     ))}
