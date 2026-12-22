@@ -124,8 +124,11 @@ async def test_answer_is_written_and_counted(question, run_worker):
     assert gateway.requests[0]["messages"][-1] == {"role": "user", "content": "Hello"}
     usage = await ModelUsage.objects.aget()
     assert (usage.tokens_in, usage.tokens_out, usage.outcome) == (5, 2, "complete")
+    # The worker removes the job just after it has saved the answer.
+    async with asyncio.timeout(5):
+        while valkey.client().xlen(streams.JOBS):  # noqa: ASYNC110
+            await asyncio.sleep(0.02)
     await stop_worker(started)
-    assert valkey.client().xlen(streams.JOBS) == 0
 
 
 async def test_stop_keeps_the_text_and_closes_the_gateway_request(question, run_worker):
