@@ -73,7 +73,7 @@ def ask(
         parent=parent,
         role=Message.Role.USER,
         content=content,
-        sources=_check_sources(request.user, sources, conversation.project),
+        sources=check_sources(request.user, sources, conversation.project),
         mode=mode,
     )
     if not conversation.title:
@@ -81,7 +81,7 @@ def ask(
     return question, _queue_answer(request, conversation, question, model_id, level)
 
 
-def _check_sources(user, sources, project) -> dict | None:
+def check_sources(user, sources, project) -> dict | None:
     """Plain lists of ids. The worker checks again who may read what when it searches."""
     if sources is None:
         return None

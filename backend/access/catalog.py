@@ -8,6 +8,8 @@ PERMISSIONS = {
     "knowledge.admin": "See indexing status, change search settings and library owners",
     "projects.read": "Open the projects they are a member of",
     "projects.use": "Make projects and work in them",
+    "artifacts.read": "Open documents, presentations and other artifacts, and study with them",
+    "artifacts.use": "Make and change artifacts, also with AI models",
     "projects.admin": "See which projects exist and change their owners",
     "memory.admin": "Change the facts that every answer in the organization uses",
     "models.manage": "Register, change and activate AI models",
@@ -22,8 +24,8 @@ PERMISSIONS = {
 SUPER_ADMIN = "super_admin"
 ADMIN_ROLES = {SUPER_ADMIN, "admin"}
 
-_READ = ["chat.read", "knowledge.read", "projects.read"]
-_CHAT = [*_READ, "chat.use", "knowledge.use", "projects.use"]
+_READ = ["chat.read", "knowledge.read", "projects.read", "artifacts.read"]
+_CHAT = [*_READ, "chat.use", "knowledge.use", "projects.use", "artifacts.use"]
 ROLES = {
     SUPER_ADMIN: ("Super Administrator", list(PERMISSIONS)),
     "admin": ("Administrator", [p for p in PERMISSIONS if p != "users.manage_admins"]),

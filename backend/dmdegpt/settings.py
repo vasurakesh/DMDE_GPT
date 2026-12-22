@@ -29,6 +29,8 @@ INSTALLED_APPS = [
     "knowledge",
     "chat",
     "memory",
+    "artifacts",
+    "learning",
 ]
 
 MIDDLEWARE = [
@@ -142,6 +144,10 @@ SPECTACULAR_SETTINGS = {
         "JobStatusEnum": "knowledge.models.IngestionJob.Status",
         "ChangeKindEnum": "knowledge.serializers.CHANGE_KINDS",
         "GroundingEnum": "chat.models.Message.Grounding",
+        "ArtifactKindEnum": "artifacts.models.Artifact.Kind",
+        "StudioTaskEnum": "artifacts.models.StudioJob.Task",
+        "StudioStatusEnum": "artifacts.models.StudioJob.Status",
+        "VersionReasonEnum": "artifacts.models.ArtifactVersion.Reason",
         "AnswerModeEnum": "chat.models.Message.Mode",
     },
 }
@@ -163,6 +169,13 @@ MAX_UPLOAD_MB = env.number("DMDEGPT_MAX_UPLOAD_MB", 200)
 MAX_PAGES = env.number("DMDEGPT_MAX_PAGES", 2000)
 DELETED_DOCUMENT_DAYS = env.number("DMDEGPT_DELETED_DOCUMENT_DAYS", 30)
 PARSER_JOBS_DIR = env.text("DMDEGPT_PARSER_JOBS_DIR", "/data/jobs")
+# The converter does the same for the files of the studio, so that they never wait behind a scan.
+CONVERTER_JOBS_DIR = env.text("DMDEGPT_CONVERTER_JOBS_DIR", "/data/studio-jobs")
+CONVERTER_TIMEOUT_MINUTES = env.number("DMDEGPT_CONVERTER_TIMEOUT_MINUTES", 10)
+MAX_ARTIFACT_MB = env.number("DMDEGPT_MAX_ARTIFACT_MB", 20)
+MAX_IMAGE_MB = env.number("DMDEGPT_MAX_IMAGE_MB", 20)
+MAX_IMPORT_MB = env.number("DMDEGPT_MAX_IMPORT_MB", 50)
+DELETED_ARTIFACT_DAYS = env.number("DMDEGPT_DELETED_ARTIFACT_DAYS", 30)
 PARSER_TIMEOUT_MINUTES = env.number("DMDEGPT_PARSER_TIMEOUT_MINUTES", 60)
 OCR_LANGUAGES = env.items("DMDEGPT_OCR_LANGUAGES", "eng")
 QDRANT_URL = env.text("DMDEGPT_QDRANT_URL", "http://localhost:6333")
@@ -178,6 +191,7 @@ CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_ROUTES = {
     "knowledge.tasks.process": {"queue": "ingest"},
     "knowledge.tasks.reindex": {"queue": "ingest"},
+    "artifacts.tasks.run": {"queue": "studio"},
 }
 # One long document must not hold up others that already wait behind it.
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
@@ -188,6 +202,8 @@ CELERY_BEAT_SCHEDULE = {
     "requeue-ingestion": {"task": "knowledge.tasks.requeue_lost", "schedule": 60},
     "reindex": {"task": "knowledge.tasks.reindex", "schedule": 60},
     "purge-documents": {"task": "knowledge.tasks.purge_deleted", "schedule": 3600},
+    "fail-lost-studio-jobs": {"task": "artifacts.tasks.fail_lost", "schedule": 60},
+    "purge-artifacts": {"task": "artifacts.tasks.purge", "schedule": 3600},
     "purge-chats": {"task": "chat.tasks.purge_expired_conversations", "schedule": 3600},
     "purge-notes": {"task": "memory.tasks.purge_deleted_notes", "schedule": 3600},
     "purge-sessions": {"task": "accounts.tasks.purge_expired_sessions", "schedule": 3600},

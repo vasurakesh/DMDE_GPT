@@ -85,6 +85,8 @@ class OllamaAdapter(Adapter):
         setting = model.reasoning.get(request.reasoning_level or "")
         if setting is not None:
             body["think"] = setting
+        if request.json_schema is not None:
+            body["format"] = request.json_schema
         async for line in self._lines("/api/chat", body):
             data = json.loads(line)
             if "error" in data:
@@ -152,6 +154,11 @@ class VllmAdapter(Adapter):
             body["chat_template_kwargs"] = {"enable_thinking": setting}
         elif setting is not None:
             body["chat_template_kwargs"] = {"reasoning_effort": setting}
+        if request.json_schema is not None:
+            body["response_format"] = {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "schema": request.json_schema},
+            }
         reason, usage = None, {}
         async for line in self._lines("/v1/chat/completions", body):
             if not line.startswith("data:"):

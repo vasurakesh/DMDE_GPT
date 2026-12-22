@@ -34,6 +34,7 @@ x-backend: &backend
     DMDEGPT_OCR_LANGUAGES: ${DMDEGPT_OCR_LANGUAGES:-eng}
     DMDEGPT_PARSER_TIMEOUT_MINUTES: ${DMDEGPT_PARSER_TIMEOUT_MINUTES:-60}
     DMDEGPT_DELETED_DOCUMENT_DAYS: ${DMDEGPT_DELETED_DOCUMENT_DAYS:-30}
+    DMDEGPT_DELETED_ARTIFACT_DAYS: ${DMDEGPT_DELETED_ARTIFACT_DAYS:-30}
     DMDEGPT_SOURCE_TOKENS: ${DMDEGPT_SOURCE_TOKENS:-24000}
     DMDEGPT_RATE_UPLOAD: ${DMDEGPT_RATE_UPLOAD:-120/min}
     DMDEGPT_RATE_SEARCH: ${DMDEGPT_RATE_SEARCH:-30/min}
@@ -113,6 +114,18 @@ services:
       timeout: 20s
       start_period: 30s
 
+  # Writes with the models for the editors, and hands files to the converter.
+  studio-worker:
+    <<: *backend
+    command: ["celery", "-A", "dmdegpt", "worker", "--queues", "studio", "--concurrency", "${DMDEGPT_STUDIO_WORKERS:-4}", "--hostname", "studio@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files", "studio-jobs:/data/studio-jobs"]
+    networks: [data, ai]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "studio@dmdegpt"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+
   # Opens files from anyone, so it has no network at all. The jobs directory is its only contact.
   parser:
     <<: *hardened
@@ -122,10 +135,21 @@ services:
       PARSER_THREADS: ${PARSER_THREADS:-4}
       PARSER_MEMORY_GB: ${PARSER_MEMORY_GB:-8}
     volumes: ["jobs:/jobs"]
-    healthcheck:
+    healthcheck: &parser-health
       test: ["CMD-SHELL", "find /tmp/parser-alive -mmin -1 | grep -q ."]
       interval: 15s
       start_period: 30s
+
+  # The same program for the files of the editors, so that they never wait behind a long scan.
+  converter:
+    <<: *hardened
+    image: dmdegpt/parser:${DMDEGPT_VERSION}
+    network_mode: none
+    environment:
+      PARSER_THREADS: ${CONVERTER_THREADS:-2}
+      PARSER_MEMORY_GB: ${CONVERTER_MEMORY_GB:-4}
+    volumes: ["studio-jobs:/jobs"]
+    healthcheck: *parser-health
 
   migrate:
     <<: *backend
@@ -260,6 +284,7 @@ volumes:
   qdrant:
   files:
   jobs:
+  studio-jobs:
 
 secrets:
   secret_key: { file: ./secrets/secret_key }

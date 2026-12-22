@@ -1,5 +1,6 @@
 """Every endpoint, for each of the seven roles. An endpoint missing from the table fails."""
 
+import io
 import re
 import uuid
 
@@ -7,6 +8,10 @@ import pytest
 from django.urls import URLPattern, get_resolver
 
 from accounts.models import User, UserGroup
+from artifacts import service as artifact_service
+from artifacts import store
+from artifacts import tasks as artifact_tasks
+from artifacts.models import ArtifactComment, ArtifactFile, StudioJob
 from chat.models import Conversation, Message
 from knowledge import files, search_queue, tasks
 from knowledge.models import (
@@ -136,6 +141,36 @@ ENDPOINTS = {
     ("GET", "notes/{note}"): ALL,
     ("PATCH", "notes/{note}"): CHATTERS,
     ("DELETE", "notes/{note}"): CHATTERS,
+    ("GET", "artifacts"): ALL,
+    ("POST", "artifacts"): CHATTERS,
+    ("POST", "artifacts/generate"): CHATTERS,
+    ("POST", "artifacts/import"): CHATTERS,
+    ("GET", "artifacts/slide-options"): ALL,
+    ("GET", "artifacts/{artifact}"): ALL,
+    ("PATCH", "artifacts/{artifact}"): CHATTERS,
+    ("DELETE", "artifacts/{artifact}"): CHATTERS,
+    ("PUT", "artifacts/{artifact}/content"): CHATTERS,
+    ("POST", "artifacts/{artifact}/copy"): CHATTERS,
+    ("GET", "artifacts/{artifact}/versions"): ALL,
+    ("POST", "artifacts/{artifact}/versions"): CHATTERS,
+    ("GET", "artifacts/{artifact}/versions/1"): ALL,
+    ("POST", "artifacts/{artifact}/versions/1/restore"): CHATTERS,
+    ("GET", "artifacts/{artifact}/comments"): ALL,
+    ("POST", "artifacts/{artifact}/comments"): CHATTERS,
+    ("PATCH", "artifacts/{artifact}/comments/{comment}"): CHATTERS,
+    ("DELETE", "artifacts/{artifact}/comments/{comment}"): CHATTERS,
+    ("POST", "artifacts/{artifact}/files"): CHATTERS,
+    ("GET", "artifacts/{artifact}/files/{file}"): ALL,
+    ("POST", "artifacts/{artifact}/assist"): CHATTERS,
+    ("POST", "artifacts/{artifact}/export"): ALL,
+    ("GET", "studio/jobs/{job}"): ALL,
+    ("POST", "studio/jobs/{job}/cancel"): ALL,
+    ("GET", "studio/jobs/{job}/file"): ALL,
+    ("GET", "learning/overview"): ALL,
+    ("GET", "learning/decks/{deck}/reviews"): ALL,
+    ("POST", "learning/decks/{deck}/reviews"): ALL,
+    ("GET", "learning/quizzes/{quiz}/attempts"): ALL,
+    ("POST", "learning/quizzes/{quiz}/attempts"): ALL,
     ("GET", "admin/audit"): {"super_admin", "admin"},
     ("GET", "admin/overview"): VIEWERS,
 }
@@ -155,6 +190,10 @@ _NAMES = {
     "projects/": "{project}",
     "memories/": "{memory}",
     "notes/": "{note}",
+    "artifacts/": "{artifact}",
+    "studio/jobs/": "{job}",
+    "learning/decks/": "{deck}",
+    "learning/quizzes/": "{quiz}",
 }
 
 
@@ -166,6 +205,7 @@ def _routes(patterns, prefix=""):
                 if route.startswith("api/" + start):
                     route = route.replace("<uuid:pk>", name)
             route = route.replace("<int:number>", "1").replace("<uuid:library>", "{library}")
+            route = route.replace("<uuid:comment>", "{comment}").replace("<uuid:file>", "{file}")
             yield route.removeprefix("api/"), pattern.callback.cls
         else:
             yield from _routes(pattern.url_patterns, route)
@@ -209,12 +249,33 @@ def _documents_of(user) -> dict:
     return pks | {"library": library.pk, "document": document.pk, "chunk": part.pk}
 
 
+def _artifacts_of(user) -> dict:
+    made = {
+        name: artifact_service.create(user, kind=kind, title="Mine")
+        for name, kind in (("artifact", "document"), ("deck", "cards"), ("quiz", "quiz"))
+    }
+    document = made["artifact"]
+    file = ArtifactFile.objects.create(
+        artifact=document, role="image", name="a.png", media_type="image/png", size=4
+    )
+    job = StudioJob.objects.create(
+        user=user, task="export", request={}, artifact=document, status="done"
+    )
+    StudioJob.objects.filter(pk=job.pk).update(result={"file": "a.docx"})
+    for path in (store.path_of(file), store.export_path(job.pk)):
+        store.write(path, io.BytesIO(b"file"))
+    comment = ArtifactComment.objects.create(artifact=document, author=user, text="Mine")
+    pks = {name: artifact.pk for name, artifact in made.items()}
+    return pks | {"file": file.pk, "job": job.pk, "comment": comment.pk}
+
+
 @pytest.fixture
 def paths(make_user, model, file_store, monkeypatch):
     monkeypatch.setattr(search_queue, "ask", lambda *args, **kwargs: [])
     # These tests are about who may call what, so background work does not need to run.
     for task in (tasks.process, tasks.sync_document, tasks.sync_library, tasks.sync_project):
         monkeypatch.setattr(task, "delay", lambda *args: None)
+    monkeypatch.setattr(artifact_tasks.run, "delay", lambda *args: None)
     owned = {}
 
     def build(path, user):
@@ -242,6 +303,7 @@ def paths(make_user, model, file_store, monkeypatch):
             message=answer.pk,
             group=UserGroup.objects.create(name=f"Group of {user}").pk,
             **documents,
+            **_artifacts_of(user),
         )
         return "/api/" + path.format(**owned)
 
@@ -265,6 +327,11 @@ def test_roles(method, path, paths, make_user, client_for):
             assert response.status_code == 403, role
 
 
+_PRIVATE = (
+    "{(chat|message|library|document|version|chunk|project|memory|note|artifact|deck|quiz|job)}"
+)
+
+
 def _json(body):
     import json
 
@@ -281,12 +348,7 @@ def test_signed_out_is_refused(method, path, db, client):
 
 @pytest.mark.parametrize(
     ("method", "path"),
-    [
-        k
-        for k in ENDPOINTS
-        if re.search("{(chat|message|library|document|version|chunk|project|memory|note)}", k[1])
-        and not k[1].startswith("admin/")
-    ],
+    [k for k in ENDPOINTS if re.search(_PRIVATE, k[1]) and not k[1].startswith("admin/")],
     ids=str,
 )
 @pytest.mark.parametrize("intruder_role", ["super_admin", "standard"])

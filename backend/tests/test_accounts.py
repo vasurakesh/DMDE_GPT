@@ -24,6 +24,8 @@ def test_sign_in_and_out(make_user):
     client, reply = sign_in("ANA")
     assert reply.status_code == 200
     assert reply.json()["permissions"] == [
+        "artifacts.read",
+        "artifacts.use",
         "chat.read",
         "chat.use",
         "knowledge.read",

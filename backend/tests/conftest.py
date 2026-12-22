@@ -82,6 +82,7 @@ class Engine:
     def __init__(self):
         self.calls = []
         self.plan = ""
+        self.answers = []  # What the model writes next, in this order. Then the plan again.
         self.down = False
 
     def handle(self, request):
@@ -95,7 +96,10 @@ class Engine:
             query = _words(body["query"])
             scores = [len(query & _words(text)) / max(1, len(query)) for text in body["documents"]]
             return httpx.Response(200, json={"scores": scores})
-        lines = [{"type": "content", "text": self.plan}, {"type": "done"}]
+        text = self.answers.pop(0) if self.answers else self.plan
+        text = text if isinstance(text, str) else json.dumps(text)
+        done = {"type": "done", "finish_reason": "stop", "tokens_in": 5, "tokens_out": 7}
+        lines = [{"type": "content", "text": text}, done]
         return httpx.Response(200, text="".join(json.dumps(line) + "\n" for line in lines))
 
     def _vector(self, text):

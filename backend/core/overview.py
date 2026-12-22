@@ -71,7 +71,7 @@ def _services(status: dict) -> list[dict]:
     from knowledge.vectors import store
 
     rows.append({"name": "Qdrant", "healthy": store().healthy(), "detail": ""})
-    rows.append(_ingestion_row())
+    rows += _worker_rows()
     rows.append(
         {
             "name": "Chat worker",
@@ -89,15 +89,21 @@ def _services(status: dict) -> list[dict]:
     return rows
 
 
-def _ingestion_row() -> dict:
-    # The main process of the worker answers, even when all of its tasks are long ones.
-    inspect = current_app.control.inspect(["ingest@dmdegpt"], timeout=1, limit=1)
+def _worker_rows() -> list[dict]:
+    # The main process of a worker answers, even when all of its tasks are long ones.
+    workers = {"ingest@dmdegpt": "Document processing", "studio@dmdegpt": "Studio"}
     try:
-        healthy = bool(inspect.ping())
+        found = current_app.control.inspect(list(workers), timeout=1, limit=len(workers)).ping()
     except Exception:
-        healthy = False
-    detail = "" if healthy else "The ingest worker does not respond"
-    return {"name": "Document processing", "healthy": healthy, "detail": detail}
+        found = None
+    return [
+        {
+            "name": name,
+            "healthy": worker in (found or {}),
+            "detail": "" if worker in (found or {}) else "The worker does not respond",
+        }
+        for worker, name in workers.items()
+    ]
 
 
 def _model_rows(since) -> list[dict]:
