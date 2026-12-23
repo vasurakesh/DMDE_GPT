@@ -6,6 +6,7 @@ import pytest
 from asgiref.sync import sync_to_async
 from django.db import connection
 
+from chat.context import TUTOR_RULES
 from chat.models import Citation, Conversation, Message
 from knowledge import search_queue
 from knowledge.grounding import NOT_FOUND
@@ -266,3 +267,19 @@ async def test_a_question_is_not_answered_after_leaving_the_project(
     await stop_worker(started)
     assert "no longer have access" in answer.error
     assert gateway.requests == []
+
+
+async def test_the_tutor_teaches_with_and_without_documents(handbook, ana, ask, run_worker):
+    gateway = Gateway(text("Thirty days [1]. What happens after that?"), DONE)
+    started = await run_worker(gateway)
+    for sources in (EVERYTHING, None):
+        answer = await ask(ana, "When must receipts be handed in?", sources, mode="tutor")
+        await wait_until(answer, "complete")
+    await stop_worker(started)
+    rules = [
+        any(TUTOR_RULES in one["content"] for one in request["messages"])
+        for request in gateway.requests
+        if "schema" not in request or not request["schema"]
+    ]
+    assert rules[0]
+    assert rules[-1]

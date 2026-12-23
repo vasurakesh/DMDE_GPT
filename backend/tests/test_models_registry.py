@@ -99,6 +99,7 @@ def test_overview(admin, model):
         "PostgreSQL": True,
         "Qdrant": True,
         "Document processing": False,
+        "Studio worker": False,
         "Valkey": True,
         "Chat worker": True,
         "Model gateway": True,

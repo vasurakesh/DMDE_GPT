@@ -3,7 +3,7 @@
 A private AI workspace that runs entirely on your own servers. After installation it needs no
 internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
-## What works now (phases 1 to 3, version 0.3.0)
+## What works now (phases 1 to 4, version 0.4.0)
 
 - **Chat** with local models: streaming answers, stop, regenerate, edit, branches, temporary
   chats, search, pinning, Markdown export, code, tables and mathematics.
@@ -18,6 +18,20 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 - **Memory** that only people add to, for themselves, a project or the organization. Every answer
   shows what it was told, and each entry can be changed, turned off or deleted.
 - **Notes**, written by hand or kept from an answer together with its citations.
+- **Artifacts** that people make alone or with the AI, save, reopen, share in a project and restore
+  from any earlier version:
+  - *Documents* with headings, tables, pictures, headers and footers, comments and tracked changes.
+    The AI rewrites, corrects, shortens, expands or translates what is selected. Word and PDF.
+  - *Presentations* with layouts, looks, charts, tables, notes and a full-screen view. PowerPoint
+    and PDF.
+  - *Spreadsheets* with formulas, sorting, filters, charts, summary tables and data cleaning. Excel
+    and CSV.
+  - *Whiteboards* with drawing, shapes, connectors and diagrams by the AI. PNG, SVG and PDF.
+  - *Dashboards* with figures, charts, tables and filters, fed from spreadsheets.
+  - *Apps*: small web pages that the AI writes. They run in a closed frame without access to the
+    page around them, to the API or to the network.
+- **Learning** from documents or a topic: flashcards that come back when it is time to repeat them,
+  quizzes with explanations, study guides, progress, and a tutor in the chat.
 - **Accounts** with seven roles, lockout, login history and sign-out of other browsers.
 - **Audit log** that the application cannot change, with a check that finds tampering.
 - **Models** served by Ollama or vLLM, chosen and configured in the browser.
@@ -26,7 +40,7 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
 ## Not built yet
 
-Deep research, agents, the code workspace, shared chats, the document editor, images, plugins, LDAP
+Deep research, agents, the code workspace, shared chats, editing one artifact together, images, plugins, LDAP
 sign-in, and monitoring with Prometheus and Grafana. The application shows no buttons for them.
 
 ## Documentation
@@ -45,6 +59,8 @@ sign-in, and monitoring with Prometheus and Grafana. The application shows no bu
 | chat-worker | Runs answers, watches the gateway | data, ai |
 | ingest-worker | Prepares documents for the search | data, ai |
 | parser | Reads files; it has no network at all | none |
+| studio-worker | The AI in the editors, and jobs for the converter | data, ai |
+| converter | Makes and reads Office files; it has no network at all | none |
 | scheduler | Clean-up, nightly audit check | data |
 | model-gateway | Queues requests for each model, speaks to the engines | ai, engine |
 | ollama, vllm | Run the models | engine |

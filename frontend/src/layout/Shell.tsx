@@ -1,12 +1,14 @@
 import {
   BookOpen,
   FolderKanban,
+  GraduationCap,
   LogOut,
   Menu as MenuIcon,
   NotebookPen,
   PanelLeft,
   Search,
   Settings,
+  Shapes,
   ShieldCheck,
   SquarePen,
 } from "lucide-react";
@@ -108,6 +110,18 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             <BookOpen className="size-4.5" aria-hidden />
             Knowledge
           </NavLink>
+        )}
+        {can("artifacts.read") && (
+          <>
+            <NavLink to="/artifacts" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+              <Shapes className="size-4.5" aria-hidden />
+              Artifacts
+            </NavLink>
+            <NavLink to="/learning" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+              <GraduationCap className="size-4.5" aria-hidden />
+              Learning
+            </NavLink>
+          </>
         )}
         {can("chat.read") && (
           <NavLink to="/notes" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>

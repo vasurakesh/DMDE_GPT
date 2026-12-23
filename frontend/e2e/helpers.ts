@@ -12,7 +12,9 @@ export function watch(page: Page, problems: string[]) {
   });
   page.on("pageerror", (error) => problems.push(`Page error: ${error.message}`));
   page.on("console", (message) => {
-    if (message.type() === "error" && !message.text().includes("Failed to load resource")) {
+    // The whiteboard library waits for an event that browsers are giving up. That has no effect here.
+    const known = ["Failed to load resource", "unload is not allowed in this document", "for subsetting", "glyph subsetting"];
+    if (message.type() === "error" && !known.some((text) => message.text().includes(text))) {
       problems.push(`Console: ${message.text()}`);
     }
   });

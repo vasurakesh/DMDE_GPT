@@ -73,6 +73,19 @@ def rerank(model, query: str, documents: list[str], *, user_id="") -> list[float
     return _post("/v1/rerank", body, seconds=RERANK_SECONDS)["scores"]
 
 
+def stream(body: dict):
+    """The events of an answer, one by one. An answer may wait in the gateway's queue."""
+    limits = httpx.Timeout(None, connect=5)
+    with _client().stream("POST", "/v1/generate", json=body, timeout=limits) as response:
+        if response.status_code != 200:
+            raise InferenceError("The AI model did not accept the request.")
+        for line in response.iter_lines():
+            event = json.loads(line) if line else {"type": ""}
+            if event["type"] == "error":
+                raise InferenceError(event["message"])
+            yield event
+
+
 def generate(model, messages: list[dict], *, user_id="") -> str:
     """A short answer in one piece, for steps in between that the person does not see."""
     body = {

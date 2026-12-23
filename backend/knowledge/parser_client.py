@@ -4,6 +4,7 @@ import json
 import shutil
 import time
 import uuid
+from contextlib import contextmanager
 from pathlib import Path
 
 from django.conf import settings
@@ -17,27 +18,36 @@ class ParserUnavailable(Exception):
     pass
 
 
-def parse(source: Path, extension: str, target: Path):
+def parse(source: Path, extension: str, target: Path, *, jobs: str | None = None):
     """Read `source` and put document.json and the page pictures in `target`."""
+    request = {
+        "extension": extension,
+        "languages": settings.OCR_LANGUAGES,
+        "max_pages": settings.MAX_PAGES,
+    }
     timeout = settings.PARSER_TIMEOUT_MINUTES * 60
-    folder = Path(settings.PARSER_JOBS_DIR) / uuid.uuid4().hex
+    with exchange(jobs or settings.PARSER_JOBS_DIR, request, {"input": source}, timeout) as output:
+        shutil.rmtree(target, ignore_errors=True)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(output, target)
+
+
+@contextmanager
+def exchange(jobs: str, request: dict, given: dict[str, Path], timeout: float):
+    """Hand over files under their names, and give the folder with what was made from them."""
+    folder = Path(jobs) / uuid.uuid4().hex
     folder.mkdir(parents=True)
     try:
-        shutil.copyfile(source, folder / "input")
-        request = {
-            "extension": extension,
-            "languages": settings.OCR_LANGUAGES,
-            "max_pages": settings.MAX_PAGES,
-            "timeout_seconds": timeout,
-        }
-        (folder / "request.json").write_text(json.dumps(request), encoding="utf-8")
+        for name, source in given.items():
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, folder / name)
+        text = json.dumps(request | {"timeout_seconds": timeout})
+        (folder / "request.json").write_text(text, encoding="utf-8")
         (folder / "ready").touch()
         state, _, message = _wait(folder, timeout).partition("\n")
         if state != "ok":
             raise ParseFailed(message.strip()[:300] or "This file could not be read.")
-        shutil.rmtree(target, ignore_errors=True)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(folder / "output", target)
+        yield folder / "output"
     finally:
         # A parser that is still busy with it sees this and stops.
         (folder / "cancel").touch()

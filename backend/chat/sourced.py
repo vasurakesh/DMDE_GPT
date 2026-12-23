@@ -42,7 +42,11 @@ def prepare(job) -> Prepared:
     if "knowledge.read" not in user.permission_codes or retrieval.nothing_to_search(user, sources):
         return Prepared(answer=NOTHING_READY)
     comparing = question.mode == Message.Mode.COMPARE
-    rules = grounding.RULES + (f"\n\n{grounding.COMPARE_RULES}" if comparing else "")
+    extra = {
+        Message.Mode.COMPARE: grounding.COMPARE_RULES,
+        Message.Mode.TUTOR: context.TUTOR_RULES,
+    }
+    rules = "\n\n".join(filter(None, [grounding.RULES, extra.get(question.mode)]))
     background = job["background"].text
     free = model.context_tokens - model.max_output_tokens
     free -= estimate_tokens(context.SYSTEM_PROMPT + rules + background + question.content) + 100

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, Outlet, useOutletContext, useParams } from "react-router";
 
+import { ArtifactList } from "@/artifacts/ArtifactsPage";
+import { LEARNING_KINDS, STUDIO_KINDS } from "@/artifacts/kinds";
 import { useCan } from "@/auth/session";
 import { NewChat } from "@/chat/NewChatPage";
 import { ConversationList } from "@/layout/ConversationList";
@@ -35,6 +37,7 @@ export function ProjectLayout() {
               tabs={[
                 { to: `/projects/${id}`, label: "Chats", end: true },
                 ...(can("knowledge.read") ? [{ to: `/projects/${id}/sources`, label: "Sources" }] : []),
+                ...(can("artifacts.read") ? [{ to: `/projects/${id}/artifacts`, label: "Artifacts" }] : []),
                 { to: `/projects/${id}/notes`, label: "Notes" },
                 { to: `/projects/${id}/memory`, label: "Memory" },
                 { to: `/projects/${id}/activity`, label: "Activity" },
@@ -64,6 +67,11 @@ export function ProjectChats() {
       </section>
     </>
   );
+}
+
+export function ProjectArtifacts() {
+  const project = useThisProject();
+  return <ArtifactList kinds={[...STUDIO_KINDS, ...LEARNING_KINDS]} project={project.id} canEdit={project.level !== "view"} />;
 }
 
 export function ProjectNotes() {

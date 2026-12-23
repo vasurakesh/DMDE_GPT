@@ -358,6 +358,268 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/artifacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Everything that a person made or can open in their projects, newest first. */
+        get: operations["artifacts_list"];
+        put?: never;
+        /** @description Everything that a person made or can open in their projects, newest first. */
+        post: operations["artifacts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["artifacts_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["artifacts_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["artifacts_partial_update"];
+        trace?: never;
+    };
+    "/api/artifacts/{id}/assist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_assist_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["artifacts_comments_list"];
+        put?: never;
+        post: operations["artifacts_comments_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/comments/{comment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["artifacts_comments_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["artifacts_comments_partial_update"];
+        trace?: never;
+    };
+    "/api/artifacts/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description The editors save here every few seconds. */
+        put: operations["artifacts_content_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_copy_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_export_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_files_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/files/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A picture to show, or the original file as a download. */
+        get: operations["artifacts_files_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["artifacts_versions_list"];
+        put?: never;
+        /** @description Keep the present state under a name. */
+        post: operations["artifacts_versions_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/versions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["artifacts_versions_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/{id}/versions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_versions_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["artifacts_generate_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Open a file from Office for editing. The file itself is kept beside the artifact. */
+        post: operations["artifacts_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/artifacts/slide-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["artifacts_slide_options_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -769,6 +1031,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/learning/decks/{id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learning_decks_reviews_list"];
+        put?: never;
+        post: operations["learning_decks_reviews_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What is due, and how it is going. */
+        get: operations["learning_overview_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/learning/quizzes/{id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["learning_quizzes_attempts_list"];
+        put?: never;
+        post: operations["learning_quizzes_attempts_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/preferences": {
         parameters: {
             query?: never;
@@ -1037,6 +1348,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/studio/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["studio_jobs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studio/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["studio_jobs_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/studio/jobs/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description The finished file, for a day. Access to the artifact is checked again. */
+        get: operations["studio_jobs_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1049,6 +1409,17 @@ export interface components {
         AccessLevelEnum: "view" | "edit" | "manage";
         AccessRequest: {
             grants: components["schemas"]["GrantRequest"][];
+        };
+        Activity: {
+            /** Format: uuid */
+            readonly id: string;
+            /** @default  */
+            readonly actor_name: string;
+            readonly action: components["schemas"]["ActivityActionEnum"];
+            readonly action_text: string;
+            readonly subject: string;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         /**
          * @description * `created` - created the project
@@ -1067,34 +1438,128 @@ export interface components {
          *     * `note_added` - added the note
          *     * `note_changed` - changed the note
          *     * `note_deleted` - deleted the note
+         *     * `artifact_added` - added
+         *     * `artifact_changed` - changed
+         *     * `artifact_deleted` - deleted
          *     * `memory_added` - added to the memory
          *     * `memory_changed` - changed the memory
          *     * `memory_deleted` - removed something from the memory
          * @enum {string}
          */
-        ActionEnum: "created" | "changed" | "instructions" | "members" | "left" | "owner" | "notebook_added" | "notebook_deleted" | "library_linked" | "library_unlinked" | "file_added" | "file_updated" | "file_deleted" | "note_added" | "note_changed" | "note_deleted" | "memory_added" | "memory_changed" | "memory_deleted";
-        Activity: {
-            /** Format: uuid */
-            readonly id: string;
-            /** @default  */
-            readonly actor_name: string;
-            readonly action: components["schemas"]["ActionEnum"];
-            readonly action_text: string;
-            readonly subject: string;
-            /** Format: date-time */
-            readonly created_at: string;
-        };
+        ActivityActionEnum: "created" | "changed" | "instructions" | "members" | "left" | "owner" | "notebook_added" | "notebook_deleted" | "library_linked" | "library_unlinked" | "file_added" | "file_updated" | "file_deleted" | "note_added" | "note_changed" | "note_deleted" | "artifact_added" | "artifact_changed" | "artifact_deleted" | "memory_added" | "memory_changed" | "memory_deleted";
         /**
          * @description * `ask` - Answer
          *     * `compare` - Compare documents
+         *     * `tutor` - Teach step by step
          * @enum {string}
          */
-        AnswerModeEnum: "ask" | "compare";
+        AnswerModeEnum: "ask" | "compare" | "tutor";
         AnswerOptionsRequest: {
             /** Format: uuid */
             model?: string | null;
             /** @default auto */
             reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
+        };
+        AnswerRequest: {
+            question: string;
+            /** @description Null when it was left out. */
+            choice: number | null;
+        };
+        Artifact: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ArtifactKindEnum"];
+            readonly title: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            readonly owner_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the content was last saved.
+             */
+            readonly changed_at: string;
+            readonly content: {
+                [key: string]: unknown;
+            };
+            readonly revision: number;
+            /** @default  */
+            readonly changed_by_name: string;
+            readonly can_edit: boolean;
+            readonly is_owner: boolean;
+            /** @description The file that it was imported from. */
+            readonly original: string | null;
+        };
+        ArtifactBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["ArtifactKindEnum"];
+            readonly title: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            readonly owner_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /**
+             * Format: date-time
+             * @description When the content was last saved.
+             */
+            readonly changed_at: string;
+        };
+        ArtifactFile: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly media_type: string;
+            readonly size: number;
+        };
+        /**
+         * @description * `document` - Document
+         *     * `slides` - Presentation
+         *     * `sheet` - Spreadsheet
+         *     * `whiteboard` - Whiteboard
+         *     * `dashboard` - Dashboard
+         *     * `app` - App
+         *     * `cards` - Flashcards
+         *     * `quiz` - Quiz
+         * @enum {string}
+         */
+        ArtifactKindEnum: "document" | "slides" | "sheet" | "whiteboard" | "dashboard" | "app" | "cards" | "quiz";
+        ArtifactVersion: {
+            readonly number: number;
+            /** @description Given by a person, to keep it. */
+            readonly name: string;
+            readonly reason: components["schemas"]["VersionReasonEnum"];
+            readonly restored_from: number | null;
+            /** @description An AI model wrote the content. */
+            readonly by_ai: boolean;
+            /** @default  */
+            readonly author_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        ArtifactVersionContent: {
+            readonly number: number;
+            /** @description Given by a person, to keep it. */
+            readonly name: string;
+            readonly reason: components["schemas"]["VersionReasonEnum"];
+            readonly restored_from: number | null;
+            /** @description An AI model wrote the content. */
+            readonly by_ai: boolean;
+            /** @default  */
+            readonly author_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            readonly content: {
+                [key: string]: unknown;
+            };
         };
         AskRequest: {
             /** Format: uuid */
@@ -1113,6 +1578,53 @@ export interface components {
             question: components["schemas"]["Message"];
             answer: components["schemas"]["Message"];
             conversation: components["schemas"]["Conversation"];
+        };
+        /**
+         * @description * `analyze` - analyze
+         *     * `change` - change
+         *     * `continue` - continue
+         *     * `custom` - custom
+         *     * `diagram` - diagram
+         *     * `expand` - expand
+         *     * `format` - format
+         *     * `formula` - formula
+         *     * `grammar` - grammar
+         *     * `more` - more
+         *     * `rewrite` - rewrite
+         *     * `shorten` - shorten
+         *     * `slide` - slide
+         *     * `summarize` - summarize
+         *     * `tone` - tone
+         *     * `translate` - translate
+         *     * `widgets` - widgets
+         * @enum {string}
+         */
+        AssistActionEnum: "analyze" | "change" | "continue" | "custom" | "diagram" | "expand" | "format" | "formula" | "grammar" | "more" | "rewrite" | "shorten" | "slide" | "summarize" | "tone" | "translate" | "widgets";
+        AssistRequest: {
+            action: components["schemas"]["AssistActionEnum"];
+            /**
+             * @description Markdown.
+             * @default
+             */
+            text: string;
+            /** @default  */
+            instruction: string;
+            sources?: components["schemas"]["SourcesRequest"] | null;
+            /** Format: uuid */
+            model?: string | null;
+            /** @description rows, area and cell of a spreadsheet; layout, diagram, data, count, difficulty. */
+            options?: {
+                [key: string]: unknown;
+            };
+        };
+        Attempt: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly right: number;
+            readonly total: number;
+            readonly answers: components["schemas"]["GradedAnswer"][];
+            /** Format: date-time */
+            readonly created_at: string;
         };
         AuditLog: {
             readonly seq: number;
@@ -1140,6 +1652,17 @@ export interface components {
         };
         /** @enum {unknown} */
         BlankEnum: "";
+        CardProgress: {
+            readonly card: string;
+            /** Format: date-time */
+            readonly due_at: string;
+            /** Format: double */
+            readonly interval_days: number;
+            /** @description Right answers in a row. */
+            readonly repetitions: number;
+            /** @description How often it was forgotten. */
+            readonly lapses: number;
+        };
         Change: {
             kind: components["schemas"]["ChangeKindEnum"];
             heading_path: string[];
@@ -1189,6 +1712,22 @@ export interface components {
             /** @description False once the document was deleted or closed to this person. */
             readonly is_available: boolean;
         };
+        Comment: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly author_name: string;
+            readonly text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly is_mine: boolean;
+            /** Format: uuid */
+            readonly anchor: string | null;
+            /** @description The words it is about. */
+            readonly quote: string;
+            /** Format: date-time */
+            readonly resolved_at: string | null;
+            readonly replies: components["schemas"]["Reply"][];
+        };
         Conversation: {
             /** Format: uuid */
             readonly id: string;
@@ -1226,6 +1765,32 @@ export interface components {
             requests: number;
             tokens: number;
         };
+        Deck: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            project_name: string | null;
+            cards: number;
+            due: number;
+            new: number;
+            known: number;
+        };
+        /**
+         * @description * `flowchart` - flowchart
+         *     * `mindmap` - mindmap
+         *     * `architecture` - architecture
+         *     * `process` - process
+         *     * `organization` - organization
+         * @enum {string}
+         */
+        DiagramEnum: "flowchart" | "mindmap" | "architecture" | "process" | "organization";
+        /**
+         * @description * `easy` - easy
+         *     * `medium` - medium
+         *     * `hard` - hard
+         * @enum {string}
+         */
+        DifficultyEnum: "easy" | "medium" | "hard";
         DiscoveredModel: {
             /** Format: uuid */
             provider: string;
@@ -1285,6 +1850,10 @@ export interface components {
             /** @description What the person asking may do with it. */
             readonly level: components["schemas"]["AccessLevelEnum"];
         };
+        ExportRequest: {
+            format: components["schemas"]["FormatEnum"];
+            version?: number | null;
+        };
         FailedJob: {
             /** Format: uuid */
             version: string;
@@ -1295,6 +1864,58 @@ export interface components {
             error?: string;
             /** Format: date-time */
             finished_at?: string | null;
+        };
+        /**
+         * @description * `csv` - csv
+         *     * `docx` - docx
+         *     * `md` - md
+         *     * `pdf` - pdf
+         *     * `pptx` - pptx
+         *     * `txt` - txt
+         *     * `xlsx` - xlsx
+         * @enum {string}
+         */
+        FormatEnum: "csv" | "docx" | "md" | "pdf" | "pptx" | "txt" | "xlsx";
+        GenerateArtifactRequest: {
+            kind: components["schemas"]["ArtifactKindEnum"];
+            prompt: string;
+            /** Format: uuid */
+            project?: string | null;
+            /** @description Leave it out to work without documents. */
+            sources?: components["schemas"]["SourcesRequest"] | null;
+            /** Format: uuid */
+            model?: string | null;
+            options?: components["schemas"]["GenerateOptionsRequest"];
+        };
+        /** @description Each kind of artifact uses only its own. */
+        GenerateOptionsRequest: {
+            style?: components["schemas"]["StyleEnum"] | components["schemas"]["BlankEnum"];
+            length?: components["schemas"]["LengthEnum"];
+            count?: number;
+            theme?: components["schemas"]["ThemeEnum"];
+            diagram?: components["schemas"]["DiagramEnum"];
+            difficulty?: components["schemas"]["DifficultyEnum"] | components["schemas"]["BlankEnum"];
+            /**
+             * Format: uuid
+             * @description The figures of a dashboard.
+             */
+            sheet?: string;
+        };
+        /**
+         * @description * `again` - Again
+         *     * `hard` - Hard
+         *     * `good` - Good
+         *     * `easy` - Easy
+         * @enum {string}
+         */
+        GradeEnum: "again" | "hard" | "good" | "easy";
+        GradedAnswer: {
+            question: string;
+            text: string;
+            choice: number | null;
+            answer: number;
+            is_right: boolean;
+            difficulty: string;
         };
         Grant: {
             principal: components["schemas"]["PrincipalEnum"];
@@ -1352,6 +1973,16 @@ export interface components {
             disk_total_bytes: number;
             database_bytes: number;
         };
+        ImageUploadRequest: {
+            /** Format: binary */
+            file: string;
+        };
+        ImportRequest: {
+            /** Format: binary */
+            file: string;
+            /** Format: uuid */
+            project?: string | null;
+        };
         Instruction: {
             readonly number: number;
             text: string;
@@ -1396,6 +2027,22 @@ export interface components {
             settings: components["schemas"]["RetrievalSettings"];
             failures: components["schemas"]["FailedJob"][];
         };
+        LearningOverview: {
+            due: number;
+            done_today: number;
+            /** @description Days in a row. */
+            streak: number;
+            schedule: components["schemas"]["ScheduleDay"][];
+            decks: components["schemas"]["Deck"][];
+            quizzes: components["schemas"]["Quiz"][];
+        };
+        /**
+         * @description * `short` - short
+         *     * `medium` - medium
+         *     * `long` - long
+         * @enum {string}
+         */
+        LengthEnum: "short" | "medium" | "long";
         Library: {
             /** Format: uuid */
             readonly id: string;
@@ -1571,6 +2218,35 @@ export interface components {
             tokens_out: number;
             median_first_token_ms: number | null;
         };
+        NameVersionRequest: {
+            name: string;
+        };
+        NewArtifactRequest: {
+            kind: components["schemas"]["ArtifactKindEnum"];
+            title: string;
+            /** Format: uuid */
+            project?: string | null;
+            /** @description Leave it out to begin with an empty one. */
+            content?: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: uuid
+             * @description The answer that it was made from.
+             */
+            message?: string;
+        };
+        NewAttemptRequest: {
+            answers: components["schemas"]["AnswerRequest"][];
+        };
+        NewCommentRequest: {
+            text: string;
+            /** Format: uuid */
+            anchor?: string | null;
+            /** Format: uuid */
+            parent?: string | null;
+            quote?: string;
+        };
         /** @description Make the context with `context_for`, which finds out which citations may be opened. */
         Note: {
             /** Format: uuid */
@@ -1654,6 +2330,21 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Activity"][];
+        };
+        PaginatedArtifactBriefList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["ArtifactBrief"][];
         };
         PaginatedAuditLogList: {
             /** @example 123 */
@@ -1823,6 +2514,15 @@ export interface components {
         PasswordChangeRequest: {
             current_password: string;
             new_password: string;
+        };
+        PatchedChangeArtifactRequest: {
+            title?: string;
+            /** Format: uuid */
+            project?: string | null;
+        };
+        PatchedChangeCommentRequest: {
+            text?: string;
+            resolved?: boolean;
         };
         PatchedConversationRequest: {
             /**
@@ -2096,6 +2796,17 @@ export interface components {
             base_url: string;
             is_enabled?: boolean;
         };
+        Quiz: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            project_name: string | null;
+            questions: number;
+            attempts: number;
+            /** Format: date-time */
+            last_at: string | null;
+            best_percent: number | null;
+        };
         /**
          * @description * `auto` - Auto
          *     * `fast` - Fast
@@ -2168,6 +2879,18 @@ export interface components {
             models: components["schemas"]["ModelHealth"][];
             unregistered: components["schemas"]["DiscoveredModel"][];
         };
+        Reply: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly author_name: string;
+            readonly text: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            readonly is_mine: boolean;
+        };
+        RestoreRequest: {
+            revision: number;
+        };
         /**
          * @description * `success` - Signed in
          *     * `failed` - Wrong username or password
@@ -2184,10 +2907,31 @@ export interface components {
             part_tokens?: number;
             section_tokens?: number;
         };
+        ReviewRequest: {
+            card: string;
+            grade: components["schemas"]["GradeEnum"];
+        };
         Role: {
             code: string;
             name: string;
             readonly permissions: string[];
+        };
+        SaveRequest: {
+            content: {
+                [key: string]: unknown;
+            };
+            /** @description The one that the change began from. */
+            revision: number;
+        };
+        Saved: {
+            revision: number;
+            /** Format: date-time */
+            changed_at: string;
+        };
+        ScheduleDay: {
+            /** Format: date */
+            date: string;
+            cards: number;
         };
         /**
          * @description * `user` - One person
@@ -2225,6 +2969,14 @@ export interface components {
         SessionState: {
             user: components["schemas"]["Me"] | null;
         };
+        SlideOptions: {
+            themes: {
+                [key: string]: unknown;
+            }[];
+            layouts: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * @description Without any choice, everything the person can read is searched.
          *
@@ -2253,6 +3005,61 @@ export interface components {
          * @enum {string}
          */
         StepEnum: "check" | "read" | "split" | "index";
+        StudioJob: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly task: components["schemas"]["StudioTaskEnum"];
+            readonly status: components["schemas"]["StudioStatusEnum"];
+            /** @description What is happening now. */
+            readonly step: string;
+            /** @description What the model has written so far. */
+            readonly partial: string;
+            readonly result: {
+                [key: string]: unknown;
+            } | null;
+            readonly error: string;
+            /** Format: uuid */
+            readonly artifact: string | null;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        /**
+         * @description * `queued` - Waiting
+         *     * `running` - Working
+         *     * `done` - Done
+         *     * `failed` - Failed
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        StudioStatusEnum: "queued" | "running" | "done" | "failed" | "cancelled";
+        /**
+         * @description * `create` - Create with AI
+         *     * `assist` - Help with AI
+         *     * `import` - Import a file
+         *     * `export` - Make a file
+         * @enum {string}
+         */
+        StudioTaskEnum: "create" | "assist" | "import" | "export";
+        /**
+         * @description * `` -
+         *     * `report` - report
+         *     * `memo` - memo
+         *     * `letter` - letter
+         *     * `minutes` - minutes
+         *     * `summary` - summary
+         *     * `study_guide` - study_guide
+         * @enum {string}
+         */
+        StyleEnum: "report" | "memo" | "letter" | "minutes" | "summary" | "study_guide";
+        /**
+         * @description * `clear` - clear
+         *     * `harbour` - harbour
+         *     * `paper` - paper
+         *     * `plum` - plum
+         *     * `night` - night
+         * @enum {string}
+         */
+        ThemeEnum: "clear" | "harbour" | "paper" | "plum" | "night";
         UploadRequest: {
             /** Format: binary */
             file: string;
@@ -2314,6 +3121,14 @@ export interface components {
             readonly created_at: string;
             readonly job: components["schemas"]["Job"];
         };
+        /**
+         * @description * `created` - Created
+         *     * `imported` - Imported from a file
+         *     * `edited` - Edited
+         *     * `restored` - Restored from an earlier version
+         * @enum {string}
+         */
+        VersionReasonEnum: "created" | "imported" | "edited" | "restored";
         /**
          * @description * `queued` - Waiting
          *     * `processing` - Being read
@@ -3038,6 +3853,518 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    artifacts_list: {
+        parameters: {
+            query?: {
+                /** @description One or more, separated by commas. */
+                kind?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: string;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedArtifactBriefList"];
+                };
+            };
+        };
+    };
+    artifacts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewArtifactRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Artifact"];
+                };
+            };
+        };
+    };
+    artifacts_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Artifact"];
+                };
+            };
+        };
+    };
+    artifacts_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    artifacts_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChangeArtifactRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Artifact"];
+                };
+            };
+        };
+    };
+    artifacts_assist_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    artifacts_comments_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Comment"][];
+                };
+            };
+        };
+    };
+    artifacts_comments_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewCommentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+        };
+    };
+    artifacts_comments_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    artifacts_comments_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedChangeCommentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Reply"];
+                };
+            };
+        };
+    };
+    artifacts_content_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Saved"];
+                };
+            };
+        };
+    };
+    artifacts_copy_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactBrief"];
+                };
+            };
+        };
+    };
+    artifacts_export_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    artifacts_files_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImageUploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactFile"];
+                };
+            };
+        };
+    };
+    artifacts_files_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    artifacts_versions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactVersion"][];
+                };
+            };
+        };
+    };
+    artifacts_versions_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameVersionRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactVersion"];
+                };
+            };
+        };
+    };
+    artifacts_versions_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtifactVersionContent"];
+                };
+            };
+        };
+    };
+    artifacts_versions_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Artifact"];
+                };
+            };
+        };
+    };
+    artifacts_generate_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateArtifactRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    artifacts_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    artifacts_slide_options_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SlideOptions"];
+                };
             };
         };
     };
@@ -3886,6 +5213,120 @@ export interface operations {
             };
         };
     };
+    learning_decks_reviews_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardProgress"][];
+                };
+            };
+        };
+    };
+    learning_decks_reviews_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardProgress"];
+                };
+            };
+        };
+    };
+    learning_overview_retrieve: {
+        parameters: {
+            query?: {
+                /** @description Minutes ahead of UTC. */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningOverview"];
+                };
+            };
+        };
+    };
+    learning_quizzes_attempts_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attempt"][];
+                };
+            };
+        };
+    };
+    learning_quizzes_attempts_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAttemptRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attempt"];
+                };
+            };
+        };
+    };
     me_preferences_update: {
         parameters: {
             query?: never;
@@ -4549,6 +5990,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Access"];
+                };
+            };
+        };
+    };
+    studio_jobs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    studio_jobs_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudioJob"];
+                };
+            };
+        };
+    };
+    studio_jobs_file_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
         };

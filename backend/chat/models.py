@@ -68,6 +68,7 @@ class Message(BaseModel):
     class Mode(models.TextChoices):
         ASK = "ask", "Answer"
         COMPARE = "compare", "Compare documents"
+        TUTOR = "tutor", "Teach step by step"
 
     class Grounding(models.TextChoices):
         """How far an answer from documents was confirmed. Empty for answers without sources."""

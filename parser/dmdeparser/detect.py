@@ -83,3 +83,12 @@ def check_archive(archive: zipfile.ZipFile):
     packed = sum(item.compress_size for item in items) or 1
     if unpacked > MAX_UNPACKED_BYTES or (unpacked > 50_000_000 and unpacked / packed > MAX_RATIO):
         raise ParseError("This file unpacks to an unreasonable size, so it was refused.")
+
+
+def check_archive_file(path: Path):
+    try:
+        with zipfile.ZipFile(path) as archive:
+            check_archive(archive)
+    except zipfile.BadZipFile as error:
+        # Office stores a password-protected file in an older container, which is no archive.
+        raise ParseError("This file is damaged or protected with a password.") from error

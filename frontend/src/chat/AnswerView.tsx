@@ -1,6 +1,8 @@
 import { BookmarkPlus, Check, Copy, RefreshCw } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { OpenAsDocument } from "@/artifacts/OpenAsDocument";
+import { useCan } from "@/auth/session";
 import { KeepAnswerDialog } from "@/memory/KeepAnswerDialog";
 import { IconButton } from "@/ui/IconButton";
 import { Notice } from "@/ui/State";
@@ -58,6 +60,7 @@ export function AnswerView({ step, conversation, canAct, onRegenerate, onChoose,
   const { copied, copy } = useCopy();
   const [keeping, setKeeping] = useState(false);
   const project = conversation.project ?? null;
+  const canMake = useCan()("artifacts.use");
   const { citations } = message;
   const numbers = useMemo(() => citations.filter((c) => c.is_available).map((c) => c.number), [citations]);
   const openNumber = useCallback(
@@ -104,6 +107,9 @@ export function AnswerView({ step, conversation, canAct, onRegenerate, onChoose,
           <IconButton label="Keep as a note" onClick={() => setKeeping(true)}>
             <BookmarkPlus className="size-4" />
           </IconButton>
+        )}
+        {canMake && message.content && message.status !== "failed" && !conversation.is_temporary && (
+          <OpenAsDocument title={conversation.title ?? ""} text={message.content} citations={citations} project={project} />
         )}
         {canAct && (
           <IconButton label="Answer again with the chosen model" onClick={onRegenerate}>

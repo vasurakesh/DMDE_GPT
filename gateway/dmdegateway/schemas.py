@@ -42,6 +42,8 @@ class GenerateRequest(BaseModel):
     reasoning_level: Literal["fast", "balanced", "deep", "maximum"] | None = None
     # For answers that should stay close to a text. A model set lower than this stays there.
     max_temperature: Annotated[float, Field(ge=0, le=2)] | None = None
+    # The engine may then write nothing but JSON of this shape.
+    json_schema: dict | None = None
     priority: Literal["interactive", "agent", "batch"] = "interactive"
 
 

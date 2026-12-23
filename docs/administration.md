@@ -1,6 +1,6 @@
 # Administration
 
-Run commands in the installation directory, such as `/opt/dmdegpt-0.3.0`.
+Run commands in the installation directory, such as `/opt/dmdegpt-0.4.0`.
 
 ## Accounts and roles
 
@@ -84,6 +84,29 @@ what has been checked. Longer knowledge belongs in a library, where answers can 
 A model gets as many entries as fit in a small part of its context, those that share words with the
 question first. Temporary chats use only the facts about the organization.
 
+## Artifacts and learning
+
+Everyone except read-only users can make artifacts. An artifact is private until its owner moves it to
+a project. Then the members of the project see it, and those who may add contents can change it. A
+link to it works only for them. Two people cannot write in one artifact at the same time: the second
+one is told so, and can keep their changes as a copy.
+
+A new version begins after ten minutes of editing, or when somebody else goes on. Restoring an old
+version keeps the newer ones. What is deleted is removed from the disk after `DMDEGPT_DELETED_ARTIFACT_DAYS`.
+
+Progress with flashcards and quizzes is visible only to the person who learns, also in a project.
+
+| Files | What to know |
+|---|---|
+| Opening Office files, OpenDocument, PDF, CSV, Markdown and text | Animations, SmartArt, macros and some layout are left out. The original file stays available under "More" |
+| Downloading | Word, PowerPoint, Excel, CSV and PDF are made on the server by the converter, pictures of whiteboards in the browser |
+
+The quality of what the AI writes depends on the chat model. Very small models often fail to write
+slides, diagrams or apps, and the application then says that the answer was not usable.
+
+Apps cannot load anything or send what people type into them. They can still show wrong results,
+because an AI model wrote them, so check an app before others rely on it.
+
 ## Settings
 
 Edit `.env`, then run `sudo ./install.sh`. The file explains each setting.
@@ -100,12 +123,13 @@ machine. The search index is included, so nothing has to be indexed again. Model
 included. For a nightly backup, add this to root's crontab:
 
 ```
-0 2 * * * /opt/dmdegpt-0.3.0/backup.sh /mnt/backup-disk
+0 2 * * * /opt/dmdegpt-0.4.0/backup.sh /mnt/backup-disk
 ```
 
 ## Upgrading
 
-1. Make a backup.
+1. Make a backup, and check that 25 GB of disk space are free. If there is less, the installer stops while
+   it loads the images, and the old version keeps running.
 2. Unpack the new bundle next to the old one.
 3. Copy `.env`, `secrets/`, `certs/` and `models/` from the old directory to the new one.
 4. Run `sudo ./install.sh` there. Data stays in Docker volumes and is migrated.
@@ -141,6 +165,8 @@ crash and after the server restarts. An answer that was being written then start
 | "Its oldest messages were left out" | Raise the context size if memory allows |
 | Documents stay at "Waiting" | `ingest-worker`, `parser` or `clamav` is not running, or a large file is ahead |
 | "Document search has not been set up yet" | No embedding model: see the installation manual |
+| AI help or a download in an editor stays at "Waiting for a free place" | `studio-worker` or `converter` is not running, or busy: raise `DMDEGPT_STUDIO_WORKERS` |
+| "Reading this file took too long" for a large Office file | Raise `DMDEGPT_CONVERTER_TIMEOUT_MINUTES` |
 | Searches take many seconds | The reranker runs on the processor: find fewer passages |
 | A scanned page has no or wrong text | Add its language to `DMDEGPT_OCR_LANGUAGES` and upload it again |
 | Sign-in fails with status 400 | The address is not `DMDEGPT_HOSTNAME`: change it in `.env` |

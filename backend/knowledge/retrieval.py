@@ -246,6 +246,31 @@ def whole_documents(user, sources: Sources, budget: int) -> list[Passage] | None
     return passages
 
 
+def spread(user, sources: Sources, budget: int) -> list[Passage]:
+    """Sections from all over long documents, for work on the whole of them, such as a quiz."""
+    versions = readable_documents(user, sources).values("current_version")[:WHOLE_DOCUMENTS]
+    sections = list(
+        DocumentChunk.objects.filter(version__in=versions, parent=None)
+        .select_related("version__document")
+        .order_by("version", "position")
+    )
+    sizes = [estimate_tokens(section.text) + PASSAGE_OVERHEAD for section in sections]
+    step = max(1.0, sum(sizes) / max(1, budget))
+    wanted = [sections[int(n * step)] for n in range(int(len(sections) / step))]
+    parts, passages = _parts_of([section.pk for section in wanted]), []
+    for section in wanted:
+        if not parts[section.pk]:
+            continue
+        passage = Passage(
+            section.version.document, section, parts[section.pk], section.start, section.end
+        )
+        budget -= passage.tokens
+        if budget < 0:
+            break
+        passages.append(passage)
+    return passages
+
+
 def balanced(user, question: str, sources: Sources, budget: int) -> list[Passage]:
     """Passages for a comparison of long documents: an equal share from each of them.
 

@@ -9,7 +9,7 @@ You need two machines: one with internet access to prepare the bundle, and the s
 - Without a GPU, use only small models, for trying things out. For real use, plan an NVIDIA GPU
   with enough memory for the model file plus its context.
 - Memory: 16 GB for the services, plus what the chat model needs. Reading documents alone may
-  use 8 GB (`PARSER_MEMORY_GB`).
+  use 8 GB (`PARSER_MEMORY_GB`), and making Office files 4 GB (`CONVERTER_MEMORY_GB`).
 - Free disk space: 40 GB, plus the chat model twice (the file, and the copy inside Ollama), plus
   about three times the size of the documents that people will upload.
 
@@ -18,7 +18,7 @@ You need two machines: one with internet access to prepare the bundle, and the s
 You need Docker and a copy of this repository.
 
 ```sh
-scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.3.0.tar
+scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.4.0.tar
 scripts/download-search-models.sh       # two small models for searching in documents, 1.3 GB
 scripts/download-host-packages.sh       # only if the server does not have Docker yet
 ```
@@ -41,9 +41,9 @@ step has not been tested by us yet, because our test machine has no GPU.
 ## 3. Install DMDEGPT
 
 ```sh
-sha256sum --check dmdegpt-0.3.0.tar.sha256
-sudo tar -xf dmdegpt-0.3.0.tar -C /opt
-cd /opt/dmdegpt-0.3.0
+sha256sum --check dmdegpt-0.4.0.tar.sha256
+sudo tar -xf dmdegpt-0.4.0.tar -C /opt
+cd /opt/dmdegpt-0.4.0
 sudo ./install.sh --hostname dmdegpt.example.lan --admin yourname
 ```
 

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: DMDEGPT API
-  version: 0.3.0
+  version: 0.4.0
 paths:
   /api/admin/audit:
     get:
@@ -716,6 +716,558 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/artifacts:
+    get:
+      operationId: artifacts_list
+      description: Everything that a person made or can open in their projects, newest
+        first.
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: One or more, separated by commas.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedArtifactBriefList'
+          description: ''
+    post:
+      operationId: artifacts_create
+      description: Everything that a person made or can open in their projects, newest
+        first.
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewArtifactRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          description: ''
+  /api/artifacts/{id}:
+    get:
+      operationId: artifacts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          description: ''
+    patch:
+      operationId: artifacts_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeArtifactRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          description: ''
+    delete:
+      operationId: artifacts_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/artifacts/{id}/assist:
+    post:
+      operationId: artifacts_assist_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/artifacts/{id}/comments:
+    get:
+      operationId: artifacts_comments_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+          description: ''
+    post:
+      operationId: artifacts_comments_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewCommentRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reply'
+          description: ''
+  /api/artifacts/{id}/comments/{comment}:
+    patch:
+      operationId: artifacts_comments_partial_update
+      parameters:
+      - in: path
+        name: comment
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChangeCommentRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reply'
+          description: ''
+    delete:
+      operationId: artifacts_comments_destroy
+      parameters:
+      - in: path
+        name: comment
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/artifacts/{id}/content:
+    put:
+      operationId: artifacts_content_update
+      description: The editors save here every few seconds.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Saved'
+          description: ''
+  /api/artifacts/{id}/copy:
+    post:
+      operationId: artifacts_copy_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactBrief'
+          description: ''
+  /api/artifacts/{id}/export:
+    post:
+      operationId: artifacts_export_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExportRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/artifacts/{id}/files:
+    post:
+      operationId: artifacts_files_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUploadRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactFile'
+          description: ''
+  /api/artifacts/{id}/files/{file}:
+    get:
+      operationId: artifacts_files_retrieve
+      description: A picture to show, or the original file as a download.
+      parameters:
+      - in: path
+        name: file
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/artifacts/{id}/versions:
+    get:
+      operationId: artifacts_versions_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ArtifactVersion'
+          description: ''
+    post:
+      operationId: artifacts_versions_create
+      description: Keep the present state under a name.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameVersionRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactVersion'
+          description: ''
+  /api/artifacts/{id}/versions/{number}:
+    get:
+      operationId: artifacts_versions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArtifactVersionContent'
+          description: ''
+  /api/artifacts/{id}/versions/{number}/restore:
+    post:
+      operationId: artifacts_versions_restore_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Artifact'
+          description: ''
+  /api/artifacts/generate:
+    post:
+      operationId: artifacts_generate_create
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateArtifactRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/artifacts/import:
+    post:
+      operationId: artifacts_import_create
+      description: Open a file from Office for editing. The file itself is kept beside
+        the artifact.
+      tags:
+      - artifacts
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/artifacts/slide-options:
+    get:
+      operationId: artifacts_slide_options_retrieve
+      tags:
+      - artifacts
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlideOptions'
+          description: ''
   /api/auth/login:
     post:
       operationId: auth_login_create
@@ -1598,6 +2150,125 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedSectionList'
           description: ''
+  /api/learning/decks/{id}/reviews:
+    get:
+      operationId: learning_decks_reviews_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - learning
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CardProgress'
+          description: ''
+    post:
+      operationId: learning_decks_reviews_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - learning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardProgress'
+          description: ''
+  /api/learning/overview:
+    get:
+      operationId: learning_overview_retrieve
+      description: What is due, and how it is going.
+      parameters:
+      - in: query
+        name: offset
+        schema:
+          type: integer
+        description: Minutes ahead of UTC.
+      tags:
+      - learning
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningOverview'
+          description: ''
+  /api/learning/quizzes/{id}/attempts:
+    get:
+      operationId: learning_quizzes_attempts_list
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - learning
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attempt'
+          description: ''
+    post:
+      operationId: learning_quizzes_attempts_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - learning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewAttemptRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attempt'
+          description: ''
   /api/me/preferences:
     put:
       operationId: me_preferences_update
@@ -2267,6 +2938,72 @@ paths:
               schema:
                 $ref: '#/components/schemas/Access'
           description: ''
+  /api/studio/jobs/{id}:
+    get:
+      operationId: studio_jobs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - studio
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/studio/jobs/{id}/cancel:
+    post:
+      operationId: studio_jobs_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - studio
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudioJob'
+          description: ''
+  /api/studio/jobs/{id}/file:
+    get:
+      operationId: studio_jobs_file_retrieve
+      description: The finished file, for a day. Access to the artifact is checked
+        again.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - studio
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+          description: ''
 components:
   schemas:
     Access:
@@ -2297,7 +3034,39 @@ components:
             $ref: '#/components/schemas/GrantRequest'
       required:
       - grants
-    ActionEnum:
+    Activity:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        actor_name:
+          type: string
+          readOnly: true
+          default: ''
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ActivityActionEnum'
+          readOnly: true
+        action_text:
+          type: string
+          readOnly: true
+        subject:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - action_text
+      - actor_name
+      - created_at
+      - id
+      - subject
+    ActivityActionEnum:
       enum:
       - created
       - changed
@@ -2315,6 +3084,9 @@ components:
       - note_added
       - note_changed
       - note_deleted
+      - artifact_added
+      - artifact_changed
+      - artifact_deleted
       - memory_added
       - memory_changed
       - memory_deleted
@@ -2336,49 +3108,22 @@ components:
         * `note_added` - added the note
         * `note_changed` - changed the note
         * `note_deleted` - deleted the note
+        * `artifact_added` - added
+        * `artifact_changed` - changed
+        * `artifact_deleted` - deleted
         * `memory_added` - added to the memory
         * `memory_changed` - changed the memory
         * `memory_deleted` - removed something from the memory
-    Activity:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        actor_name:
-          type: string
-          readOnly: true
-          default: ''
-        action:
-          allOf:
-          - $ref: '#/components/schemas/ActionEnum'
-          readOnly: true
-        action_text:
-          type: string
-          readOnly: true
-        subject:
-          type: string
-          readOnly: true
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-      required:
-      - action
-      - action_text
-      - actor_name
-      - created_at
-      - id
-      - subject
     AnswerModeEnum:
       enum:
       - ask
       - compare
+      - tutor
       type: string
       description: |-
         * `ask` - Answer
         * `compare` - Compare documents
+        * `tutor` - Teach step by step
     AnswerOptionsRequest:
       type: object
       properties:
@@ -2390,6 +3135,266 @@ components:
           allOf:
           - $ref: '#/components/schemas/ReasoningChoiceEnum'
           default: auto
+    AnswerRequest:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 40
+        choice:
+          type: integer
+          nullable: true
+          description: Null when it was left out.
+      required:
+      - choice
+      - question
+    Artifact:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ArtifactKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the content was last saved.
+        content:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        changed_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        can_edit:
+          type: boolean
+          readOnly: true
+        is_owner:
+          type: boolean
+          readOnly: true
+        original:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The file that it was imported from.
+      required:
+      - can_edit
+      - changed_at
+      - changed_by_name
+      - content
+      - created_at
+      - id
+      - is_owner
+      - kind
+      - original
+      - owner_name
+      - project
+      - project_name
+      - revision
+      - title
+    ArtifactBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ArtifactKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        changed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          description: When the content was last saved.
+      required:
+      - changed_at
+      - created_at
+      - id
+      - kind
+      - owner_name
+      - project
+      - project_name
+      - title
+    ArtifactFile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        media_type:
+          type: string
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+      required:
+      - id
+      - media_type
+      - name
+      - size
+    ArtifactKindEnum:
+      enum:
+      - document
+      - slides
+      - sheet
+      - whiteboard
+      - dashboard
+      - app
+      - cards
+      - quiz
+      type: string
+      description: |-
+        * `document` - Document
+        * `slides` - Presentation
+        * `sheet` - Spreadsheet
+        * `whiteboard` - Whiteboard
+        * `dashboard` - Dashboard
+        * `app` - App
+        * `cards` - Flashcards
+        * `quiz` - Quiz
+    ArtifactVersion:
+      type: object
+      properties:
+        number:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          description: Given by a person, to keep it.
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/VersionReasonEnum'
+          readOnly: true
+        restored_from:
+          type: integer
+          readOnly: true
+          nullable: true
+        by_ai:
+          type: boolean
+          readOnly: true
+          description: An AI model wrote the content.
+        author_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - author_name
+      - by_ai
+      - created_at
+      - name
+      - number
+      - reason
+      - restored_from
+      - updated_at
+    ArtifactVersionContent:
+      type: object
+      properties:
+        number:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          description: Given by a person, to keep it.
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/VersionReasonEnum'
+          readOnly: true
+        restored_from:
+          type: integer
+          readOnly: true
+          nullable: true
+        by_ai:
+          type: boolean
+          readOnly: true
+          description: An AI model wrote the content.
+        author_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        content:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+      required:
+      - author_name
+      - by_ai
+      - content
+      - created_at
+      - name
+      - number
+      - reason
+      - restored_from
+      - updated_at
     AskRequest:
       type: object
       properties:
@@ -2433,6 +3438,101 @@ components:
       - answer
       - conversation
       - question
+    AssistActionEnum:
+      enum:
+      - analyze
+      - change
+      - continue
+      - custom
+      - diagram
+      - expand
+      - format
+      - formula
+      - grammar
+      - more
+      - rewrite
+      - shorten
+      - slide
+      - summarize
+      - tone
+      - translate
+      - widgets
+      type: string
+      description: |-
+        * `analyze` - analyze
+        * `change` - change
+        * `continue` - continue
+        * `custom` - custom
+        * `diagram` - diagram
+        * `expand` - expand
+        * `format` - format
+        * `formula` - formula
+        * `grammar` - grammar
+        * `more` - more
+        * `rewrite` - rewrite
+        * `shorten` - shorten
+        * `slide` - slide
+        * `summarize` - summarize
+        * `tone` - tone
+        * `translate` - translate
+        * `widgets` - widgets
+    AssistRequest:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/AssistActionEnum'
+        text:
+          type: string
+          default: ''
+          description: Markdown.
+          maxLength: 200000
+        instruction:
+          type: string
+          default: ''
+          maxLength: 8000
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/SourcesRequest'
+          nullable: true
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        options:
+          type: object
+          additionalProperties: {}
+          description: rows, area and cell of a spreadsheet; layout, diagram, data,
+            count, difficulty.
+      required:
+      - action
+    Attempt:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        right:
+          type: integer
+          readOnly: true
+        total:
+          type: integer
+          readOnly: true
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/GradedAnswer'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - answers
+      - created_at
+      - id
+      - right
+      - total
     AuditLog:
       type: object
       properties:
@@ -2498,6 +3598,34 @@ components:
     BlankEnum:
       enum:
       - ''
+    CardProgress:
+      type: object
+      properties:
+        card:
+          type: string
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+        interval_days:
+          type: number
+          format: double
+          readOnly: true
+        repetitions:
+          type: integer
+          readOnly: true
+          description: Right answers in a row.
+        lapses:
+          type: integer
+          readOnly: true
+          description: How often it was forgotten.
+      required:
+      - card
+      - due_at
+      - interval_days
+      - lapses
+      - repetitions
     Change:
       type: object
       properties:
@@ -2649,6 +3777,55 @@ components:
       - page
       - quote
       - title
+    Comment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_mine:
+          type: boolean
+          readOnly: true
+        anchor:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        quote:
+          type: string
+          readOnly: true
+          description: The words it is about.
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reply'
+          readOnly: true
+      required:
+      - anchor
+      - author_name
+      - created_at
+      - id
+      - is_mine
+      - quote
+      - replies
+      - resolved_at
+      - text
     Conversation:
       type: object
       properties:
@@ -2722,6 +3899,57 @@ components:
       - day
       - requests
       - tokens
+    Deck:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        project_name:
+          type: string
+          nullable: true
+        cards:
+          type: integer
+        due:
+          type: integer
+        new:
+          type: integer
+        known:
+          type: integer
+      required:
+      - cards
+      - due
+      - id
+      - known
+      - new
+      - project_name
+      - title
+    DiagramEnum:
+      enum:
+      - flowchart
+      - mindmap
+      - architecture
+      - process
+      - organization
+      type: string
+      description: |-
+        * `flowchart` - flowchart
+        * `mindmap` - mindmap
+        * `architecture` - architecture
+        * `process` - process
+        * `organization` - organization
+    DifficultyEnum:
+      enum:
+      - easy
+      - medium
+      - hard
+      type: string
+      description: |-
+        * `easy` - easy
+        * `medium` - medium
+        * `hard` - hard
     DiscoveredModel:
       type: object
       properties:
@@ -2900,6 +4128,16 @@ components:
       - title
       - updated_at
       - versions
+    ExportRequest:
+      type: object
+      properties:
+        format:
+          $ref: '#/components/schemas/FormatEnum'
+        version:
+          type: integer
+          nullable: true
+      required:
+      - format
     FailedJob:
       type: object
       properties:
@@ -2927,6 +4165,112 @@ components:
       - step_name
       - title
       - version
+    FormatEnum:
+      enum:
+      - csv
+      - docx
+      - md
+      - pdf
+      - pptx
+      - txt
+      - xlsx
+      type: string
+      description: |-
+        * `csv` - csv
+        * `docx` - docx
+        * `md` - md
+        * `pdf` - pdf
+        * `pptx` - pptx
+        * `txt` - txt
+        * `xlsx` - xlsx
+    GenerateArtifactRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ArtifactKindEnum'
+        prompt:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/SourcesRequest'
+          nullable: true
+          description: Leave it out to work without documents.
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        options:
+          $ref: '#/components/schemas/GenerateOptionsRequest'
+      required:
+      - kind
+      - prompt
+    GenerateOptionsRequest:
+      type: object
+      description: Each kind of artifact uses only its own.
+      properties:
+        style:
+          oneOf:
+          - $ref: '#/components/schemas/StyleEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        length:
+          $ref: '#/components/schemas/LengthEnum'
+        count:
+          type: integer
+          maximum: 40
+          minimum: 1
+        theme:
+          $ref: '#/components/schemas/ThemeEnum'
+        diagram:
+          $ref: '#/components/schemas/DiagramEnum'
+        difficulty:
+          oneOf:
+          - $ref: '#/components/schemas/DifficultyEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        sheet:
+          type: string
+          format: uuid
+          description: The figures of a dashboard.
+    GradeEnum:
+      enum:
+      - again
+      - hard
+      - good
+      - easy
+      type: string
+      description: |-
+        * `again` - Again
+        * `hard` - Hard
+        * `good` - Good
+        * `easy` - Easy
+    GradedAnswer:
+      type: object
+      properties:
+        question:
+          type: string
+        text:
+          type: string
+        choice:
+          type: integer
+          nullable: true
+        answer:
+          type: integer
+        is_right:
+          type: boolean
+        difficulty:
+          type: string
+      required:
+      - answer
+      - choice
+      - difficulty
+      - is_right
+      - question
+      - text
     Grant:
       type: object
       properties:
@@ -3074,6 +4418,26 @@ components:
       - disk_used_bytes
       - memory_total_bytes
       - memory_used_bytes
+    ImageUploadRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+    ImportRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        project:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - file
     Instruction:
       type: object
       properties:
@@ -3200,6 +4564,45 @@ components:
       - to_reindex
       - vectors
       - waiting
+    LearningOverview:
+      type: object
+      properties:
+        due:
+          type: integer
+        done_today:
+          type: integer
+        streak:
+          type: integer
+          description: Days in a row.
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScheduleDay'
+        decks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Deck'
+        quizzes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quiz'
+      required:
+      - decks
+      - done_today
+      - due
+      - quizzes
+      - schedule
+      - streak
+    LengthEnum:
+      enum:
+      - short
+      - medium
+      - long
+      type: string
+      description: |-
+        * `short` - short
+        * `medium` - medium
+        * `long` - long
     Library:
       type: object
       properties:
@@ -3657,6 +5060,68 @@ components:
       - requests
       - tokens_in
       - tokens_out
+    NameVersionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+      - name
+    NewArtifactRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/ArtifactKindEnum'
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        content:
+          type: object
+          additionalProperties: {}
+          description: Leave it out to begin with an empty one.
+        message:
+          type: string
+          format: uuid
+          description: The answer that it was made from.
+      required:
+      - kind
+      - title
+    NewAttemptRequest:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnswerRequest'
+      required:
+      - answers
+    NewCommentRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        anchor:
+          type: string
+          format: uuid
+          nullable: true
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+        quote:
+          type: string
+          maxLength: 300
+      required:
+      - text
     Note:
       type: object
       description: Make the context with `context_for`, which finds out which citations
@@ -3868,6 +5333,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Activity'
+    PaginatedArtifactBriefList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArtifactBrief'
     PaginatedAuditLogList:
       type: object
       required:
@@ -4135,6 +5623,26 @@ components:
       required:
       - current_password
       - new_password
+    PatchedChangeArtifactRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        project:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedChangeCommentRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 4000
+        resolved:
+          type: boolean
     PatchedConversationRequest:
       type: object
       properties:
@@ -4734,6 +6242,36 @@ components:
       - base_url
       - kind
       - name
+    Quiz:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        project_name:
+          type: string
+          nullable: true
+        questions:
+          type: integer
+        attempts:
+          type: integer
+        last_at:
+          type: string
+          format: date-time
+          nullable: true
+        best_percent:
+          type: integer
+          nullable: true
+      required:
+      - attempts
+      - best_percent
+      - id
+      - last_at
+      - project_name
+      - questions
+      - title
     ReasoningChoiceEnum:
       enum:
       - auto
@@ -4900,6 +6438,39 @@ components:
       - models
       - providers
       - unregistered
+    Reply:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        author_name:
+          type: string
+          readOnly: true
+        text:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_mine:
+          type: boolean
+          readOnly: true
+      required:
+      - author_name
+      - created_at
+      - id
+      - is_mine
+      - text
+    RestoreRequest:
+      type: object
+      properties:
+        revision:
+          type: integer
+      required:
+      - revision
     ResultEnum:
       enum:
       - success
@@ -4936,6 +6507,18 @@ components:
           type: integer
           maximum: 6000
           minimum: 300
+    ReviewRequest:
+      type: object
+      properties:
+        card:
+          type: string
+          minLength: 1
+          maxLength: 40
+        grade:
+          $ref: '#/components/schemas/GradeEnum'
+      required:
+      - card
+      - grade
     Role:
       type: object
       properties:
@@ -4955,6 +6538,40 @@ components:
       - code
       - name
       - permissions
+    SaveRequest:
+      type: object
+      properties:
+        content:
+          type: object
+          additionalProperties: {}
+        revision:
+          type: integer
+          description: The one that the change began from.
+      required:
+      - content
+      - revision
+    Saved:
+      type: object
+      properties:
+        revision:
+          type: integer
+        changed_at:
+          type: string
+          format: date-time
+      required:
+      - changed_at
+      - revision
+    ScheduleDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        cards:
+          type: integer
+      required:
+      - cards
+      - date
     ScopeEnum:
       enum:
       - user
@@ -5060,6 +6677,22 @@ components:
           nullable: true
       required:
       - user
+    SlideOptions:
+      type: object
+      properties:
+        themes:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        layouts:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - layouts
+      - themes
     Sources:
       type: object
       description: |-
@@ -5122,6 +6755,107 @@ components:
         * `read` - Reading text and pages
         * `split` - Splitting into passages
         * `index` - Adding to the search index
+    StudioJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        task:
+          allOf:
+          - $ref: '#/components/schemas/StudioTaskEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StudioStatusEnum'
+          readOnly: true
+        step:
+          type: string
+          readOnly: true
+          description: What is happening now.
+        partial:
+          type: string
+          readOnly: true
+          description: What the model has written so far.
+        result:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          nullable: true
+        error:
+          type: string
+          readOnly: true
+        artifact:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - artifact
+      - created_at
+      - error
+      - id
+      - partial
+      - result
+      - status
+      - step
+      - task
+    StudioStatusEnum:
+      enum:
+      - queued
+      - running
+      - done
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `queued` - Waiting
+        * `running` - Working
+        * `done` - Done
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+    StudioTaskEnum:
+      enum:
+      - create
+      - assist
+      - import
+      - export
+      type: string
+      description: |-
+        * `create` - Create with AI
+        * `assist` - Help with AI
+        * `import` - Import a file
+        * `export` - Make a file
+    StyleEnum:
+      enum:
+      - report
+      - memo
+      - letter
+      - minutes
+      - summary
+      - study_guide
+      type: string
+      description: "* `` - \n* `report` - report\n* `memo` - memo\n* `letter` - letter\n*
+        `minutes` - minutes\n* `summary` - summary\n* `study_guide` - study_guide"
+    ThemeEnum:
+      enum:
+      - clear
+      - harbour
+      - paper
+      - plum
+      - night
+      type: string
+      description: |-
+        * `clear` - clear
+        * `harbour` - harbour
+        * `paper` - paper
+        * `plum` - plum
+        * `night` - night
     UploadRequest:
       type: object
       properties:
@@ -5313,6 +7047,18 @@ components:
       - page_count
       - size_bytes
       - status
+    VersionReasonEnum:
+      enum:
+      - created
+      - imported
+      - edited
+      - restored
+      type: string
+      description: |-
+        * `created` - Created
+        * `imported` - Imported from a file
+        * `edited` - Edited
+        * `restored` - Restored from an earlier version
     VersionStatusEnum:
       enum:
       - queued

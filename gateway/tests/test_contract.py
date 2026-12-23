@@ -113,6 +113,14 @@ async def test_a_request_can_only_lower_the_temperature(gateway, engine):
         assert sent.get("options", sent)["temperature"] == expected
 
 
+async def test_a_request_can_ask_for_json_of_one_shape(gateway, engine):
+    schema = {"type": "object", "properties": {"title": {"type": "string"}}}
+    await generate(gateway, json_schema=schema)
+    assert engine.shape(engine.requests[-1]) == schema
+    await generate(gateway)
+    assert engine.shape(engine.requests[-1]) is None
+
+
 async def test_disconnecting_stops_the_engine_and_frees_the_slot(gateway, engine):
     engine.mode = "slow"
     async with gateway.stream("POST", "/v1/generate", json=question()) as response:

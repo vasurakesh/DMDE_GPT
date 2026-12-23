@@ -92,6 +92,9 @@ class FakeOllama(Engine):
     def limits(self, body):
         return body["options"]["num_ctx"], body["options"]["num_predict"]
 
+    def shape(self, body):
+        return body.get("format")
+
     def piece(self, kind, text):
         key = "thinking" if kind == "reasoning" else "content"
         return json.dumps({"message": {"role": "assistant", key: text}, "done": False}) + "\n"
@@ -144,6 +147,9 @@ class FakeVllm(Engine):
 
     def limits(self, body):
         return None, body["max_tokens"]
+
+    def shape(self, body):
+        return body.get("response_format", {}).get("json_schema", {}).get("schema")
 
     def _sse(self, data):
         return f"data: {json.dumps(data)}\n\n"

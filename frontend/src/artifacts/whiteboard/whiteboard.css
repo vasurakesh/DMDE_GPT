@@ -1,0 +1,8 @@
+/* These lead to addresses outside, which nobody can reach from here. */
+.whiteboard :is(.HelpDialog__header, .library-menu-browse-button, [data-testid="toolbar-embeddable"], .default-sidebar-trigger, .encrypted-icon) {
+  display: none !important;
+}
+.whiteboard .excalidraw {
+  --color-primary: var(--accent);
+  --ui-font: "Inter Variable", sans-serif;
+}
