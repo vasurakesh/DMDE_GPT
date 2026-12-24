@@ -95,3 +95,10 @@ jobs:
           for image in $(sed -nE 's/^ *image: ([^$]+)$/\1/p' deploy/compose.yaml); do docker pull --quiet "$image"; done
           echo "first long password" | deploy/install.sh --hostname localhost --admin root
           deploy/verify-offline.sh
+      - name: Refuse to install over a database whose passwords are missing
+        run: |
+          sudo mv deploy/secrets deploy/secrets.away
+          if deploy/install.sh --hostname localhost >refused.txt 2>&1; then cat refused.txt; exit 1; fi
+          grep "already has a DMDEGPT database" refused.txt
+          test ! -e deploy/secrets
+          sudo mv deploy/secrets.away deploy/secrets
