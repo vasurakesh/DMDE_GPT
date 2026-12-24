@@ -120,7 +120,9 @@ the right "Use agents" can start one. Read-only users cannot.
 | Change or delete something that exists | It always asks first |
 
 An approval counts once, for exactly what was shown. If the document changed in the meantime, nothing
-happens. A question without an answer counts as a no after `DMDEGPT_APPROVAL_DAYS`. Agents cannot
+happens. Under each answer the chat lists what was made or changed and what was not allowed. That list
+comes from the server, so rely on it when the text of a small model says something else. A question
+without an answer counts as a no after `DMDEGPT_APPROVAL_DAYS`. Agents cannot
 send messages, publish, or reach other systems: there is no tool for it.
 
 **Administration, Agents** changes the instructions and tools of agents, turns them off, and adds new
@@ -182,7 +184,7 @@ sudo "$NEW/install.sh"
 
 The data stays in Docker volumes and is migrated. The database keeps the passwords that it was made
 with, so the new version needs the old `secrets/`. Without them the installer stops before it changes
-anything.
+anything. When the new version works, the old directory can be deleted, except for its `backups/`.
 
 Upgrade the sandbox machine too, if you have one: unpack its new bundle there, copy `.env`, `secrets` and
 `access` from its old directory, and run its `install.sh` with the same address.

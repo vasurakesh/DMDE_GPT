@@ -113,6 +113,17 @@ fi
 chown 101 certs/server.key 2>/dev/null || chmod 444 certs/server.key
 
 say "Starting the services"
+# Docker Compose leaves a service alone when only the directory is new. It would go on using the
+# secrets in the directory of the old version, and fail once somebody deletes that.
+stale=()
+for service in $(compose config --services | grep -xE "postgres|valkey|qdrant|ollama"); do
+  from=$(docker ps --all --filter label=com.docker.compose.project=dmdegpt --filter "label=com.docker.compose.service=$service" \
+    --format '{{.Label "com.docker.compose.project.working_dir"}}' | head -1)
+  if [ -n "$from" ] && [ "$from" != "$PWD" ]; then stale+=("$service"); fi
+done
+if [ ${#stale[@]} -gt 0 ]; then
+  compose up --detach --wait --wait-timeout 300 --no-deps --force-recreate "${stale[@]}"
+fi
 compose up --detach --wait --wait-timeout 300 --remove-orphans
 
 if [ -n "$remote" ]; then
