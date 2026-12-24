@@ -24,6 +24,23 @@ say "Checking this server"
 docker compose version >/dev/null 2>&1 || fail "Install Docker Engine with the Compose plugin first."
 command -v openssl >/dev/null || fail "Install openssl first."
 
+# The database keeps the passwords that it was made with. New ones would lock DMDEGPT out of it.
+if [ ! -f secrets/db_owner_password ] && docker volume inspect dmdegpt_postgres >/dev/null 2>&1; then
+  # Every version makes the web container again, so it names the directory that was used last.
+  old=$(docker ps --all --filter label=com.docker.compose.project=dmdegpt \
+    --filter label=com.docker.compose.service=web \
+    --format '{{.Label "com.docker.compose.project.working_dir"}}' | grep -vxF "$PWD" | head -1 || true)
+  old=${old:-/path/to/the/old/directory}
+  fail "This server already has a DMDEGPT database, but its passwords are not in $PWD.
+Nothing was changed. To upgrade, make a backup, copy the settings of the old installation, and start again:
+
+  sudo $old/backup.sh
+  sudo cp -a $old/.env $old/secrets $old/certs $old/models $PWD/
+  sudo $PWD/install.sh
+
+The section Upgrading in docs/administration.md says more."
+fi
+
 if [ -f SHA256SUMS ]; then
   say "Checking the files of this release"
   sha256sum --quiet --check SHA256SUMS || fail "Some files are damaged or changed. Copy the bundle again."

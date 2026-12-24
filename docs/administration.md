@@ -128,11 +128,28 @@ included. For a nightly backup, add this to root's crontab:
 
 ## Upgrading
 
-1. Make a backup, and check that 25 GB of disk space are free. If there is less, the installer stops while
-   it loads the images, and the old version keeps running.
+1. Check that 25 GB of disk space are free. If there is less, the installer stops while it loads the
+   images, and the old version keeps running.
 2. Unpack the new bundle next to the old one.
-3. Copy `.env`, `secrets/`, `certs/` and `models/` from the old directory to the new one.
-4. Run `sudo ./install.sh` there. Data stays in Docker volumes and is migrated.
+3. Make a backup, copy the settings, keys, certificates and models from the old directory to the new
+   one, and start the installer there, without `--hostname` and `--admin`:
+
+```sh
+OLD=/opt/dmdegpt-0.3.0
+NEW=/opt/dmdegpt-0.4.0
+sudo "$OLD/backup.sh"
+sudo cp -a "$OLD/.env" "$OLD/secrets" "$OLD/certs" "$OLD/models" "$NEW/"
+sudo "$NEW/install.sh"
+```
+
+The data stays in Docker volumes and is migrated. The database keeps the passwords that it was made
+with, so the new version needs the old `secrets/`. Without them the installer stops before it changes
+anything.
+
+If the old directory is lost, take the settings and keys from a backup:
+`sudo tar -xzf BACKUP.tar.gz -C "$NEW" ./.env ./secrets ./certs`. To start again with an empty
+system instead, `sudo docker compose down --volumes` in the new directory deletes all accounts, chats,
+documents and models for good.
 
 To go back, restore the backup with the old version's `restore.sh`.
 
