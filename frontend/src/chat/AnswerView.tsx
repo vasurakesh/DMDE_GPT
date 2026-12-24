@@ -84,7 +84,7 @@ export function AnswerView({ step, conversation, canAct, onRegenerate, onChoose,
   const details = [message.model_name, LEVELS[message.reasoning_level ?? ""]].filter(Boolean).join(", ");
   return (
     <article aria-label="Answer">
-      {message.run && <RunDone id={message.run} />}
+      {message.run && <RunDone id={message.run} changes={message.changes} />}
       <Reasoning text={message.reasoning} thinking={false} />
       {message.content && <Markdown text={message.content} citations={numbers} onCitation={openNumber} />}
       <CitationList citations={citations} onOpen={onCitation} />

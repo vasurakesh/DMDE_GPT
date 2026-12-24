@@ -207,3 +207,10 @@
 .hljs-deletion {
   color: var(--danger);
 }
+
+/* The steps of a workflow bring their own frame. */
+.react-flow {
+  --xy-node-border: none;
+  --xy-node-color: inherit;
+  --xy-edge-stroke: var(--muted);
+}

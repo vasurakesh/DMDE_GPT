@@ -4252,6 +4252,38 @@ components:
       - description
       - id
       - name
+    AgentChange:
+      type: object
+      properties:
+        step:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: The name of the tool.
+        detail:
+          type: string
+        status:
+          $ref: '#/components/schemas/AgentChangeStatusEnum'
+      required:
+      - detail
+      - status
+      - step
+      - title
+    AgentChangeStatusEnum:
+      enum:
+      - done
+      - failed
+      - refused
+      - declined
+      - interrupted
+      type: string
+      description: |-
+        * `done` - done
+        * `failed` - failed
+        * `refused` - refused
+        * `declined` - declined
+        * `interrupted` - interrupted
     AnalysisEnum:
       enum:
       - summary
@@ -6362,11 +6394,19 @@ components:
           nullable: true
           readOnly: true
           description: The run of the agent that answers.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentChange'
+          readOnly: true
+          description: What the agent made or changed, or was not allowed to, whatever
+            its text says.
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - changes
       - citations
       - content
       - context_trimmed

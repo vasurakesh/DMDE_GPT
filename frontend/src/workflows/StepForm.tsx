@@ -103,6 +103,9 @@ export function StepForm(props: Props) {
         <>
           <Arrows {...props} branch="yes" label="If yes, go to" />
           <Arrows {...props} branch="no" label="If no, go to" />
+          <p className="text-muted text-xs">
+            A step runs when at least one arrow that was taken leads to it. Steps on the other way are skipped.
+          </p>
         </>
       ) : (
         step.type !== "output" && <Arrows {...props} branch="" label="Then go to" />

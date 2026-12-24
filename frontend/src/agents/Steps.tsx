@@ -3,13 +3,13 @@ import { Link } from "react-router";
 
 import type { Run, RunStep } from "./queries";
 
-const STATES: Record<RunStep["status"], { Icon: typeof Check; color: string; label: string }> = {
+export const STATES: Record<RunStep["status"], { Icon: typeof Check; color: string; label: string }> = {
   asking: { Icon: CircleHelp, color: "text-warning", label: "Waits for your answer" },
   running: { Icon: LoaderCircle, color: "text-accent animate-spin", label: "Working" },
   done: { Icon: Check, color: "text-accent", label: "Done" },
   failed: { Icon: TriangleAlert, color: "text-warning", label: "Did not work" },
   refused: { Icon: Ban, color: "text-danger", label: "Not allowed" },
-  declined: { Icon: X, color: "text-muted", label: "You said no" },
+  declined: { Icon: X, color: "text-muted", label: "You did not allow it" },
   interrupted: { Icon: TriangleAlert, color: "text-warning", label: "Interrupted" },
 };
 

@@ -2016,6 +2016,23 @@ export interface components {
             /** @description When to choose it. The orchestrator reads this. */
             readonly description: string;
         };
+        AgentChange: {
+            /** Format: uuid */
+            step: string;
+            /** @description The name of the tool. */
+            title: string;
+            detail: string;
+            status: components["schemas"]["AgentChangeStatusEnum"];
+        };
+        /**
+         * @description * `done` - done
+         *     * `failed` - failed
+         *     * `refused` - refused
+         *     * `declined` - declined
+         *     * `interrupted` - interrupted
+         * @enum {string}
+         */
+        AgentChangeStatusEnum: "done" | "failed" | "refused" | "declined" | "interrupted";
         /**
          * @description * `summary` - summary
          *     * `topics` - topics
@@ -2874,6 +2891,8 @@ export interface components {
              * @description The run of the agent that answers.
              */
             readonly run: string | null;
+            /** @description What the agent made or changed, or was not allowed to, whatever its text says. */
+            readonly changes: components["schemas"]["AgentChange"][];
             /** Format: date-time */
             readonly created_at: string;
         };

@@ -269,6 +269,8 @@ def _report(job, writer, state, findings):
         ]
         text = writer.text(messages, temperature=0.3, whole=False)
         text = re.sub(r"\A\s*#{1,6} .*\n", "", f"{text}\n").strip()
+        # Small models like to begin with the name of the section all the same.
+        text = re.sub(rf"\A[*_\s]*{heading}[*_ ]*[:\n][*_\s]*", "", text, flags=re.IGNORECASE)
         done.append(f"## {heading}\n\n{re.sub(r'(?m)^#{1,2} ', '### ', text)}")
         if heading == "Comparisons":
             done.append(_gaps(state, findings))

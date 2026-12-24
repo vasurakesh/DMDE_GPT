@@ -297,6 +297,19 @@ def test_a_no_is_a_no(ana, plan, ask, client_for, work):
     assert Artifact.objects.visible_to(ana).filter(pk=plan.pk).exists()
 
 
+def test_the_chat_shows_what_was_done_whatever_the_model_says(ana, plan, ask, client_for, work):
+    run = ask(ana, "Delete my plan", act("delete_artifact", artifact=str(plan.pk)))
+    messages = f"/api/conversations/{run.message.conversation_id}/messages"
+    assert client_for(ana).get(messages).json()[-1]["changes"] == []
+    decide(client_for(ana), run, approve=False)
+    work_with(work, act("save_note", title="Reminder", text="T"), FINISH, "I deleted the plan.")
+    answer = client_for(ana).get(messages).json()[-1]
+    assert answer["content"] == "I deleted the plan."
+    shown = [(c["title"], c["detail"], c["status"]) for c in answer["changes"]]
+    assert shown[0][::2] == ("Delete an artifact", "declined")
+    assert shown[1] == ("Save a note", "Reminder", "done")
+
+
 def test_an_approval_counts_for_exactly_what_was_shown(ana, plan, ask, client_for, work):
     asked = act("change_document", artifact=str(plan.pk), how="append", text="New")
     run = ask(ana, "Add a line", asked)

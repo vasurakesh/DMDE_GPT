@@ -26,7 +26,7 @@ function summary({ type, data }: Pick<Step, "type" | "data">): string {
   return data.save ? "Saved as a document" : "Shown in the run";
 }
 
-const HANDLE = "!size-3 !border-2 !border-(--canvas) !bg-(--accent)";
+const HANDLE = "!size-3 !rounded-full !border-2 !border-(--canvas) !bg-(--accent)";
 
 export function StepNode({ id, type, data, selected, isConnectable }: NodeProps<Step>) {
   const kind = type as NodeKind;

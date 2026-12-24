@@ -13,7 +13,7 @@ import {
 } from "@xyflow/react";
 import { MoreHorizontal, Play, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { type Run, useChangeRun } from "@/agents/queries";
 import { errorText, fieldError } from "@/api/client";
@@ -26,7 +26,7 @@ import { SidePanel } from "@/ui/SidePanel";
 import { Notice, QueryState } from "@/ui/State";
 import { useToast } from "@/ui/Toast";
 
-import { canConnect, EMPTY_GRAPH, type Graph, KIND_NAMES, newEdge, newStep, type NodeKind, type Step, titleOf, toEdges, toGraph } from "./graph";
+import { canConnect, EMPTY_GRAPH, type Graph, insertStep, KIND_NAMES, newEdge, type NodeKind, type Step, titleOf, toEdges, toGraph } from "./graph";
 import { KIND_ICONS, nodeTypes } from "./nodes";
 import { useChangeWorkflow, useWorkflow, type Workflow } from "./queries";
 import { StepForm } from "./StepForm";
@@ -52,6 +52,7 @@ const ADDABLE: NodeKind[] = ["agent", "condition", "approval", "output"];
 
 function Canvas({ workflow }: { workflow?: Workflow }) {
   const [params] = useSearchParams();
+  const asksToRun = Boolean((useLocation().state as { run?: boolean } | null)?.run);
   const graph = (workflow?.graph as unknown as Graph | undefined) ?? EMPTY_GRAPH;
   const [nodes, setNodes, onNodesChange] = useNodesState<Step>(graph.nodes as Step[]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(toEdges(graph));
@@ -62,7 +63,7 @@ function Canvas({ workflow }: { workflow?: Workflow }) {
   });
   const [revision, setRevision] = useState(workflow?.revision);
   const [saved, setSaved] = useState(() => JSON.stringify([about, toGraph(graph.nodes as Step[], toEdges(graph))]));
-  const [dialog, setDialog] = useState<"run" | "about" | "remove" | null>(workflow ? null : "about");
+  const [dialog, setDialog] = useState<"run" | "about" | "remove" | null>(!workflow ? "about" : asksToRun ? "run" : null);
   const flow = useReactFlow();
   const toast = useToast();
   const navigate = useNavigate();
@@ -79,7 +80,12 @@ function Canvas({ workflow }: { workflow?: Workflow }) {
     return () => removeEventListener("beforeunload", warn);
   }, [changed]);
 
-  const store = async (): Promise<Workflow | null> => {
+  // Only once: a reload or the way back should not ask again.
+  useEffect(() => {
+    if (asksToRun) navigate(".", { replace: true, state: null });
+  }, [asksToRun, navigate]);
+
+  const store = async (andRun = false): Promise<Workflow | null> => {
     if (!about.name.trim()) {
       setDialog("about");
       return null;
@@ -89,23 +95,19 @@ function Canvas({ workflow }: { workflow?: Workflow }) {
       const made = await save.mutateAsync(workflow ? { id: workflow.id, method: "PUT", body } : { method: "POST", body });
       setSaved(now);
       setRevision(made.revision);
-      if (!workflow) navigate(`/workflows/${made.id}`, { replace: true });
+      if (!workflow) navigate(`/workflows/${made.id}`, { replace: true, state: { run: andRun } });
       return made;
     } catch {
       return null; // The reason is shown above the steps.
     }
   };
   const run = async () => {
-    if (!changed || (await store())) setDialog("run");
+    if (!changed || (await store(true))) setDialog("run");
   };
   const add = (kind: NodeKind) => {
-    const place = chosen ? { x: chosen.position.x, y: chosen.position.y + 160 } : { x: 260, y: Math.max(0, ...nodes.map((n) => n.position.y)) };
-    const taken = (y: number) => nodes.some((n) => Math.abs(n.position.x - place.x) < 230 && Math.abs(n.position.y - y) < 110);
-    while (taken(place.y)) place.x += 260;
-    const made = newStep(kind, nodes, place);
-    setNodes([...nodes.map((node) => ({ ...node, selected: false })), { ...made, selected: true }]);
-    // The new step goes on from the chosen one. A condition has two ways out, so there the person says which.
-    if (chosen && chosen.type !== "condition" && chosen.type !== "output") setEdges([...edges, newEdge(chosen.id, made.id)]);
+    const made = insertStep(kind, nodes, edges, chosen);
+    setNodes(made.nodes);
+    setEdges(made.edges);
     setTimeout(() => flow.fitView({ maxZoom: 1, duration: 200 }), 50);
   };
   const connect = (source: string, target: string, branch: string) => {
@@ -129,7 +131,7 @@ function Canvas({ workflow }: { workflow?: Workflow }) {
         </div>
         {canEdit && <span className="text-muted text-[13px]">{changed ? "Not saved yet" : "Saved"}</span>}
         {canEdit && (
-          <Button busy={save.isPending} disabled={!changed} onClick={store}>
+          <Button busy={save.isPending} disabled={!changed} onClick={() => void store()}>
             Save
           </Button>
         )}

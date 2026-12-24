@@ -9,6 +9,7 @@ from core.fields import VisibleProjectField
 
 from . import research
 from .analysis import ANALYSES, MAX_DOCUMENTS
+from .changes import detail_of
 from .engine import family
 from .models import Agent, Approval, Run, Step, Workflow
 from .tools import TOOLS, Effect
@@ -127,9 +128,7 @@ class StepSerializer(serializers.ModelSerializer):
         return tool.title if tool else f"“{step.tool}”"
 
     def get_detail(self, step) -> str:
-        names = ("query", "question", "expression", "name", "path", "title", "request")
-        found = next((step.arguments[n] for n in names if step.arguments.get(n)), "")
-        return " ".join(str(found).split())[:200]
+        return detail_of(step)
 
     def get_output(self, step) -> str:
         """Not what it read in documents: those can be closed to this person by now."""

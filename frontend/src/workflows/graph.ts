@@ -1,4 +1,4 @@
-import type { Edge, Node } from "@xyflow/react";
+import { type Edge, MarkerType, type Node } from "@xyflow/react";
 
 export type NodeKind = "input" | "agent" | "condition" | "approval" | "output";
 
@@ -65,7 +65,14 @@ export function newStep(kind: NodeKind, others: Step[], position: { x: number; y
 export const edgeId = (source: string, branch: string, target: string) => `${source}-${branch || "next"}-${target}`;
 
 export function newEdge(source: string, target: string, branch = ""): Edge {
-  return { id: edgeId(source, branch, target), source, target, sourceHandle: branch || null, label: branch || undefined };
+  return {
+    id: edgeId(source, branch, target),
+    source,
+    target,
+    sourceHandle: branch || null,
+    label: branch || undefined,
+    markerEnd: { type: MarkerType.ArrowClosed, color: "var(--muted)" },
+  };
 }
 
 export const toEdges = (graph: Graph): Edge[] => graph.edges.map((e) => newEdge(e.source, e.target, e.branch));
@@ -118,3 +125,29 @@ export const EMPTY_GRAPH: Graph = {
     { id: "step_1-next-step_2", source: "step_1", target: "step_2", branch: "" },
   ],
 };
+
+/**
+ * Adds a step after the chosen one, and selects it. It goes in between when the chosen one leads to only one
+ * step: a question that stands beside the result would not hold it back.
+ */
+export function insertStep(kind: NodeKind, nodes: Step[], edges: Edge[], chosen?: Step): { nodes: Step[]; edges: Edge[] } {
+  const unselected = nodes.map((node) => ({ ...node, selected: false }));
+  const place = chosen
+    ? { x: chosen.position.x, y: chosen.position.y + 160 }
+    : { x: 260, y: Math.max(0, ...nodes.map((node) => node.position.y)) };
+  const made = { ...newStep(kind, nodes, place), selected: true };
+  // Nobody can judge a result without seeing it.
+  if (kind === "approval" && chosen?.type === "agent") made.data.show = `{{${chosen.id}}}`;
+  // A condition has two ways out, so there the person says which.
+  const leads = chosen && chosen.type !== "condition" && chosen.type !== "output";
+  const onwards = leads ? edges.filter((edge) => edge.source === chosen.id) : [];
+  if (leads && onwards.length === 1 && kind !== "output") {
+    const next = onwards[0]!;
+    const moved = unselected.map((node) => (node.position.y >= place.y - 40 ? { ...node, position: { ...node.position, y: node.position.y + 160 } } : node));
+    const after = newEdge(made.id, next.target, kind === "condition" ? "yes" : "");
+    return { nodes: [...moved, made], edges: [...edges.filter((edge) => edge !== next), newEdge(chosen!.id, made.id), after] };
+  }
+  const isTaken = () => nodes.some((n) => Math.abs(n.position.x - place.x) < 230 && Math.abs(n.position.y - place.y) < 110);
+  while (isTaken()) place.x += 260;
+  return { nodes: [...unselected, made], edges: leads ? [...edges, newEdge(chosen.id, made.id)] : edges };
+}

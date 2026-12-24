@@ -2,13 +2,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Bot, ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import type { Schema } from "@/api/client";
 import { Markdown } from "@/chat/Markdown";
 import { cn } from "@/ui/cn";
 import { LoadError, Loading } from "@/ui/State";
 
 import { ApprovalCard } from "./ApprovalCard";
 import { isWorking, type Run, useRun } from "./queries";
-import { Steps } from "./Steps";
+import { STATES, Steps } from "./Steps";
 
 const nameOf = (run: Run) => [run.agent_name || "Choosing an agent", run.skill_name && `/${run.skill_name}`].filter(Boolean).join(" with ");
 
@@ -66,7 +67,7 @@ export function RunLive({ id, conversationId }: { id: string; conversationId: st
 }
 
 /** The steps behind a finished answer. They are loaded when somebody wants to see them. */
-export function RunDone({ id }: { id: string }) {
+export function RunDone({ id, changes }: { id: string; changes: Schema["AgentChange"][] }) {
   const [open, setOpen] = useState(false);
   const query = useRun(id, open);
   return (
@@ -95,6 +96,34 @@ export function RunDone({ id }: { id: string }) {
           )}
         </div>
       )}
+      {changes.length > 0 && <Changes changes={changes} />}
     </div>
+  );
+}
+
+const ENDS: Partial<Record<Schema["AgentChange"]["status"], string>> = {
+  declined: ", nothing was changed",
+  refused: ", nothing was changed",
+  interrupted: ", it is not known whether it was done",
+};
+
+/** The model can say that it saved something when it did not. This comes from the server. */
+function Changes({ changes }: { changes: Schema["AgentChange"][] }) {
+  return (
+    <ul aria-label="What was changed" className="mt-2 space-y-1 text-[13px]">
+      {changes.map(({ step, title, detail, status }) => {
+        const { Icon, color, label } = STATES[status];
+        return (
+          <li key={step} className="flex items-start gap-1.5">
+            <Icon className={`mt-0.5 size-3.5 shrink-0 ${color}`} aria-hidden />
+            <span className="wrap-anywhere">
+              {title}
+              {detail && `: ${detail}`} <span className="text-muted">({label}
+                {ENDS[status]})</span>
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }

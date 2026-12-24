@@ -38,6 +38,12 @@ Now write the answer for the user. Say what you found or did, and what did not w
 mention the tools by their names.
 """.strip()
 
+# A step of a workflow hands its text on, so nothing about the work may be in it.
+_DELIVER = """
+Now write what the task asks for, and only that. It is used as it is, so say nothing about your
+work or the tools. If you could not do it, say in one sentence why.
+""".strip()
+
 _CITE = """
 - After every statement from a passage, cite its number, like [1] or [2][3].
 - Use only the numbers of passages that you were given. Do not add facts of your own to them.
@@ -265,7 +271,9 @@ def _answer(job, writer, known):
     writer.step("Writing the answer")
     passages = evidence.passages_of(job)
     rules = _CITE if passages else ""
-    messages = _conversation(job, known, [], end=_ANSWER, rules=rules)
+    is_step = job.parent_id and job.parent.kind == Run.Kind.WORKFLOW
+    end = _DELIVER if is_step else _ANSWER
+    messages = _conversation(job, known, [], end=end, rules=rules)
     text = writer.text(messages, temperature=MAX_TEMPERATURE if passages else None, whole=False)
     if job.parent_id:
         # The numbers count for the whole run, so the parent can go on using them.
