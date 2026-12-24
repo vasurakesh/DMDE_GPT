@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
+import { useAgentChoice } from "@/agents/choice";
 import { errorText } from "@/api/client";
 import { useCan, useMe } from "@/auth/session";
 import type { ProjectDetail } from "@/projects/queries";
@@ -35,6 +36,8 @@ export function NewChat({ project }: { project?: ProjectDetail }) {
   const ask = useAsk();
   const fromSources = !!project?.answer_from_sources && project.ready_documents > 0;
   const sources = useSourceChoice(fromSources ? EVERYTHING : null, "ask", project?.id);
+  const agent = useAgentChoice(false);
+  const mode = agent.isOn ? "agent" : sources.mode;
   const send = async (content: string) => {
     const { conversation } = await ask.mutateAsync({
       content,
@@ -44,9 +47,10 @@ export function NewChat({ project }: { project?: ProjectDetail }) {
       model: options.model?.id ?? null,
       reasoning_level: options.level,
       sources: sources.value,
-      mode: sources.mode,
+      mode,
+      ...(agent.isOn && { agent: agent.agent, skill: agent.skill?.id ?? null }),
     });
-    const state: ChatLocationState = { level: options.level, sources: sources.value, mode: sources.mode };
+    const state: ChatLocationState = { level: options.level, sources: sources.value, mode, agent: agent.agent };
     navigate(`/c/${conversation.id}`, { state });
   };
   return (
@@ -54,6 +58,7 @@ export function NewChat({ project }: { project?: ProjectDetail }) {
       <Composer
         {...options}
         sources={sources}
+        agent={agent}
         busy={ask.isPending}
         answering={false}
         temporary={project ? undefined : { value: isTemporary, onChange: setTemporary }}

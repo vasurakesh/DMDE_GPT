@@ -53,6 +53,9 @@ function Overview({ data }: { data: Schema["Overview"] }) {
         <Stat label="Tokens in 24 hours" value={count(data.tokens_24h)} />
         <Stat label="Answers being written" value={count(data.running)} note={`${count(data.queued)} waiting`} />
         <Stat label="People active now" value={count(data.users_active_now)} note={`of ${count(data.users_total)} accounts`} />
+        <Stat label="Agents at work" value={count(data.active_agents)} note="in chats, research and analyses" />
+        <Stat label="Workflows running" value={count(data.active_workflows)} />
+        <Stat label="Questions to people" value={count(data.waiting_approvals)} note="before something is changed" />
       </div>
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="services">

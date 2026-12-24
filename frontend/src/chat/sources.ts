@@ -86,7 +86,10 @@ export function useSourceChoice(initial?: Sources | null, initialMode?: AnswerMo
   const state = useLocation().state as Partial<AskAbout> | null;
   const can = useCan();
   const [value, setValue] = useState<Sources | null>(state?.sources ?? initial ?? null);
-  const [mode, setMode] = useState<AnswerMode>(state?.mode ?? initialMode ?? "ask");
+  const [mode, setMode] = useState<AnswerMode>(() => {
+    const first = state?.mode ?? initialMode ?? "ask";
+    return first === "agent" ? "ask" : first; // An agent is chosen separately.
+  });
   const [sending, setSending] = useState<{ name: string; percent: number } | null>(null);
   const [error, setError] = useState("");
   const chips = useSourceChips(value);

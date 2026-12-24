@@ -43,6 +43,7 @@
     "@univerjs/preset-sheets-find-replace": "1.6.3",
     "@univerjs/preset-sheets-sort": "1.6.3",
     "@univerjs/presets": "1.6.3",
+    "@xyflow/react": "^13.1.0",
     "chart.js": "4.6.3",
     "clsx": "^2.1.1",
     "katex": "^0.19.1",

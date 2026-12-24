@@ -7,6 +7,7 @@ import { Dialog } from "@/ui/Dialog";
 import { inputClass } from "@/ui/Field";
 import { Empty, Notice, QueryState } from "@/ui/State";
 import { Pager, Table } from "@/ui/Table";
+import { useToast } from "@/ui/Toast";
 
 import { useUsers } from "./users";
 
@@ -17,6 +18,7 @@ interface Owned {
   owner_name: string;
   owner_is_active: boolean;
   document_count?: number;
+  is_imported?: boolean;
 }
 
 interface Page {
@@ -34,11 +36,24 @@ export function Owners({ path, title }: { path: "libraries" | "projects"; title:
     queryKey: ["admin-owners", path, page],
     queryFn: () => api<Page>(`admin/${path}?page=${page}`),
   });
+  const client = useQueryClient();
+  const toast = useToast();
+  const mark = useMutation({
+    mutationFn: ({ id, ...change }: { id: string; is_imported: boolean }) => api(`admin/${path}/${id}`, "PATCH", change),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["admin-owners"] }),
+    onError: (error) => toast(errorText(error), true),
+  });
   return (
     <section aria-labelledby="owners">
       <h2 id="owners" className="mb-2 font-semibold">
         {title}
       </h2>
+      {path === "libraries" && (
+        <p className="text-muted mb-2">
+          Tick “Imported material” for libraries with approved documents from outside, such as standards or papers. Research can then be
+          limited to them, or leave them out.
+        </p>
+      )}
       <QueryState query={query}>
         {(data) =>
           data.results.length === 0 ? (
@@ -47,11 +62,23 @@ export function Owners({ path, title }: { path: "libraries" | "projects"; title:
             </div>
           ) : (
             <>
-              <Table label={title} headings={["Name", ...(path === "libraries" ? ["Documents"] : []), "Owner", "Actions"]}>
+              <Table label={title} headings={["Name", ...(path === "libraries" ? ["Documents", "Imported material"] : []), "Owner", "Actions"]}>
                 {data.results.map((item) => (
                   <tr key={item.id}>
                     <td className="font-medium">{item.name}</td>
                     {path === "libraries" && <td className="tabular-nums">{item.document_count}</td>}
+                    {path === "libraries" && (
+                      <td>
+                        <input
+                          type="checkbox"
+                          aria-label={`${item.name} contains approved material from outside`}
+                          className="accent-accent size-4"
+                          checked={item.is_imported}
+                          disabled={mark.isPending}
+                          onChange={(e) => mark.mutate({ id: item.id, is_imported: e.target.checked })}
+                        />
+                      </td>
+                    )}
                     <td>
                       {item.owner_name}
                       {!item.owner_is_active && <span className="text-danger ml-2 text-[13px]">Account turned off</span>}

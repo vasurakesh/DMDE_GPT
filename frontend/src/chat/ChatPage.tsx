@@ -2,6 +2,7 @@ import { ArrowDown, FolderKanban } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 
+import { type AgentChoice, useAgentChoice } from "@/agents/choice";
 import { errorText } from "@/api/client";
 import { useCan } from "@/auth/session";
 import { IconButton } from "@/ui/IconButton";
@@ -80,12 +81,20 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
   const asked = steps.findLast((step) => step.message.role === "user")?.message;
   const project = conversation.project ?? null;
   const sources = useSourceChoice(toSources(asked?.sources), asked?.mode, project);
+  const agent = useAgentChoice(asked?.mode === "agent");
   const [citation, setCitation] = useState<Citation | null>(null);
 
   const next = { model: options.model?.id ?? null, reasoning_level: options.level };
-  const send = (content: string, parent: string | null, from: Sources | null, mode: AnswerMode) => {
+  const send = (content: string, parent: string | null, from: Sources | null, mode: AnswerMode, by?: AgentChoice) => {
     view.toEnd();
-    return ask.mutateAsync({ conversationId: conversation.id, content, parent, sources: from, mode, ...next });
+    const worker = { agent: by?.agent ?? null, skill: by?.skill?.id ?? null };
+    return ask.mutateAsync({ conversationId: conversation.id, content, parent, sources: from, mode, ...worker, ...next });
+  };
+  const sendNext = async (content: string) => {
+    const parent = last?.id ?? null;
+    if (!agent.isOn) return send(content, parent, sources.value, sources.mode);
+    await send(content, parent, sources.value, "agent", agent);
+    agent.dropSkill(); // It belongs to one message.
   };
   const choose = (version: string) =>
     update.mutate(
@@ -161,11 +170,12 @@ function Chat({ conversation, messages }: { conversation: Conversation; messages
             <Composer
               {...options}
               sources={sources}
+              agent={agent}
               busy={ask.isPending || regenerate.isPending}
               answering={!!active}
               onModel={options.setModel}
               onLevel={options.setLevel}
-              onSend={(content) => send(content, last?.id ?? null, sources.value, sources.mode)}
+              onSend={sendNext}
               onStop={() => active && stop.mutate(active.id)}
             />
           ) : (

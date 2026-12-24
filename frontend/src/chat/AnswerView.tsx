@@ -1,6 +1,7 @@
 import { BookmarkPlus, Check, Copy, RefreshCw } from "lucide-react";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
+import { RunDone, RunLive } from "@/agents/RunInChat";
 import { OpenAsDocument } from "@/artifacts/OpenAsDocument";
 import { useCan } from "@/auth/session";
 import { KeepAnswerDialog } from "@/memory/KeepAnswerDialog";
@@ -34,7 +35,17 @@ const GROUNDING: Record<string, string> = {
   uncited: "This answer names no source. Check it against the documents before you rely on it.",
 };
 
-export function LiveAnswerView({ message, conversationId }: { message: Message; conversationId: string }) {
+export function LiveAnswerView(props: { message: Message; conversationId: string }) {
+  const { run } = props.message;
+  if (!run) return <WrittenAnswer {...props} />;
+  return (
+    <article aria-label="Answer" aria-busy="true">
+      <RunLive id={run} conversationId={props.conversationId} />
+    </article>
+  );
+}
+
+function WrittenAnswer({ message, conversationId }: { message: Message; conversationId: string }) {
   const store = useStoreMessage(conversationId);
   const { answer, connected } = useLiveAnswer(message.id, store);
   const content = useDeferredValue(answer.content);
@@ -73,6 +84,7 @@ export function AnswerView({ step, conversation, canAct, onRegenerate, onChoose,
   const details = [message.model_name, LEVELS[message.reasoning_level ?? ""]].filter(Boolean).join(", ");
   return (
     <article aria-label="Answer">
+      {message.run && <RunDone id={message.run} />}
       <Reasoning text={message.reasoning} thinking={false} />
       {message.content && <Markdown text={message.content} citations={numbers} onCitation={openNumber} />}
       <CitationList citations={citations} onOpen={onCitation} />

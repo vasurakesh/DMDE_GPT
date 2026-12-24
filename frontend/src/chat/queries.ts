@@ -93,6 +93,8 @@ interface AskInput extends AnswerOptions {
   parent: string | null;
   sources: Sources | null;
   mode: AnswerMode;
+  agent?: string | null;
+  skill?: string | null;
   /** Leave out to start a new conversation. */
   conversationId?: string;
   isTemporary?: boolean;

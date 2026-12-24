@@ -1,15 +1,18 @@
 import {
+  BellRing,
   BookOpen,
   FolderKanban,
   GraduationCap,
   LogOut,
   Menu as MenuIcon,
+  Microscope,
   NotebookPen,
   PanelLeft,
   Search,
   Settings,
   Shapes,
   ShieldCheck,
+  Sparkles,
   SquarePen,
 } from "lucide-react";
 import { Dialog } from "radix-ui";
@@ -17,6 +20,7 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 
 import { adminPages } from "@/admin/pages";
+import { useApprovals } from "@/agents/queries";
 import { useCan, useMe, useSignOut } from "@/auth/session";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
@@ -79,6 +83,8 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
   const [text, setText] = useState("");
   const search = useDeferredValue(text.trim());
   const can = useCan();
+  const waiting = useApprovals().data?.length;
+  const { pathname } = useLocation();
   const adminPage = adminPages.find((page) => can(page.permission));
   const link = "hover:bg-hover flex items-center gap-2.5 rounded-lg px-2.5 py-2";
   return (
@@ -98,6 +104,13 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
             <SquarePen className="text-accent size-4.5" aria-hidden />
             New chat
           </Link>
+        )}
+        {!!waiting && (
+          <NavLink to="/approvals" className={({ isActive }) => cn(link, "font-medium", isActive && "bg-hover")}>
+            <BellRing className="text-warning size-4.5" aria-hidden />
+            Waiting for you
+            <span className="bg-warning-soft text-warning ml-auto rounded-full px-2 text-xs leading-5 tabular-nums">{waiting}</span>
+          </NavLink>
         )}
         {can("projects.read") && (
           <NavLink to="/projects" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
@@ -122,6 +135,21 @@ function Sidebar({ onCollapse }: { onCollapse: () => void }) {
               Learning
             </NavLink>
           </>
+        )}
+        {can("agents.use") && can("knowledge.read") && (
+          <NavLink to="/research" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
+            <Microscope className="size-4.5" aria-hidden />
+            Research
+          </NavLink>
+        )}
+        {can("agents.use") && can("skills.use") && (
+          <NavLink
+            to="/skills"
+            className={({ isActive }) => cn(link, (isActive || pathname.startsWith("/workflows")) && "bg-hover font-medium")}
+          >
+            <Sparkles className="size-4.5" aria-hidden />
+            Skills and workflows
+          </NavLink>
         )}
         {can("chat.read") && (
           <NavLink to="/notes" className={({ isActive }) => cn(link, isActive && "bg-hover font-medium")}>
