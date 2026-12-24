@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/admin/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_agents_list"];
+        put?: never;
+        post: operations["admin_agents_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/agents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_agents_retrieve"];
+        put?: never;
+        post?: never;
+        delete: operations["admin_agents_destroy"];
+        options?: never;
+        head?: never;
+        patch: operations["admin_agents_partial_update"];
+        trace?: never;
+    };
     "/api/admin/audit": {
         parameters: {
             query?: never;
@@ -118,7 +150,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Give a library to someone else, for example when its owner has left. */
+        /** @description Give a library to someone else, or approve it as material from outside. */
         patch: operations["admin_libraries_partial_update"];
         trace?: never;
     };
@@ -294,6 +326,119 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_sandbox_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/skill-versions/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_skill_versions_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/skill-versions/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["admin_skill_versions_review_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Every skill in the organization, except those that nobody has submitted. */
+        get: operations["admin_skills_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["admin_skills_partial_update"];
+        trace?: never;
+    };
+    "/api/admin/skills/executions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_skills_executions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/skills/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["admin_skills_pending_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users": {
         parameters: {
             query?: never;
@@ -352,6 +497,88 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["admin_users_unlock_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agents_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/agents/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What agents and skills can ask for. */
+        get: operations["agents_tools_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/analyses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["analyses_list"];
+        put?: never;
+        post: operations["analyses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description What waits for the person who asks. */
+        get: operations["approvals_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/approvals/{id}/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approvals_decide_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1348,6 +1575,267 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/research": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["research_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One's own runs, newest first. Parts are shown with the run that they belong to. */
+        get: operations["runs_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["runs_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Forget a run. What it made stays where it is. */
+        delete: operations["runs_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runs_cancel_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}/notebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runs_notebook_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Confirm the plan of a research, with or without changes. */
+        post: operations["runs_plan_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["runs_retry_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["skills_list"];
+        put?: never;
+        post: operations["skills_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["skills_retrieve"];
+        put: operations["skills_update"];
+        post?: never;
+        delete: operations["skills_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["skills_access_retrieve"];
+        put: operations["skills_access_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["skills_export_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description A file of the version that the person uses, or of the newest one for its owner. */
+        get: operations["skills_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}/projects/{project}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["skills_projects_update"];
+        post?: never;
+        delete: operations["skills_projects_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skills_submit_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Install a skill from a ZIP file. It cannot run before somebody reviewed it. */
+        post: operations["skills_import_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/skills/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skills_suggest_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/studio/jobs/{id}": {
         parameters: {
             query?: never;
@@ -1391,6 +1879,54 @@ export interface paths {
         get: operations["studio_jobs_file_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflows_list"];
+        put?: never;
+        post: operations["workflows_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflows/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workflows_retrieve"];
+        put: operations["workflows_update"];
+        post?: never;
+        delete: operations["workflows_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workflows/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["workflows_runs_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1447,13 +1983,97 @@ export interface components {
          * @enum {string}
          */
         ActivityActionEnum: "created" | "changed" | "instructions" | "members" | "left" | "owner" | "notebook_added" | "notebook_deleted" | "library_linked" | "library_unlinked" | "file_added" | "file_updated" | "file_deleted" | "note_added" | "note_changed" | "note_deleted" | "artifact_added" | "artifact_changed" | "artifact_deleted" | "memory_added" | "memory_changed" | "memory_deleted";
+        AdminAgent: {
+            /** Format: uuid */
+            readonly id: string;
+            code?: string;
+            name: string;
+            /** @description When to choose it. The orchestrator reads this. */
+            description: string;
+            instructions?: string;
+            tools?: string[];
+            max_steps?: number;
+            is_enabled?: boolean;
+            readonly is_builtin: boolean;
+            /** @description An administrator changed it, so an update leaves it alone. */
+            readonly is_changed: boolean;
+        };
+        AdminAgentRequest: {
+            code?: string;
+            name: string;
+            /** @description When to choose it. The orchestrator reads this. */
+            description: string;
+            instructions?: string;
+            tools?: string[];
+            max_steps?: number;
+            is_enabled?: boolean;
+        };
+        Agent: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly code: string;
+            readonly name: string;
+            /** @description When to choose it. The orchestrator reads this. */
+            readonly description: string;
+        };
+        AgentChange: {
+            /** Format: uuid */
+            step: string;
+            /** @description The name of the tool. */
+            title: string;
+            detail: string;
+            status: components["schemas"]["AgentChangeStatusEnum"];
+        };
+        /**
+         * @description * `done` - done
+         *     * `failed` - failed
+         *     * `refused` - refused
+         *     * `declined` - declined
+         *     * `interrupted` - interrupted
+         * @enum {string}
+         */
+        AgentChangeStatusEnum: "done" | "failed" | "refused" | "declined" | "interrupted";
+        /**
+         * @description * `summary` - summary
+         *     * `topics` - topics
+         *     * `entities` - entities
+         *     * `timeline` - timeline
+         *     * `decisions` - decisions
+         *     * `actions` - actions
+         *     * `risks` - risks
+         *     * `requirements` - requirements
+         *     * `contradictions` - contradictions
+         *     * `missing` - missing
+         *     * `classification` - classification
+         * @enum {string}
+         */
+        AnalysisEnum: "summary" | "topics" | "entities" | "timeline" | "decisions" | "actions" | "risks" | "requirements" | "contradictions" | "missing" | "classification";
+        AnalysisKind: {
+            code: string;
+            title: string;
+            about: string;
+        };
+        AnalysisRequest: {
+            /** Format: uuid */
+            project?: string | null;
+            /** Format: uuid */
+            model?: string | null;
+            /** @default auto */
+            reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
+            analysis: components["schemas"]["AnalysisEnum"];
+            /** @description For requirements, the first one is the one that contains them. */
+            documents: string[];
+            /** @default  */
+            wish: string;
+        };
         /**
          * @description * `ask` - Answer
          *     * `compare` - Compare documents
          *     * `tutor` - Teach step by step
+         *     * `agent` - Work with tools
          * @enum {string}
          */
-        AnswerModeEnum: "ask" | "compare" | "tutor";
+        AnswerModeEnum: "ask" | "compare" | "tutor" | "agent";
         AnswerOptionsRequest: {
             /** Format: uuid */
             model?: string | null;
@@ -1464,6 +2084,24 @@ export interface components {
             question: string;
             /** @description Null when it was left out. */
             choice: number | null;
+        };
+        Approval: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: uuid */
+            readonly run: string;
+            readonly run_title: string;
+            readonly tool: string;
+            readonly question: string;
+            /** @description What would be written or changed. */
+            readonly preview: string;
+            /** @description Of the tool and its arguments. */
+            readonly digest: string;
+            readonly decision: components["schemas"]["DecisionEnum"];
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly created_at: string;
         };
         Artifact: {
             /** Format: uuid */
@@ -1573,6 +2211,16 @@ export interface components {
             sources?: components["schemas"]["SourcesRequest"] | null;
             /** @default ask */
             mode: components["schemas"]["AnswerModeEnum"];
+            /**
+             * Format: uuid
+             * @description For the mode agent. Empty lets the AI choose.
+             */
+            agent?: string | null;
+            /**
+             * Format: uuid
+             * @description For the mode agent: the skill to follow.
+             */
+            skill?: string | null;
         };
         AskResult: {
             question: components["schemas"]["Message"];
@@ -1728,6 +2376,8 @@ export interface components {
             readonly resolved_at: string | null;
             readonly replies: components["schemas"]["Reply"][];
         };
+        /** @enum {string} */
+        ConfidenceEnum: "none" | "low" | "medium" | "high";
         Conversation: {
             /** Format: uuid */
             readonly id: string;
@@ -1765,6 +2415,19 @@ export interface components {
             requests: number;
             tokens: number;
         };
+        DecideRequest: {
+            approve: boolean;
+            /** @description Of the question that was shown. */
+            digest: string;
+        };
+        /**
+         * @description * `pending` - Waiting
+         *     * `approved` - Approved
+         *     * `declined` - Declined
+         *     * `expired` - Not answered in time
+         * @enum {string}
+         */
+        DecisionEnum: "pending" | "approved" | "declined" | "expired";
         Deck: {
             /** Format: uuid */
             id: string;
@@ -1775,6 +2438,13 @@ export interface components {
             new: number;
             known: number;
         };
+        /**
+         * @description * `quick` - quick
+         *     * `standard` - standard
+         *     * `deep` - deep
+         * @enum {string}
+         */
+        DepthEnum: "quick" | "standard" | "deep";
         /**
          * @description * `flowchart` - flowchart
          *     * `mindmap` - mindmap
@@ -1850,6 +2520,13 @@ export interface components {
             /** @description What the person asking may do with it. */
             readonly level: components["schemas"]["AccessLevelEnum"];
         };
+        /**
+         * @description * `read` - read
+         *     * `create` - create
+         *     * `change` - change
+         * @enum {string}
+         */
+        EffectEnum: "read" | "create" | "change";
         ExportRequest: {
             format: components["schemas"]["FormatEnum"];
             version?: number | null;
@@ -1865,6 +2542,22 @@ export interface components {
             /** Format: date-time */
             finished_at?: string | null;
         };
+        FileContent: {
+            path: string;
+            /** @description Empty for a file that is not a text. */
+            text: string;
+        };
+        Finding: {
+            level: components["schemas"]["FindingLevelEnum"];
+            path: string;
+            text: string;
+        };
+        /**
+         * @description * `info` - info
+         *     * `warning` - warning
+         * @enum {string}
+         */
+        FindingLevelEnum: "info" | "warning";
         /**
          * @description * `csv` - csv
          *     * `docx` - docx
@@ -1983,6 +2676,12 @@ export interface components {
             /** Format: uuid */
             project?: string | null;
         };
+        ImportSkillRequest: {
+            /** Format: binary */
+            file: string;
+            /** @default  */
+            category: components["schemas"]["SkillCategoryEnum"] | components["schemas"]["BlankEnum"];
+        };
         Instruction: {
             readonly number: number;
             text: string;
@@ -2073,6 +2772,8 @@ export interface components {
             owner: string;
             readonly owner_name: string;
             readonly owner_is_active: boolean;
+            /** @description Material from outside of the organization. */
+            is_imported?: boolean;
             /** @default 0 */
             readonly document_count: number;
         };
@@ -2103,6 +2804,12 @@ export interface components {
         LoginRequest: {
             username: string;
             password: string;
+        };
+        Made: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            readonly kind: components["schemas"]["ArtifactKindEnum"];
         };
         Me: {
             /** Format: uuid */
@@ -2179,6 +2886,13 @@ export interface components {
             readonly instructions_version: number;
             /** @description What this answer was told from memory. */
             readonly memories: components["schemas"]["UsedMemory"][];
+            /**
+             * Format: uuid
+             * @description The run of the agent that answers.
+             */
+            readonly run: string | null;
+            /** @description What the agent made or changed, or was not allowed to, whatever its text says. */
+            readonly changes: components["schemas"]["AgentChange"][];
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -2247,6 +2961,18 @@ export interface components {
             parent?: string | null;
             quote?: string;
         };
+        NodeState: {
+            status: components["schemas"]["NodeStateStatusEnum"];
+            branch: string;
+            text: string;
+        };
+        /**
+         * @description * `done` - done
+         *     * `skipped` - skipped
+         *     * `active` - active
+         * @enum {string}
+         */
+        NodeStateStatusEnum: "done" | "skipped" | "active";
         /** @description Make the context with `context_for`, which finds out which citations may be opened. */
         Note: {
             /** Format: uuid */
@@ -2301,6 +3027,14 @@ export interface components {
              */
             message?: string;
         };
+        NotebookMade: {
+            /** Format: uuid */
+            library: string;
+            documents: number;
+        };
+        NotebookRequest: {
+            name: string;
+        };
         Overview: {
             version: string;
             users_total: number;
@@ -2310,6 +3044,9 @@ export interface components {
             failed_24h: number;
             running: number;
             queued: number;
+            active_agents: number;
+            active_workflows: number;
+            waiting_approvals: number;
             services: components["schemas"]["ServiceStatus"][];
             models: components["schemas"]["ModelUsageRow"][];
             daily: components["schemas"]["DayUsage"][];
@@ -2451,6 +3188,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["NoteBrief"][];
         };
+        PaginatedPendingSkillList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["PendingSkill"][];
+        };
         PaginatedProjectList: {
             /** @example 123 */
             count: number;
@@ -2481,6 +3233,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["ProjectOwner"][];
         };
+        PaginatedRunBriefList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["RunBrief"][];
+        };
         PaginatedSectionList: {
             /** @example 123 */
             count: number;
@@ -2495,6 +3262,36 @@ export interface components {
              */
             previous?: string | null;
             results: components["schemas"]["Section"][];
+        };
+        PaginatedSkillExecutionList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["SkillExecution"][];
+        };
+        PaginatedSkillList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["Skill"][];
         };
         PaginatedUserList: {
             /** @example 123 */
@@ -2511,9 +3308,34 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["User"][];
         };
+        PaginatedWorkflowBriefList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["WorkflowBrief"][];
+        };
         PasswordChangeRequest: {
             current_password: string;
             new_password: string;
+        };
+        PatchedAdminAgentRequest: {
+            code?: string;
+            name?: string;
+            /** @description When to choose it. The orchestrator reads this. */
+            description?: string;
+            instructions?: string;
+            tools?: string[];
+            max_steps?: number;
+            is_enabled?: boolean;
         };
         PatchedChangeArtifactRequest: {
             title?: string;
@@ -2540,6 +3362,9 @@ export interface components {
             title?: string;
             tags?: string[];
         };
+        PatchedEnabledRequest: {
+            is_enabled?: boolean;
+        };
         PatchedGroupRequest: {
             name?: string;
             description?: string;
@@ -2549,6 +3374,8 @@ export interface components {
         PatchedLibraryOwnerRequest: {
             /** Format: uuid */
             owner?: string;
+            /** @description Material from outside of the organization. */
+            is_imported?: boolean;
         };
         PatchedLibraryRequest: {
             name?: string;
@@ -2647,6 +3474,44 @@ export interface components {
             is_active?: boolean;
             roles?: string[];
             password?: string;
+        };
+        /** @description Everything that a reviewer reads, apart from the content of the other files. */
+        PendingSkill: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly origin: components["schemas"]["SkillOriginEnum"];
+            readonly status: components["schemas"]["SkillStatusEnum"];
+            readonly description: string;
+            readonly sha256: string;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @default  */
+            readonly reviewed_by_name: string;
+            /** Format: date-time */
+            readonly reviewed_at: string | null;
+            readonly review_note: string;
+            /** Format: uuid */
+            readonly skill: string;
+            readonly skill_name: string;
+            /** @description The text of the SKILL.md after its header. */
+            readonly instructions: string;
+            readonly license: string;
+            readonly compatibility: string;
+            readonly metadata: {
+                [key: string]: string;
+            };
+            readonly tools: string[];
+            readonly unknown_tools: string[];
+            readonly files: components["schemas"]["SkillFile"][];
+            readonly findings: components["schemas"]["Finding"][];
+            /** @default  */
+            owner_name: string;
+        };
+        PlanRequest: {
+            questions: string[];
         };
         Preferences: {
             /**
@@ -2888,6 +3753,36 @@ export interface components {
             readonly created_at: string;
             readonly is_mine: boolean;
         };
+        /**
+         * @description * `internal` - internal
+         *     * `imported` - imported
+         *     * `both` - both
+         * @enum {string}
+         */
+        ResearchModeEnum: "internal" | "imported" | "both";
+        ResearchRequest: {
+            /** Format: uuid */
+            project?: string | null;
+            /** Format: uuid */
+            model?: string | null;
+            /** @default auto */
+            reasoning_level: components["schemas"]["ReasoningChoiceEnum"];
+            question: string;
+            sources?: components["schemas"]["SourcesRequest"] | null;
+            /**
+             * @description internal leaves out libraries of imported material, imported all others.
+             *
+             *     * `internal` - internal
+             *     * `imported` - imported
+             *     * `both` - both
+             * @default internal
+             */
+            mode: components["schemas"]["ResearchModeEnum"];
+            /** @default standard */
+            depth: components["schemas"]["DepthEnum"];
+            /** @default true */
+            review_plan: boolean;
+        };
         RestoreRequest: {
             revision: number;
         };
@@ -2911,10 +3806,125 @@ export interface components {
             card: string;
             grade: components["schemas"]["GradeEnum"];
         };
+        ReviewSkillRequest: {
+            approve: boolean;
+            /** @description Of the package that was looked at. */
+            sha256: string;
+            /** @default  */
+            note: string;
+        };
         Role: {
             code: string;
             name: string;
             readonly permissions: string[];
+        };
+        /** @description Everything that the page of a run shows. It is asked for again while the run is active. */
+        Run: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["RunKindEnum"];
+            readonly title: string;
+            readonly status: components["schemas"]["RunStatusEnum"];
+            readonly waiting_for: components["schemas"]["WaitingForEnum"];
+            /** @description What is happening now. */
+            readonly step_text: string;
+            readonly error: string;
+            /** @default  */
+            readonly agent_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            /** Format: uuid */
+            readonly workflow: string | null;
+            /** Format: uuid */
+            readonly conversation: string | null;
+            readonly parent_key: string;
+            /** @description Of one question of a research. */
+            readonly confidence: components["schemas"]["ConfidenceEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly finished_at: string | null;
+            readonly goal: string;
+            /** @description What the model is writing. */
+            readonly partial: string;
+            /** @description Markdown. */
+            readonly result: string;
+            /** @default  */
+            readonly model_name: string;
+            /** @default  */
+            readonly skill_name: string;
+            readonly artifact: components["schemas"]["Made"] | null;
+            readonly steps: components["schemas"]["Step"][];
+            readonly parts: components["schemas"]["RunBrief"][];
+            /** @description Open questions, also of its parts. */
+            readonly approvals: components["schemas"]["Approval"][];
+            /** @description The plan of a research. */
+            readonly questions: string[];
+            readonly contradictions: string[];
+            readonly gaps: string[];
+            readonly options: {
+                [key: string]: unknown;
+            };
+            /** @description How far the steps of a workflow are. */
+            readonly nodes: {
+                [key: string]: components["schemas"]["NodeState"];
+            };
+            /** @description The workflow as it was at the start. */
+            readonly graph: {
+                [key: string]: unknown;
+            } | null;
+        };
+        RunBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly kind: components["schemas"]["RunKindEnum"];
+            readonly title: string;
+            readonly status: components["schemas"]["RunStatusEnum"];
+            readonly waiting_for: components["schemas"]["WaitingForEnum"];
+            /** @description What is happening now. */
+            readonly step_text: string;
+            readonly error: string;
+            /** @default  */
+            readonly agent_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            /** Format: uuid */
+            readonly workflow: string | null;
+            /** Format: uuid */
+            readonly conversation: string | null;
+            readonly parent_key: string;
+            /** @description Of one question of a research. */
+            readonly confidence: components["schemas"]["ConfidenceEnum"] | components["schemas"]["BlankEnum"];
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly finished_at: string | null;
+        };
+        /**
+         * @description * `agent` - Agent
+         *     * `research` - Research
+         *     * `finding` - One question of a research
+         *     * `analysis` - Analysis of documents
+         *     * `workflow` - Workflow
+         * @enum {string}
+         */
+        RunKindEnum: "agent" | "research" | "finding" | "analysis" | "workflow";
+        /**
+         * @description * `queued` - Waiting to start
+         *     * `running` - Working
+         *     * `waiting` - Paused
+         *     * `done` - Done
+         *     * `failed` - Failed
+         *     * `cancelled` - Cancelled
+         * @enum {string}
+         */
+        RunStatusEnum: "queued" | "running" | "waiting" | "done" | "failed" | "cancelled";
+        Sandbox: {
+            is_set_up: boolean;
+            healthy: boolean;
+            detail: string;
         };
         SaveRequest: {
             content: {
@@ -2922,6 +3932,18 @@ export interface components {
             };
             /** @description The one that the change began from. */
             revision: number;
+        };
+        SaveWorkflowRequest: {
+            name: string;
+            /** @default  */
+            description: string;
+            /** Format: uuid */
+            project?: string | null;
+            graph: {
+                [key: string]: unknown;
+            };
+            /** @description The one that the change began from. */
+            revision?: number;
         };
         Saved: {
             revision: number;
@@ -2969,6 +3991,172 @@ export interface components {
         SessionState: {
             user: components["schemas"]["Me"] | null;
         };
+        /** @description The version is the one that the person asking would use, or the newest for its owner. */
+        Skill: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly category: components["schemas"]["SkillCategoryEnum"];
+            readonly description: string;
+            /** @description What to give it, in a few words. */
+            readonly inputs: string;
+            /** @default  */
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly is_builtin: boolean;
+            /** @description An administrator can turn it off. */
+            readonly is_enabled: boolean;
+            /** @description The person asking can use it now. */
+            readonly is_usable: boolean;
+            /** @description Of the newest version. */
+            readonly status: components["schemas"]["SkillStatusEnum"];
+            readonly has_scripts: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /**
+         * @description * `writing` - Writing
+         *     * `research` - Research
+         *     * `data` - Data
+         *     * `meetings` - Meetings and projects
+         *     * `media` - Video and media
+         *     * `development` - Software
+         *     * `other` - Other
+         * @enum {string}
+         */
+        SkillCategoryEnum: "writing" | "research" | "data" | "meetings" | "media" | "development" | "other";
+        /** @description The version is the one that the person asking would use, or the newest for its owner. */
+        SkillDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly category: components["schemas"]["SkillCategoryEnum"];
+            readonly description: string;
+            /** @description What to give it, in a few words. */
+            readonly inputs: string;
+            /** @default  */
+            readonly owner_name: string;
+            readonly is_mine: boolean;
+            readonly is_builtin: boolean;
+            /** @description An administrator can turn it off. */
+            readonly is_enabled: boolean;
+            /** @description The person asking can use it now. */
+            readonly is_usable: boolean;
+            /** @description Of the newest version. */
+            readonly status: components["schemas"]["SkillStatusEnum"];
+            readonly has_scripts: boolean;
+            /** Format: date-time */
+            readonly updated_at: string;
+            /** @description The one that is used, or the newest for its owner. */
+            readonly version: components["schemas"]["SkillVersionDetail"];
+            readonly versions: components["schemas"]["SkillVersion"][];
+            /** @description Projects that the person can open. */
+            readonly projects: string[];
+        };
+        SkillExecution: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly skill: string;
+            readonly number: number;
+            /** @default  */
+            readonly user_name: string;
+            /** @description Empty for the instructions. */
+            readonly script: string;
+            readonly outcome: components["schemas"]["SkillOutcomeEnum"];
+            readonly exit_code: number | null;
+            readonly duration_ms: number;
+            /** Format: date-time */
+            readonly created_at: string;
+        };
+        SkillFile: {
+            path: string;
+            size: number;
+            kind: components["schemas"]["SkillFileKindEnum"];
+        };
+        /**
+         * @description * `text` - text
+         *     * `script` - script
+         *     * `binary` - binary
+         * @enum {string}
+         */
+        SkillFileKindEnum: "text" | "script" | "binary";
+        /** @description The level does not matter: whoever is listed may use the skill. */
+        SkillGrantListRequest: {
+            grants: components["schemas"]["GrantRequest"][];
+        };
+        /**
+         * @description * `written` - Written here
+         *     * `imported` - Imported from a file
+         *     * `builtin` - Comes with DMDEGPT
+         * @enum {string}
+         */
+        SkillOriginEnum: "written" | "imported" | "builtin";
+        /**
+         * @description * `done` - Done
+         *     * `failed` - Failed
+         *     * `stopped` - Stopped at a limit
+         * @enum {string}
+         */
+        SkillOutcomeEnum: "done" | "failed" | "stopped";
+        /**
+         * @description * `draft` - Not submitted for review
+         *     * `pending` - Waiting for review
+         *     * `approved` - Approved
+         *     * `rejected` - Rejected
+         * @enum {string}
+         */
+        SkillStatusEnum: "draft" | "pending" | "approved" | "rejected";
+        SkillVersion: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly origin: components["schemas"]["SkillOriginEnum"];
+            readonly status: components["schemas"]["SkillStatusEnum"];
+            readonly description: string;
+            readonly sha256: string;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @default  */
+            readonly reviewed_by_name: string;
+            /** Format: date-time */
+            readonly reviewed_at: string | null;
+            readonly review_note: string;
+        };
+        /** @description Everything that a reviewer reads, apart from the content of the other files. */
+        SkillVersionDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly number: number;
+            readonly origin: components["schemas"]["SkillOriginEnum"];
+            readonly status: components["schemas"]["SkillStatusEnum"];
+            readonly description: string;
+            readonly sha256: string;
+            /** @default  */
+            readonly created_by_name: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** @default  */
+            readonly reviewed_by_name: string;
+            /** Format: date-time */
+            readonly reviewed_at: string | null;
+            readonly review_note: string;
+            /** Format: uuid */
+            readonly skill: string;
+            readonly skill_name: string;
+            /** @description The text of the SKILL.md after its header. */
+            readonly instructions: string;
+            readonly license: string;
+            readonly compatibility: string;
+            readonly metadata: {
+                [key: string]: string;
+            };
+            readonly tools: string[];
+            readonly unknown_tools: string[];
+            readonly files: components["schemas"]["SkillFile"][];
+            readonly findings: components["schemas"]["Finding"][];
+        };
         SlideOptions: {
             themes: {
                 [key: string]: unknown;
@@ -2997,6 +4185,34 @@ export interface components {
             documents?: string[];
             projects?: string[];
         };
+        StartWorkflowRequest: {
+            values: {
+                [key: string]: string;
+            };
+            sources?: components["schemas"]["SourcesRequest"] | null;
+            /** Format: uuid */
+            model?: string | null;
+        };
+        Step: {
+            readonly number: number;
+            readonly tool: string;
+            readonly title: string;
+            /** @description In the model's words. */
+            readonly reason: string;
+            /** @description What it was about, in one line. */
+            readonly detail: string;
+            readonly status: components["schemas"]["StepStatusEnum"];
+            /** @description Figures, or why it did not work. */
+            readonly output: string;
+            readonly documents: {
+                [key: string]: unknown;
+            }[];
+            readonly artifact: components["schemas"]["Made"] | null;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly finished_at: string | null;
+        };
         /**
          * @description * `check` - Checking the file
          *     * `read` - Reading text and pages
@@ -3005,6 +4221,17 @@ export interface components {
          * @enum {string}
          */
         StepEnum: "check" | "read" | "split" | "index";
+        /**
+         * @description * `asking` - Waiting for approval
+         *     * `running` - Running
+         *     * `done` - Done
+         *     * `failed` - Failed
+         *     * `refused` - Refused
+         *     * `declined` - Declined
+         *     * `interrupted` - Interrupted
+         * @enum {string}
+         */
+        StepStatusEnum: "asking" | "running" | "done" | "failed" | "refused" | "declined" | "interrupted";
         StudioJob: {
             /** Format: uuid */
             readonly id: string;
@@ -3051,6 +4278,9 @@ export interface components {
          * @enum {string}
          */
         StyleEnum: "report" | "memo" | "letter" | "minutes" | "summary" | "study_guide";
+        SuggestRequest: {
+            text: string;
+        };
         /**
          * @description * `clear` - clear
          *     * `harbour` - harbour
@@ -3060,6 +4290,12 @@ export interface components {
          * @enum {string}
          */
         ThemeEnum: "clear" | "harbour" | "paper" | "plum" | "night";
+        Tool: {
+            name: string;
+            title: string;
+            description: string;
+            effect: components["schemas"]["EffectEnum"];
+        };
         UploadRequest: {
             /** Format: binary */
             file: string;
@@ -3137,6 +4373,53 @@ export interface components {
          * @enum {string}
          */
         VersionStatusEnum: "queued" | "processing" | "ready" | "failed";
+        /**
+         * @description * `approval` - Your approval
+         *     * `plan` - Your view of the plan
+         *     * `parts` - Its parts
+         * @enum {string}
+         */
+        WaitingForEnum: "approval" | "plan" | "parts";
+        Workflow: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly description: string;
+            readonly owner_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+            graph: {
+                [key: string]: unknown;
+            };
+            readonly revision: number;
+            readonly can_edit: boolean;
+        };
+        WorkflowBrief: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly name: string;
+            readonly description: string;
+            readonly owner_name: string;
+            /** Format: uuid */
+            readonly project: string | null;
+            readonly project_name: string;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        WriteSkillRequest: {
+            name: string;
+            category: components["schemas"]["SkillCategoryEnum"];
+            description: string;
+            instructions: string;
+            tools: string[];
+            /** @default  */
+            inputs: string;
+            /** @default  */
+            output: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -3146,6 +4429,114 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_agents_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAgent"][];
+                };
+            };
+        };
+    };
+    admin_agents_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminAgentRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAgent"];
+                };
+            };
+        };
+    };
+    admin_agents_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAgent"];
+                };
+            };
+        };
+    };
+    admin_agents_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_agents_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAdminAgentRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAgent"];
+                };
+            };
+        };
+    };
     admin_audit_list: {
         parameters: {
             query?: {
@@ -3716,6 +5107,169 @@ export interface operations {
             };
         };
     };
+    admin_sandbox_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sandbox"];
+                };
+            };
+        };
+    };
+    admin_skill_versions_file_retrieve: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileContent"];
+                };
+            };
+        };
+    };
+    admin_skill_versions_review_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewSkillRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillVersionDetail"];
+                };
+            };
+        };
+    };
+    admin_skills_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSkillList"];
+                };
+            };
+        };
+    };
+    admin_skills_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEnabledRequest"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    admin_skills_executions_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedSkillExecutionList"];
+                };
+            };
+        };
+    };
+    admin_skills_pending_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedPendingSkillList"];
+                };
+            };
+        };
+    };
     admin_users_list: {
         parameters: {
             query?: {
@@ -3853,6 +5407,130 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    agents_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Agent"][];
+                };
+            };
+        };
+    };
+    agents_tools_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tool"][];
+                };
+            };
+        };
+    };
+    analyses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalysisKind"][];
+                };
+            };
+        };
+    };
+    analyses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    approvals_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"][];
+                };
+            };
+        };
+    };
+    approvals_decide_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Approval"];
+                };
             };
         };
     };
@@ -5994,6 +7672,500 @@ export interface operations {
             };
         };
     };
+    research_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResearchRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    runs_list: {
+        parameters: {
+            query?: {
+                active?: boolean;
+                /** @description One or more, separated by commas. */
+                kind?: string;
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: string;
+                workflow?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedRunBriefList"];
+                };
+            };
+        };
+    };
+    runs_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    runs_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    runs_cancel_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    runs_notebook_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotebookRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookMade"];
+                };
+            };
+        };
+    };
+    runs_plan_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    runs_retry_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
+                };
+            };
+        };
+    };
+    skills_list: {
+        parameters: {
+            query?: {
+                project?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skill"][];
+                };
+            };
+        };
+    };
+    skills_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteSkillRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetail"];
+                };
+            };
+        };
+    };
+    skills_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetail"];
+                };
+            };
+        };
+    };
+    skills_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WriteSkillRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetail"];
+                };
+            };
+        };
+    };
+    skills_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    skills_access_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Access"];
+                };
+            };
+        };
+    };
+    skills_access_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkillGrantListRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Access"];
+                };
+            };
+        };
+    };
+    skills_export_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+        };
+    };
+    skills_file_retrieve: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FileContent"];
+                };
+            };
+        };
+    };
+    skills_projects_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    skills_projects_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    skills_submit_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetail"];
+                };
+            };
+        };
+    };
+    skills_import_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportSkillRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkillDetail"];
+                };
+            };
+        };
+    };
+    skills_suggest_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Skill"][];
+                };
+            };
+        };
+    };
     studio_jobs_retrieve: {
         parameters: {
             query?: never;
@@ -6053,6 +8225,145 @@ export interface operations {
                 };
                 content: {
                     "application/octet-stream": string;
+                };
+            };
+        };
+    };
+    workflows_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+                /** @description Number of results to return per page. */
+                page_size?: number;
+                project?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedWorkflowBriefList"];
+                };
+            };
+        };
+    };
+    workflows_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkflowRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+        };
+    };
+    workflows_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+        };
+    };
+    workflows_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWorkflowRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Workflow"];
+                };
+            };
+        };
+    };
+    workflows_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    workflows_runs_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWorkflowRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Run"];
                 };
             };
         };

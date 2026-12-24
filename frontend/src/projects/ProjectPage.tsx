@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useOutletContext, useParams } from "react-router";
 
+import { RunList } from "@/agents/RunList";
 import { ArtifactList } from "@/artifacts/ArtifactsPage";
 import { LEARNING_KINDS, STUDIO_KINDS } from "@/artifacts/kinds";
 import { useCan } from "@/auth/session";
@@ -8,10 +9,14 @@ import { NewChat } from "@/chat/NewChatPage";
 import { ConversationList } from "@/layout/ConversationList";
 import { MemoryList } from "@/memory/MemoryList";
 import { NoteList } from "@/memory/NoteList";
+import { SkillCard } from "@/skills/SkillsPage";
+import { useSkills } from "@/skills/queries";
 import { formatDateTime } from "@/ui/format";
 import { Empty, QueryState } from "@/ui/State";
 import { Pager } from "@/ui/Table";
 import { Tabs } from "@/ui/Tabs";
+
+import { WorkflowList } from "@/workflows/WorkflowsPage";
 
 import { type ProjectDetail, useActivity, useProject } from "./queries";
 
@@ -39,6 +44,7 @@ export function ProjectLayout() {
                 ...(can("knowledge.read") ? [{ to: `/projects/${id}/sources`, label: "Sources" }] : []),
                 ...(can("artifacts.read") ? [{ to: `/projects/${id}/artifacts`, label: "Artifacts" }] : []),
                 { to: `/projects/${id}/notes`, label: "Notes" },
+                ...(can("agents.use") && can("skills.use") ? [{ to: `/projects/${id}/skills`, label: "Skills and workflows" }] : []),
                 { to: `/projects/${id}/memory`, label: "Memory" },
                 { to: `/projects/${id}/activity`, label: "Activity" },
                 { to: `/projects/${id}/settings`, label: "Settings" },
@@ -77,6 +83,53 @@ export function ProjectArtifacts() {
 export function ProjectNotes() {
   const project = useThisProject();
   return <NoteList project={project.id} canEdit={project.level !== "view"} />;
+}
+
+export function ProjectSkills() {
+  const project = useThisProject();
+  const canEdit = project.level !== "view";
+  return (
+    <div className="space-y-8">
+      <section aria-labelledby="project-skills">
+        <h2 id="project-skills" className="mb-1 font-semibold">
+          Skills
+        </h2>
+        <p className="text-muted mb-3">
+          Every member can use these. {canEdit && "To add one, open it under Skills and choose this project."}
+        </p>
+        <QueryState query={useSkills(project.id)}>
+          {(skills) =>
+            skills.length === 0 ? (
+              <div className="rounded-xl border border-dashed">
+                <Empty title="No skill belongs to this project yet" />
+              </div>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {skills.map((skill) => (
+                  <li key={skill.id}>
+                    <SkillCard skill={skill} />
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </QueryState>
+      </section>
+      <section aria-labelledby="project-workflows">
+        <h2 id="project-workflows" className="mb-3 font-semibold">
+          Workflows
+        </h2>
+        <WorkflowList project={project.id} canCreate={canEdit} />
+      </section>
+      <section aria-labelledby="project-runs">
+        <h2 id="project-runs" className="mb-1 font-semibold">
+          Your work with agents in this project
+        </h2>
+        <p className="text-muted mb-3">Other members cannot see it. What it saves belongs to the project.</p>
+        <RunList filter={{ project: project.id, kind: "research,analysis,workflow" }} empty="There is none yet" />
+      </section>
+    </div>
+  );
 }
 
 export function ProjectMemory() {

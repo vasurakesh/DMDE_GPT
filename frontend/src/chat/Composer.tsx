@@ -1,6 +1,8 @@
 import { ArrowUp, BookOpen, ChevronDown, Clock, GraduationCap, Paperclip, Square } from "lucide-react";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
+import { AgentPicker, SkillBar, SkillCommandList, useSkillCommands } from "@/agents/AgentPicker";
+import type { AgentChoice } from "@/agents/choice";
 import { FileInput } from "@/knowledge/UploadArea";
 import { Button } from "@/ui/Button";
 import { cn } from "@/ui/cn";
@@ -26,6 +28,7 @@ interface Props {
   busy: boolean;
   answering: boolean;
   sources?: SourceChoice;
+  agent?: AgentChoice;
   temporary?: { value: boolean; onChange: (value: boolean) => void };
   onModel: (id: string) => void;
   onLevel: (level: ReasoningChoice) => void;
@@ -34,11 +37,13 @@ interface Props {
 }
 
 export function Composer(props: Props) {
-  const { models, model, level, busy, answering, temporary, sources } = props;
+  const { models, model, level, busy, answering, temporary, sources, agent } = props;
   const [text, setText] = useState("");
   const [choosing, setChoosing] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const files = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const commands = useSkillCommands(agent, text, () => setText(""));
 
   useEffect(() => {
     if (!area.current) return;
@@ -56,6 +61,7 @@ export function Composer(props: Props) {
     );
   };
   const onKeyDown = (event: KeyboardEvent) => {
+    if (!event.nativeEvent.isComposing && !event.shiftKey && commands.onKey(event.key)) return event.preventDefault();
     // Enter also confirms a word in Japanese, Chinese and Korean input.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
@@ -66,10 +72,14 @@ export function Composer(props: Props) {
   return (
     <div className="bg-raised focus-within:border-accent rounded-2xl border p-2 shadow-sm">
       {sources && <SourceBar choice={sources} />}
+      {agent?.allowed && <SkillBar choice={agent} text={text} />}
+      <SkillCommandList commands={commands} id={listId} />
       <textarea
         ref={area}
         aria-label="Message"
-        placeholder="Ask anything"
+        placeholder={agent?.canUseSkills ? "Ask anything, or type / for a skill" : "Ask anything"}
+        aria-controls={commands.found.length > 0 ? listId : undefined}
+        aria-activedescendant={commands.found.length > 0 ? `${listId}-${commands.at}` : undefined}
         autoFocus
         rows={1}
         className="placeholder:text-muted max-h-[40dvh] w-full resize-none bg-transparent px-2.5 py-2 text-[15px] leading-relaxed outline-none"
@@ -135,13 +145,17 @@ export function Composer(props: Props) {
             />
           </Menu>
         )}
+        {agent?.allowed && <AgentPicker choice={agent} className={picker} />}
         {sources && (
           <Button
             variant="ghost"
-            aria-pressed={sources.mode === "tutor"}
+            aria-pressed={sources.mode === "tutor" && !agent?.isOn}
             title="Explains step by step, and checks whether you understood"
-            className={cn(picker, sources.mode === "tutor" && "bg-accent-soft text-ink")}
-            onClick={() => sources.setMode(sources.mode === "tutor" ? "ask" : "tutor")}
+            className={cn(picker, sources.mode === "tutor" && !agent?.isOn && "bg-accent-soft text-ink")}
+            onClick={() => {
+              sources.setMode(sources.mode === "tutor" && !agent?.isOn ? "ask" : "tutor");
+              agent?.turnOff();
+            }}
           >
             <GraduationCap className="size-4" aria-hidden />
             <span className="max-sm:sr-only">Tutor</span>

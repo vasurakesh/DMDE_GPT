@@ -92,6 +92,50 @@ one is left after an update.
 To add a kind of artifact: add it to `Artifact.Kind`, `content.py`, `generate.py`, and in the frontend
 to `kinds.ts` and `EDITORS` in `ArtifactPage.tsx`.
 
+## How an agent works
+
+`agents.models.Run` is one piece of work: an agent in a chat, a research, one of its questions, an
+analysis or a workflow. Its `Step`s are what it did. Everything is in PostgreSQL, so no worker has to
+remember anything: a paused run takes up no worker, and `engine.recover` gives the run of a lost worker
+to another one. The number `turn` makes sure that the lost one can no longer write.
+
+1. `loop.py` asks the model for the next action as JSON. The grammar allows only the tools that this
+   agent, person and skill have.
+2. `broker.propose` decides, whatever the model said. It checks the tool, the arguments, the rights
+   and the declared tools of the skill. A refusal is stored and logged.
+3. A tool with the effect CHANGE, or CREATE in a project, becomes an `Approval`, bound to a digest of
+   the tool, its arguments and the state of its target. The run pauses.
+4. `engine.decide` accepts an answer once. `broker.go_on` compares the digest again before it acts.
+5. The final text is streamed, and its citations are checked as in a normal answer.
+
+A change that was interrupted is never repeated, because nobody knows whether it happened.
+
+| Part | File in `backend/agents` |
+|---|---|
+| Tools, and what each may touch | `tools.py` |
+| Research: plan, findings, second round, report | `research.py` |
+| Analyses that read every section | `analysis.py` |
+| Workflows: checking and running a graph | `workflows.py` |
+| The agents that come with DMDEGPT | `catalog.py` |
+
+To add a tool, write a function with `@tool` in `tools.py`. Choose the effect honestly: it decides
+whether people are asked. Give a CREATE or CHANGE tool an `ask` function that says in one sentence what
+will happen.
+
+## How a skill is installed and used
+
+`skills/package.py` reads a ZIP file in memory, with limits, and never unpacks it to the disk.
+`skills/store.py` keeps the package as it came, and compares its SHA-256 with the reviewed one each time it
+is read. `Skill.version_for(user)` says which version a person may run. The examples are in
+`skills/library`, one directory each.
+
+Scripts go to `sandbox/`, a small service on another machine that starts one container for each script.
+All walls around it are in `Runner.command`, and `sandbox/tests/test_escape.py` tries to get past them.
+The application itself never has access to Docker.
+
+Compared with the design, agents for coding, audio and automation wait for the phases that bring what
+they work with. Research reads documents, not notes. Scripts can use only the standard library of Python.
+
 ## Rules the code follows
 
 - An endpoint is closed until it names its permissions in `required_permissions`. The table in
@@ -102,7 +146,7 @@ to `kinds.ts` and `EDITORS` in `ArtifactPage.tsx`.
 - Every query for a project, a memory, a note or an artifact starts from `visible_to(user)` of its model too.
 - Only a person's own action creates a memory.
 - Text from documents is data. It reaches the model between marks that the text cannot imitate, and
-  no answer can start an action.
+  no answer can start an action by itself. Agents act through `broker.propose`, never in another way.
 - Changes that matter call `audit.service.record` in the same transaction.
 - Model names and addresses live in the database, never in code.
 - The interface loads nothing from other servers. The content security policy enforces it.
@@ -121,7 +165,7 @@ cd backend && uv sync && uv run python manage.py migrate
 uv run python manage.py create_super_admin me
 uv run uvicorn dmdegpt.asgi:application --reload      # and, in other terminals:
 uv run python manage.py run_chat_worker
-uv run celery -A dmdegpt worker -Q ingest,studio      # and the parser container, see parser/
+uv run celery -A dmdegpt worker -Q ingest,studio,agent      # and the parser container, see parser/
 cd gateway && uv sync && uv run uvicorn dmdegateway.app:app --port 8100 --reload
 cd frontend && pnpm install && pnpm dev               # http://localhost:5173
 ```
@@ -132,6 +176,7 @@ cd frontend && pnpm install && pnpm dev               # http://localhost:5173
 cd backend && uv run pytest          # needs the three containers above
 cd gateway && uv run pytest          # adapter contract, against simulated engines
 docker build -t dmdegpt/parser:dev parser             # its tests run inside the image: see ci.yml
+cd sandbox && uv run pytest          # needs Docker with gVisor and the image sandbox-executor
 cd frontend && pnpm lint && pnpm test
 E2E_PASSWORD=... pnpm e2e            # in a browser, against an installed system with models
 ```

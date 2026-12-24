@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useLocation } from "react-router";
 
+import type { AgentState } from "@/agents/choice";
 import { useMe } from "@/auth/session";
 import type { ProjectDetail } from "@/projects/queries";
 
@@ -8,7 +9,7 @@ import type { AnswerMode, Sources } from "./sources";
 import { type AvailableModel, type ReasoningChoice, useAvailableModels } from "./queries";
 
 /** Carries the choice made on the new chat page over to the conversation it starts. */
-export interface ChatLocationState {
+export interface ChatLocationState extends Pick<AgentState, "agent"> {
   level?: ReasoningChoice;
   sources?: Sources | null;
   mode?: AnswerMode;

@@ -220,6 +220,36 @@ def _window(hits, section, parts, budget: int) -> Passage:
     return make(first, last)
 
 
+def sections_of(document) -> list[Passage]:
+    """All of a document, section by section."""
+    sections = document.current_version.chunks.filter(parent=None).order_by("position")
+    parts = _parts_of([section.pk for section in sections])
+    return [
+        Passage(document, section, parts[section.pk], section.start, section.end)
+        for section in sections
+        if parts[section.pk]
+    ]
+
+
+def pieces(passage: Passage, budget: int) -> list[Passage]:
+    """The passage, cut between its parts where it is longer than the budget."""
+    if passage.tokens <= budget:
+        return [passage]
+    made, inside = [], []
+    for part in passage.parts:
+        longer = [*inside, part]
+        size = estimate_tokens(passage.section.text[longer[0].start : part.end])
+        if inside and size + PASSAGE_OVERHEAD > budget:
+            made.append(inside)
+            longer = [part]
+        inside = longer
+    made.append(inside)
+    return [
+        Passage(passage.document, passage.section, some, some[0].start, some[-1].end)
+        for some in made
+    ]
+
+
 def whole_documents(user, sources: Sources, budget: int) -> list[Passage] | None:
     """Every section of the chosen documents, if there are few and all of it fits the model.
 
@@ -234,13 +264,9 @@ def whole_documents(user, sources: Sources, budget: int) -> list[Passage] | None
         return None
     passages = []
     for document in documents:
-        sections = document.current_version.chunks.filter(parent=None).order_by("position")
-        parts = _parts_of([section.pk for section in sections])
-        for section in sections:
-            passages.append(
-                Passage(document, section, parts[section.pk], section.start, section.end)
-            )
-            budget -= passages[-1].tokens
+        for passage in sections_of(document):
+            passages.append(passage)
+            budget -= passage.tokens
             if budget < 0:
                 return None
     return passages

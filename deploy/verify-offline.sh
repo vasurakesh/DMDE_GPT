@@ -26,6 +26,10 @@ for service in $(compose ps --services --status running); do
     echo "note  remote-ollama passes connections to $(get_env REMOTE_OLLAMA) only. Block the rest in your firewall."
     continue
   fi
+  if [ "$service" = remote-sandbox ]; then
+    echo "note  remote-sandbox passes connections to $(get_env REMOTE_SANDBOX) only. Block the rest in your firewall."
+    continue
+  fi
   check "$service cannot reach the internet" "$(compose exec -T "$service" sh -c "$probe")" "done"
 done
 

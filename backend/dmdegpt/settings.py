@@ -5,7 +5,7 @@ import structlog
 from . import env
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 DEBUG = env.flag("DMDEGPT_DEBUG", False)
 SECRET_KEY = env.text("DMDEGPT_SECRET_KEY")
@@ -31,6 +31,8 @@ INSTALLED_APPS = [
     "memory",
     "artifacts",
     "learning",
+    "skills",
+    "agents",
 ]
 
 MIDDLEWARE = [
@@ -149,6 +151,15 @@ SPECTACULAR_SETTINGS = {
         "StudioStatusEnum": "artifacts.models.StudioJob.Status",
         "VersionReasonEnum": "artifacts.models.ArtifactVersion.Reason",
         "AnswerModeEnum": "chat.models.Message.Mode",
+        "RunKindEnum": "agents.models.Run.Kind",
+        "RunStatusEnum": "agents.models.Run.Status",
+        "WaitingForEnum": "agents.models.Run.WaitingFor",
+        "StepStatusEnum": "agents.models.Step.Status",
+        "DecisionEnum": "agents.models.Approval.Decision",
+        "SkillCategoryEnum": "skills.models.Skill.Category",
+        "SkillStatusEnum": "skills.models.SkillVersion.Status",
+        "SkillOriginEnum": "skills.models.SkillVersion.Origin",
+        "SkillOutcomeEnum": "skills.models.SkillExecution.Outcome",
     },
 }
 
@@ -183,6 +194,14 @@ QDRANT_API_KEY = env.text("DMDEGPT_QDRANT_API_KEY", "")
 CLAMAV_HOST = env.text("DMDEGPT_CLAMAV_HOST", "")
 CLAMAV_PORT = env.number("DMDEGPT_CLAMAV_PORT", 3310)
 
+# Scripts of skills run on another machine. Without one they are refused.
+SANDBOX_URL = env.text("DMDEGPT_SANDBOX_URL", "")
+SANDBOX_CERTIFICATE = env.text("DMDEGPT_SANDBOX_CERTIFICATE", "")
+SANDBOX_TOKEN = env.text("DMDEGPT_SANDBOX_TOKEN", "")
+SANDBOX_TIMEOUT_SECONDS = env.number("DMDEGPT_SANDBOX_TIMEOUT_SECONDS", 60)
+APPROVAL_DAYS = env.number("DMDEGPT_APPROVAL_DAYS", 7)
+FINISHED_RUN_DAYS = env.number("DMDEGPT_FINISHED_RUN_DAYS", 180)
+
 CELERY_BROKER_URL = VALKEY_URL
 CELERY_TASK_IGNORE_RESULT = True
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
@@ -192,6 +211,7 @@ CELERY_TASK_ROUTES = {
     "knowledge.tasks.process": {"queue": "ingest"},
     "knowledge.tasks.reindex": {"queue": "ingest"},
     "artifacts.tasks.run": {"queue": "studio"},
+    "agents.tasks.work": {"queue": "agent"},
 }
 # One long document must not hold up others that already wait behind it.
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
@@ -204,6 +224,9 @@ CELERY_BEAT_SCHEDULE = {
     "purge-documents": {"task": "knowledge.tasks.purge_deleted", "schedule": 3600},
     "fail-lost-studio-jobs": {"task": "artifacts.tasks.fail_lost", "schedule": 60},
     "purge-artifacts": {"task": "artifacts.tasks.purge", "schedule": 3600},
+    "recover-runs": {"task": "agents.tasks.recover", "schedule": 60},
+    "purge-runs": {"task": "agents.tasks.purge", "schedule": 3600},
+    "purge-skills": {"task": "skills.tasks.purge_deleted", "schedule": 3600},
     "purge-chats": {"task": "chat.tasks.purge_expired_conversations", "schedule": 3600},
     "purge-notes": {"task": "memory.tasks.purge_deleted_notes", "schedule": 3600},
     "purge-sessions": {"task": "accounts.tasks.purge_expired_sessions", "schedule": 3600},

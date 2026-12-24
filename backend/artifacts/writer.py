@@ -22,7 +22,12 @@ class Cancelled(Exception):
 
 
 class Writer:
-    def __init__(self, job: StudioJob, model):
+    """Works for a job of the studio. A run of an agent has a writer of its own, made from this."""
+
+    priority = "interactive"
+    level = "fast"
+
+    def __init__(self, job, model):
         self.job, self.model = job, model
         self.reported = 0.0
 
@@ -35,15 +40,21 @@ class Writer:
         if not running.update(**values):
             raise Cancelled
 
-    def text(self, messages: list[dict], *, schema=None, temperature=None, show=True) -> str:
-        """The whole answer. `show` lets the person read along."""
+    def text(
+        self, messages: list[dict], *, schema=None, temperature=None, show=True, whole=True
+    ) -> str:
+        """What the model writes. `show` lets the person read along.
+
+        `whole` refuses a text that ended at the model's limit.
+        """
         body = {
             "model_id": str(self.model.pk),
             "user_id": str(self.job.user_id),
             "messages": messages,
-            "reasoning_level": "fast" if "fast" in self.model.reasoning else None,
+            "reasoning_level": self.level if self.level in self.model.reasoning else None,
             "max_temperature": temperature,
             "json_schema": schema,
+            "priority": self.priority,
         }
         parts, done, began, first = [], None, time.monotonic(), None
         outcome = ModelUsage.Outcome.FAILED
@@ -76,7 +87,7 @@ class Writer:
                 duration_ms=int((time.monotonic() - began) * 1000),
                 outcome=outcome,
             )
-        if done["finish_reason"] == "length":
+        if whole and done["finish_reason"] == "length":
             raise InferenceError(TOO_LONG)
         text = "".join(parts).strip()
         if not text:

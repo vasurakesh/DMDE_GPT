@@ -10,10 +10,14 @@ from rest_framework.test import APIClient
 from access.models import Role
 from access.sync import sync_catalog
 from accounts.models import User
+from agents import tasks as run_tasks
+from agents.catalog import sync_agents
+from agents.models import Agent
 from core import valkey
 from knowledge import files, inference, ingest, parser_client, tasks
 from knowledge.vectors import index_name, store
 from models_registry.models import ModelProvider, RegisteredModel
+from skills.library import sync_library
 
 PASSWORD = "correct horse battery"
 
@@ -33,6 +37,15 @@ def make_user(db):
         return user
 
     return make
+
+
+@pytest.fixture
+def agents(db, monkeypatch):
+    """The agents and skills of the release, as the migrate step makes them."""
+    monkeypatch.setattr(run_tasks.work, "delay", lambda *args: None)
+    sync_agents()
+    sync_library()
+    return {agent.code: agent for agent in Agent.objects.all()}
 
 
 @pytest.fixture

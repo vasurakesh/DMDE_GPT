@@ -45,16 +45,18 @@ _WORD = re.compile(r"\w+", re.UNICODE)
 
 
 def question_with_passages(question: str, passages: list[Passage]) -> str:
-    parts = []
-    for number, passage in enumerate(passages, 1):
-        place = [passage.document.title, *passage.section.heading_path]
-        page = passage.parts[0].page
-        label = " > ".join(place) + (f", page {page}" if page else "")
-        # A file must not be able to end its own passage and speak outside of it.
-        text = re.sub(r"</?\s*passage", "(passage", passage.text, flags=re.IGNORECASE)
-        label = label.replace('"', "'").replace("<", "(").replace(">", "/")
-        parts.append(f'<passage number="{number}" from="{label}">\n{text}\n</passage>')
+    parts = [as_passage(number, passage) for number, passage in enumerate(passages, 1)]
     return "\n\n".join([*parts, REMINDER, f"Question: {question}"])
+
+
+def as_passage(number: int, passage: Passage) -> str:
+    place = [passage.document.title, *passage.section.heading_path]
+    page = passage.parts[0].page
+    label = " > ".join(place) + (f", page {page}" if page else "")
+    # A file must not be able to end its own passage and speak outside of it.
+    text = re.sub(r"</?\s*passage", "(passage", passage.text, flags=re.IGNORECASE)
+    label = label.replace('"', "'").replace("<", "(").replace(">", "/")
+    return f'<passage number="{number}" from="{label}">\n{text}\n</passage>'
 
 
 @dataclass
@@ -74,6 +76,19 @@ def strip_markers(text: str) -> str:
     """Numbers in an old answer mean nothing next to the passages of a new question."""
     return "".join(
         piece if index % 2 else _MARKERS.sub("", piece)
+        for index, piece in enumerate(_CODE.split(text))
+    )
+
+
+def renumber(text: str, new_number: Callable[[int], int]) -> str:
+    """Give the citations other numbers, but leave code alone."""
+
+    def change(match: re.Match) -> str:
+        numbers = [int(n) for n in re.findall(r"\d+", match.group())]
+        return " " + "".join(f"[{new_number(n)}]" for n in numbers)
+
+    return "".join(
+        piece if index % 2 else _MARKERS.sub(change, piece)
         for index, piece in enumerate(_CODE.split(text))
     )
 

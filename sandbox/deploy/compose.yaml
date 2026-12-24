@@ -1,0 +1,45 @@
+# The sandbox of DMDEGPT, for a machine of its own. The runner starts containers through Docker,
+# which is as much as having the whole machine. That is why nothing else may live on it.
+name: dmdegpt-sandbox
+services:
+  runner:
+    image: dmdegpt/sandbox:${SANDBOX_VERSION}
+    restart: unless-stopped
+    pull_policy: never
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    ports: ["${SANDBOX_PORT:-8443}:8443"]
+    environment:
+      SANDBOX_IMAGE: dmdegpt/sandbox-executor:${SANDBOX_VERSION}
+      SANDBOX_TOKEN_FILE: /access/sandbox_token
+      SANDBOX_SLOTS: ${SANDBOX_SLOTS:-2}
+      SANDBOX_TIMEOUT_SECONDS: ${SANDBOX_TIMEOUT_SECONDS:-60}
+      SANDBOX_MEMORY_MB: ${SANDBOX_MEMORY_MB:-512}
+      SANDBOX_DISK_MB: ${SANDBOX_DISK_MB:-128}
+      SANDBOX_CPUS: ${SANDBOX_CPUS:-1}
+      SANDBOX_PROCESSES: ${SANDBOX_PROCESSES:-64}
+      SANDBOX_OUTPUT_KB: ${SANDBOX_OUTPUT_KB:-256}
+      HOME: /tmp
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./access:/access:ro
+    secrets: [key]
+    networks: [edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8443), 4)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+
+networks:
+  # Without address translation the runner can answer, but not open connections to the outside.
+  edge:
+    driver_opts: { com.docker.network.bridge.enable_ip_masquerade: "false" }
+
+secrets:
+  key: { file: ./secrets/key }

@@ -1,8 +1,105 @@
 openapi: 3.0.3
 info:
   title: DMDEGPT API
-  version: 0.4.0
+  version: 0.5.0
 paths:
+  /api/admin/agents:
+    get:
+      operationId: admin_agents_list
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdminAgent'
+          description: ''
+    post:
+      operationId: admin_agents_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminAgentRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAgent'
+          description: ''
+  /api/admin/agents/{id}:
+    get:
+      operationId: admin_agents_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAgent'
+          description: ''
+    patch:
+      operationId: admin_agents_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAdminAgentRequest'
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAgent'
+          description: ''
+    delete:
+      operationId: admin_agents_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
   /api/admin/audit:
     get:
       operationId: admin_audit_list
@@ -210,8 +307,8 @@ paths:
   /api/admin/libraries/{id}:
     patch:
       operationId: admin_libraries_partial_update
-      description: Give a library to someone else, for example when its owner has
-        left.
+      description: Give a library to someone else, or approve it as material from
+        outside.
       parameters:
       - in: path
         name: id
@@ -570,6 +667,177 @@ paths:
                 items:
                   $ref: '#/components/schemas/Role'
           description: ''
+  /api/admin/sandbox:
+    get:
+      operationId: admin_sandbox_retrieve
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sandbox'
+          description: ''
+  /api/admin/skill-versions/{id}/file:
+    get:
+      operationId: admin_skill_versions_file_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: path
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileContent'
+          description: ''
+  /api/admin/skill-versions/{id}/review:
+    post:
+      operationId: admin_skill_versions_review_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewSkillRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillVersionDetail'
+          description: ''
+  /api/admin/skills:
+    get:
+      operationId: admin_skills_list
+      description: Every skill in the organization, except those that nobody has submitted.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSkillList'
+          description: ''
+  /api/admin/skills/{id}:
+    patch:
+      operationId: admin_skills_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEnabledRequest'
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/skills/executions:
+    get:
+      operationId: admin_skills_executions_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSkillExecutionList'
+          description: ''
+  /api/admin/skills/pending:
+    get:
+      operationId: admin_skills_pending_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - admin
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPendingSkillList'
+          description: ''
   /api/admin/users:
     get:
       operationId: admin_users_list
@@ -716,6 +984,118 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/agents:
+    get:
+      operationId: agents_list
+      tags:
+      - agents
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Agent'
+          description: ''
+  /api/agents/tools:
+    get:
+      operationId: agents_tools_list
+      description: What agents and skills can ask for.
+      tags:
+      - agents
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tool'
+          description: ''
+  /api/analyses:
+    get:
+      operationId: analyses_list
+      tags:
+      - analyses
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AnalysisKind'
+          description: ''
+    post:
+      operationId: analyses_create
+      tags:
+      - analyses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+  /api/approvals:
+    get:
+      operationId: approvals_list
+      description: What waits for the person who asks.
+      tags:
+      - approvals
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Approval'
+          description: ''
+  /api/approvals/{id}/decide:
+    post:
+      operationId: approvals_decide_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - approvals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Approval'
+          description: ''
   /api/artifacts:
     get:
       operationId: artifacts_list
@@ -2938,6 +3318,520 @@ paths:
               schema:
                 $ref: '#/components/schemas/Access'
           description: ''
+  /api/research:
+    post:
+      operationId: research_create
+      tags:
+      - research
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResearchRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+  /api/runs:
+    get:
+      operationId: runs_list
+      description: One's own runs, newest first. Parts are shown with the run that
+        they belong to.
+      parameters:
+      - in: query
+        name: active
+        schema:
+          type: boolean
+      - in: query
+        name: kind
+        schema:
+          type: string
+        description: One or more, separated by commas.
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: workflow
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - runs
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRunBriefList'
+          description: ''
+  /api/runs/{id}:
+    get:
+      operationId: runs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+    delete:
+      operationId: runs_destroy
+      description: Forget a run. What it made stays where it is.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/runs/{id}/cancel:
+    post:
+      operationId: runs_cancel_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+  /api/runs/{id}/notebook:
+    post:
+      operationId: runs_notebook_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotebookRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookMade'
+          description: ''
+  /api/runs/{id}/plan:
+    post:
+      operationId: runs_plan_create
+      description: Confirm the plan of a research, with or without changes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+  /api/runs/{id}/retry:
+    post:
+      operationId: runs_retry_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - runs
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          description: ''
+  /api/skills:
+    get:
+      operationId: skills_list
+      parameters:
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+          description: ''
+    post:
+      operationId: skills_create
+      tags:
+      - skills
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteSkillRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+          description: ''
+  /api/skills/{id}:
+    get:
+      operationId: skills_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+          description: ''
+    put:
+      operationId: skills_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteSkillRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+          description: ''
+    delete:
+      operationId: skills_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/skills/{id}/access:
+    get:
+      operationId: skills_access_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+    put:
+      operationId: skills_access_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SkillGrantListRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+  /api/skills/{id}/export:
+    get:
+      operationId: skills_export_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
+  /api/skills/{id}/file:
+    get:
+      operationId: skills_file_retrieve
+      description: A file of the version that the person uses, or of the newest one
+        for its owner.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: path
+        schema:
+          type: string
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileContent'
+          description: ''
+  /api/skills/{id}/projects/{project}:
+    put:
+      operationId: skills_projects_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: skills_projects_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: project
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/skills/{id}/submit:
+    post:
+      operationId: skills_submit_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - skills
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+          description: ''
+  /api/skills/import:
+    post:
+      operationId: skills_import_create
+      description: Install a skill from a ZIP file. It cannot run before somebody
+        reviewed it.
+      tags:
+      - skills
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportSkillRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillDetail'
+          description: ''
+  /api/skills/suggest:
+    post:
+      operationId: skills_suggest_create
+      tags:
+      - skills
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SuggestRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Skill'
+          description: ''
   /api/studio/jobs/{id}:
     get:
       operationId: studio_jobs_retrieve
@@ -3003,6 +3897,147 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/workflows:
+    get:
+      operationId: workflows_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: project
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - workflows
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWorkflowBriefList'
+          description: ''
+    post:
+      operationId: workflows_create
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWorkflowRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+  /api/workflows/{id}:
+    get:
+      operationId: workflows_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workflows
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+    put:
+      operationId: workflows_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveWorkflowRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workflow'
+          description: ''
+    delete:
+      operationId: workflows_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workflows
+      security:
+      - session: []
+      responses:
+        '204':
+          description: No response body
+  /api/workflows/{id}/runs:
+    post:
+      operationId: workflows_runs_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - workflows
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartWorkflowRequest'
+        required: true
+      security:
+      - session: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
           description: ''
 components:
   schemas:
@@ -3114,16 +4149,224 @@ components:
         * `memory_added` - added to the memory
         * `memory_changed` - changed the memory
         * `memory_deleted` - removed something from the memory
+    AdminAgent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 80
+        description:
+          type: string
+          description: When to choose it. The orchestrator reads this.
+          maxLength: 300
+        instructions:
+          type: string
+          maxLength: 20000
+        tools:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        max_steps:
+          type: integer
+          maximum: 50
+          minimum: 1
+        is_enabled:
+          type: boolean
+        is_builtin:
+          type: boolean
+          readOnly: true
+        is_changed:
+          type: boolean
+          readOnly: true
+          description: An administrator changed it, so an update leaves it alone.
+      required:
+      - description
+      - id
+      - is_builtin
+      - is_changed
+      - name
+    AdminAgentRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          minLength: 1
+          description: When to choose it. The orchestrator reads this.
+          maxLength: 300
+        instructions:
+          type: string
+          maxLength: 20000
+        tools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        max_steps:
+          type: integer
+          maximum: 50
+          minimum: 1
+        is_enabled:
+          type: boolean
+      required:
+      - description
+      - name
+    Agent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+          description: When to choose it. The orchestrator reads this.
+      required:
+      - code
+      - description
+      - id
+      - name
+    AgentChange:
+      type: object
+      properties:
+        step:
+          type: string
+          format: uuid
+        title:
+          type: string
+          description: The name of the tool.
+        detail:
+          type: string
+        status:
+          $ref: '#/components/schemas/AgentChangeStatusEnum'
+      required:
+      - detail
+      - status
+      - step
+      - title
+    AgentChangeStatusEnum:
+      enum:
+      - done
+      - failed
+      - refused
+      - declined
+      - interrupted
+      type: string
+      description: |-
+        * `done` - done
+        * `failed` - failed
+        * `refused` - refused
+        * `declined` - declined
+        * `interrupted` - interrupted
+    AnalysisEnum:
+      enum:
+      - summary
+      - topics
+      - entities
+      - timeline
+      - decisions
+      - actions
+      - risks
+      - requirements
+      - contradictions
+      - missing
+      - classification
+      type: string
+      description: |-
+        * `summary` - summary
+        * `topics` - topics
+        * `entities` - entities
+        * `timeline` - timeline
+        * `decisions` - decisions
+        * `actions` - actions
+        * `risks` - risks
+        * `requirements` - requirements
+        * `contradictions` - contradictions
+        * `missing` - missing
+        * `classification` - classification
+    AnalysisKind:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        about:
+          type: string
+      required:
+      - about
+      - code
+      - title
+    AnalysisRequest:
+      type: object
+      properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+        analysis:
+          $ref: '#/components/schemas/AnalysisEnum'
+        documents:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: For requirements, the first one is the one that contains them.
+          maxItems: 20
+          minItems: 1
+        wish:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - analysis
+      - documents
     AnswerModeEnum:
       enum:
       - ask
       - compare
       - tutor
+      - agent
       type: string
       description: |-
         * `ask` - Answer
         * `compare` - Compare documents
         * `tutor` - Teach step by step
+        * `agent` - Work with tools
     AnswerOptionsRequest:
       type: object
       properties:
@@ -3149,6 +4392,57 @@ components:
       required:
       - choice
       - question
+    Approval:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        run:
+          type: string
+          format: uuid
+          readOnly: true
+        run_title:
+          type: string
+          readOnly: true
+        tool:
+          type: string
+          readOnly: true
+        question:
+          type: string
+          readOnly: true
+        preview:
+          type: string
+          readOnly: true
+          description: What would be written or changed.
+        digest:
+          type: string
+          readOnly: true
+          description: Of the tool and its arguments.
+        decision:
+          allOf:
+          - $ref: '#/components/schemas/DecisionEnum'
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - decision
+      - digest
+      - expires_at
+      - id
+      - preview
+      - question
+      - run
+      - run_title
+      - tool
     Artifact:
       type: object
       properties:
@@ -3423,6 +4717,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/AnswerModeEnum'
           default: ask
+        agent:
+          type: string
+          format: uuid
+          nullable: true
+          description: For the mode agent. Empty lets the AI choose.
+        skill:
+          type: string
+          format: uuid
+          nullable: true
+          description: 'For the mode agent: the skill to follow.'
       required:
       - content
     AskResult:
@@ -3826,6 +5130,13 @@ components:
       - replies
       - resolved_at
       - text
+    ConfidenceEnum:
+      enum:
+      - none
+      - low
+      - medium
+      - high
+      type: string
     Conversation:
       type: object
       properties:
@@ -3899,6 +5210,31 @@ components:
       - day
       - requests
       - tokens
+    DecideRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        digest:
+          type: string
+          minLength: 1
+          description: Of the question that was shown.
+          maxLength: 64
+      required:
+      - approve
+      - digest
+    DecisionEnum:
+      enum:
+      - pending
+      - approved
+      - declined
+      - expired
+      type: string
+      description: |-
+        * `pending` - Waiting
+        * `approved` - Approved
+        * `declined` - Declined
+        * `expired` - Not answered in time
     Deck:
       type: object
       properties:
@@ -3926,6 +5262,16 @@ components:
       - new
       - project_name
       - title
+    DepthEnum:
+      enum:
+      - quick
+      - standard
+      - deep
+      type: string
+      description: |-
+        * `quick` - quick
+        * `standard` - standard
+        * `deep` - deep
     DiagramEnum:
       enum:
       - flowchart
@@ -4128,6 +5474,16 @@ components:
       - title
       - updated_at
       - versions
+    EffectEnum:
+      enum:
+      - read
+      - create
+      - change
+      type: string
+      description: |-
+        * `read` - read
+        * `create` - create
+        * `change` - change
     ExportRequest:
       type: object
       properties:
@@ -4165,6 +5521,38 @@ components:
       - step_name
       - title
       - version
+    FileContent:
+      type: object
+      properties:
+        path:
+          type: string
+        text:
+          type: string
+          description: Empty for a file that is not a text.
+      required:
+      - path
+      - text
+    Finding:
+      type: object
+      properties:
+        level:
+          $ref: '#/components/schemas/FindingLevelEnum'
+        path:
+          type: string
+        text:
+          type: string
+      required:
+      - level
+      - path
+      - text
+    FindingLevelEnum:
+      enum:
+      - info
+      - warning
+      type: string
+      description: |-
+        * `info` - info
+        * `warning` - warning
     FormatEnum:
       enum:
       - csv
@@ -4438,6 +5826,19 @@ components:
           nullable: true
       required:
       - file
+    ImportSkillRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          format: binary
+        category:
+          default: ''
+          oneOf:
+          - $ref: '#/components/schemas/SkillCategoryEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - file
     Instruction:
       type: object
       properties:
@@ -4677,6 +6078,9 @@ components:
         owner_is_active:
           type: boolean
           readOnly: true
+        is_imported:
+          type: boolean
+          description: Material from outside of the organization.
         document_count:
           type: integer
           readOnly: true
@@ -4761,6 +6165,24 @@ components:
       required:
       - password
       - username
+    Made:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ArtifactKindEnum'
+          readOnly: true
+      required:
+      - id
+      - kind
+      - title
     Me:
       type: object
       properties:
@@ -4966,11 +6388,25 @@ components:
             $ref: '#/components/schemas/UsedMemory'
           readOnly: true
           description: What this answer was told from memory.
+        run:
+          type: string
+          format: uuid
+          nullable: true
+          readOnly: true
+          description: The run of the agent that answers.
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgentChange'
+          readOnly: true
+          description: What the agent made or changed, or was not allowed to, whatever
+            its text says.
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - changes
       - citations
       - content
       - context_trimmed
@@ -4988,6 +6424,7 @@ components:
       - reasoning
       - reasoning_level
       - role
+      - run
       - sources
       - sources_partial
       - status
@@ -5122,6 +6559,29 @@ components:
           maxLength: 300
       required:
       - text
+    NodeState:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/NodeStateStatusEnum'
+        branch:
+          type: string
+        text:
+          type: string
+      required:
+      - branch
+      - status
+      - text
+    NodeStateStatusEnum:
+      enum:
+      - done
+      - skipped
+      - active
+      type: string
+      description: |-
+        * `done` - done
+        * `skipped` - skipped
+        * `active` - active
     Note:
       type: object
       description: Make the context with `context_for`, which finds out which citations
@@ -5259,6 +6719,26 @@ components:
           description: The answer to keep, with its citations.
       required:
       - title
+    NotebookMade:
+      type: object
+      properties:
+        library:
+          type: string
+          format: uuid
+        documents:
+          type: integer
+      required:
+      - documents
+      - library
+    NotebookRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+      required:
+      - name
     Overview:
       type: object
       properties:
@@ -5277,6 +6757,12 @@ components:
         running:
           type: integer
         queued:
+          type: integer
+        active_agents:
+          type: integer
+        active_workflows:
+          type: integer
+        waiting_approvals:
           type: integer
         services:
           type: array
@@ -5297,6 +6783,8 @@ components:
           items:
             $ref: '#/components/schemas/LoadedModel'
       required:
+      - active_agents
+      - active_workflows
       - daily
       - failed_24h
       - host
@@ -5310,6 +6798,7 @@ components:
       - users_active_now
       - users_total
       - version
+      - waiting_approvals
     PaginatedActivityList:
       type: object
       required:
@@ -5517,6 +7006,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/NoteBrief'
+    PaginatedPendingSkillList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PendingSkill'
     PaginatedProjectList:
       type: object
       required:
@@ -5563,6 +7075,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectOwner'
+    PaginatedRunBriefList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunBrief'
     PaginatedSectionList:
       type: object
       required:
@@ -5586,6 +7121,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Section'
+    PaginatedSkillExecutionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillExecution'
+    PaginatedSkillList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Skill'
     PaginatedUserList:
       type: object
       required:
@@ -5609,6 +7190,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/User'
+    PaginatedWorkflowBriefList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WorkflowBrief'
     PasswordChangeRequest:
       type: object
       properties:
@@ -5623,6 +7227,38 @@ components:
       required:
       - current_password
       - new_password
+    PatchedAdminAgentRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 40
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        description:
+          type: string
+          minLength: 1
+          description: When to choose it. The orchestrator reads this.
+          maxLength: 300
+        instructions:
+          type: string
+          maxLength: 20000
+        tools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        max_steps:
+          type: integer
+          maximum: 50
+          minimum: 1
+        is_enabled:
+          type: boolean
     PatchedChangeArtifactRequest:
       type: object
       properties:
@@ -5677,6 +7313,11 @@ components:
             minLength: 1
             maxLength: 40
           maxItems: 20
+    PatchedEnabledRequest:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
     PatchedGroupRequest:
       type: object
       properties:
@@ -5702,6 +7343,9 @@ components:
         owner:
           type: string
           format: uuid
+        is_imported:
+          type: boolean
+          description: Material from outside of the organization.
     PatchedLibraryRequest:
       type: object
       properties:
@@ -5918,6 +7562,134 @@ components:
           writeOnly: true
           minLength: 1
           maxLength: 256
+    PendingSkill:
+      type: object
+      description: Everything that a reviewer reads, apart from the content of the
+        other files.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/SkillOriginEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SkillStatusEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_note:
+          type: string
+          readOnly: true
+        skill:
+          type: string
+          format: uuid
+          readOnly: true
+        skill_name:
+          type: string
+          readOnly: true
+        instructions:
+          type: string
+          readOnly: true
+          description: The text of the SKILL.md after its header.
+        license:
+          type: string
+          readOnly: true
+        compatibility:
+          type: string
+          readOnly: true
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        tools:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          readOnly: true
+        unknown_tools:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillFile'
+          readOnly: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+          readOnly: true
+        owner_name:
+          type: string
+          default: ''
+      required:
+      - compatibility
+      - created_at
+      - created_by_name
+      - description
+      - files
+      - findings
+      - id
+      - instructions
+      - license
+      - metadata
+      - number
+      - origin
+      - review_note
+      - reviewed_at
+      - reviewed_by_name
+      - sha256
+      - skill
+      - skill_name
+      - status
+      - tools
+      - unknown_tools
+    PlanRequest:
+      type: object
+      properties:
+        questions:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 400
+          maxItems: 10
+          minItems: 1
+      required:
+      - questions
     Preferences:
       type: object
       properties:
@@ -6464,6 +8236,58 @@ components:
       - id
       - is_mine
       - text
+    ResearchModeEnum:
+      enum:
+      - internal
+      - imported
+      - both
+      type: string
+      description: |-
+        * `internal` - internal
+        * `imported` - imported
+        * `both` - both
+    ResearchRequest:
+      type: object
+      properties:
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        model:
+          type: string
+          format: uuid
+          nullable: true
+        reasoning_level:
+          allOf:
+          - $ref: '#/components/schemas/ReasoningChoiceEnum'
+          default: auto
+        question:
+          type: string
+          minLength: 1
+          maxLength: 8000
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/SourcesRequest'
+          nullable: true
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/ResearchModeEnum'
+          default: internal
+          description: |-
+            internal leaves out libraries of imported material, imported all others.
+
+            * `internal` - internal
+            * `imported` - imported
+            * `both` - both
+        depth:
+          allOf:
+          - $ref: '#/components/schemas/DepthEnum'
+          default: standard
+        review_plan:
+          type: boolean
+          default: true
+      required:
+      - question
     RestoreRequest:
       type: object
       properties:
@@ -6519,6 +8343,23 @@ components:
       required:
       - card
       - grade
+    ReviewSkillRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+        sha256:
+          type: string
+          minLength: 1
+          description: Of the package that was looked at.
+          maxLength: 64
+        note:
+          type: string
+          default: ''
+          maxLength: 1000
+      required:
+      - approve
+      - sha256
     Role:
       type: object
       properties:
@@ -6538,6 +8379,310 @@ components:
       - code
       - name
       - permissions
+    Run:
+      type: object
+      description: Everything that the page of a run shows. It is asked for again
+        while the run is active.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RunKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RunStatusEnum'
+          readOnly: true
+        waiting_for:
+          allOf:
+          - $ref: '#/components/schemas/WaitingForEnum'
+          readOnly: true
+        step_text:
+          type: string
+          readOnly: true
+          description: What is happening now.
+        error:
+          type: string
+          readOnly: true
+        agent_name:
+          type: string
+          readOnly: true
+          default: ''
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        workflow:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        conversation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        parent_key:
+          type: string
+          readOnly: true
+        confidence:
+          description: Of one question of a research.
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ConfidenceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        goal:
+          type: string
+          readOnly: true
+        partial:
+          type: string
+          readOnly: true
+          description: What the model is writing.
+        result:
+          type: string
+          readOnly: true
+          description: Markdown.
+        model_name:
+          type: string
+          readOnly: true
+          default: ''
+        skill_name:
+          type: string
+          readOnly: true
+          default: ''
+        artifact:
+          allOf:
+          - $ref: '#/components/schemas/Made'
+          readOnly: true
+          nullable: true
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          readOnly: true
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunBrief'
+          readOnly: true
+        approvals:
+          type: array
+          items:
+            $ref: '#/components/schemas/Approval'
+          readOnly: true
+          description: Open questions, also of its parts.
+        questions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: The plan of a research.
+        contradictions:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        gaps:
+          type: array
+          items:
+            type: string
+          readOnly: true
+        options:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        nodes:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/NodeState'
+          readOnly: true
+          description: How far the steps of a workflow are.
+        graph:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+          description: The workflow as it was at the start.
+      required:
+      - agent_name
+      - approvals
+      - artifact
+      - confidence
+      - contradictions
+      - conversation
+      - created_at
+      - error
+      - finished_at
+      - gaps
+      - goal
+      - graph
+      - id
+      - kind
+      - model_name
+      - nodes
+      - options
+      - parent_key
+      - partial
+      - parts
+      - project
+      - project_name
+      - questions
+      - result
+      - skill_name
+      - status
+      - step_text
+      - steps
+      - title
+      - waiting_for
+      - workflow
+    RunBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RunKindEnum'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RunStatusEnum'
+          readOnly: true
+        waiting_for:
+          allOf:
+          - $ref: '#/components/schemas/WaitingForEnum'
+          readOnly: true
+        step_text:
+          type: string
+          readOnly: true
+          description: What is happening now.
+        error:
+          type: string
+          readOnly: true
+        agent_name:
+          type: string
+          readOnly: true
+          default: ''
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        workflow:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        conversation:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        parent_key:
+          type: string
+          readOnly: true
+        confidence:
+          description: Of one question of a research.
+          readOnly: true
+          oneOf:
+          - $ref: '#/components/schemas/ConfidenceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - agent_name
+      - confidence
+      - conversation
+      - created_at
+      - error
+      - finished_at
+      - id
+      - kind
+      - parent_key
+      - project
+      - project_name
+      - status
+      - step_text
+      - title
+      - waiting_for
+      - workflow
+    RunKindEnum:
+      enum:
+      - agent
+      - research
+      - finding
+      - analysis
+      - workflow
+      type: string
+      description: |-
+        * `agent` - Agent
+        * `research` - Research
+        * `finding` - One question of a research
+        * `analysis` - Analysis of documents
+        * `workflow` - Workflow
+    RunStatusEnum:
+      enum:
+      - queued
+      - running
+      - waiting
+      - done
+      - failed
+      - cancelled
+      type: string
+      description: |-
+        * `queued` - Waiting to start
+        * `running` - Working
+        * `waiting` - Paused
+        * `done` - Done
+        * `failed` - Failed
+        * `cancelled` - Cancelled
+    Sandbox:
+      type: object
+      properties:
+        is_set_up:
+          type: boolean
+        healthy:
+          type: boolean
+        detail:
+          type: string
+      required:
+      - detail
+      - healthy
+      - is_set_up
     SaveRequest:
       type: object
       properties:
@@ -6550,6 +8695,30 @@ components:
       required:
       - content
       - revision
+    SaveWorkflowRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        description:
+          type: string
+          default: ''
+          maxLength: 500
+        project:
+          type: string
+          format: uuid
+          nullable: true
+        graph:
+          type: object
+          additionalProperties: {}
+        revision:
+          type: integer
+          description: The one that the change began from.
+      required:
+      - graph
+      - name
     Saved:
       type: object
       properties:
@@ -6677,6 +8846,456 @@ components:
           nullable: true
       required:
       - user
+    Skill:
+      type: object
+      description: The version is the one that the person asking would use, or the
+        newest for its owner.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/SkillCategoryEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        inputs:
+          type: string
+          readOnly: true
+          description: What to give it, in a few words.
+        owner_name:
+          type: string
+          readOnly: true
+          default: ''
+        is_mine:
+          type: boolean
+          readOnly: true
+        is_builtin:
+          type: boolean
+          readOnly: true
+        is_enabled:
+          type: boolean
+          readOnly: true
+          description: An administrator can turn it off.
+        is_usable:
+          type: boolean
+          readOnly: true
+          description: The person asking can use it now.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SkillStatusEnum'
+          description: Of the newest version.
+          readOnly: true
+        has_scripts:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - description
+      - has_scripts
+      - id
+      - inputs
+      - is_builtin
+      - is_enabled
+      - is_mine
+      - is_usable
+      - name
+      - owner_name
+      - status
+      - updated_at
+    SkillCategoryEnum:
+      enum:
+      - writing
+      - research
+      - data
+      - meetings
+      - media
+      - development
+      - other
+      type: string
+      description: |-
+        * `writing` - Writing
+        * `research` - Research
+        * `data` - Data
+        * `meetings` - Meetings and projects
+        * `media` - Video and media
+        * `development` - Software
+        * `other` - Other
+    SkillDetail:
+      type: object
+      description: The version is the one that the person asking would use, or the
+        newest for its owner.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/SkillCategoryEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        inputs:
+          type: string
+          readOnly: true
+          description: What to give it, in a few words.
+        owner_name:
+          type: string
+          readOnly: true
+          default: ''
+        is_mine:
+          type: boolean
+          readOnly: true
+        is_builtin:
+          type: boolean
+          readOnly: true
+        is_enabled:
+          type: boolean
+          readOnly: true
+          description: An administrator can turn it off.
+        is_usable:
+          type: boolean
+          readOnly: true
+          description: The person asking can use it now.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SkillStatusEnum'
+          description: Of the newest version.
+          readOnly: true
+        has_scripts:
+          type: boolean
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        version:
+          allOf:
+          - $ref: '#/components/schemas/SkillVersionDetail'
+          readOnly: true
+          description: The one that is used, or the newest for its owner.
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillVersion'
+          readOnly: true
+        projects:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Projects that the person can open.
+      required:
+      - category
+      - description
+      - has_scripts
+      - id
+      - inputs
+      - is_builtin
+      - is_enabled
+      - is_mine
+      - is_usable
+      - name
+      - owner_name
+      - projects
+      - status
+      - updated_at
+      - version
+      - versions
+    SkillExecution:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        skill:
+          type: string
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        user_name:
+          type: string
+          readOnly: true
+          default: ''
+        script:
+          type: string
+          readOnly: true
+          description: Empty for the instructions.
+        outcome:
+          allOf:
+          - $ref: '#/components/schemas/SkillOutcomeEnum'
+          readOnly: true
+        exit_code:
+          type: integer
+          readOnly: true
+          nullable: true
+        duration_ms:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - duration_ms
+      - exit_code
+      - id
+      - number
+      - outcome
+      - script
+      - skill
+      - user_name
+    SkillFile:
+      type: object
+      properties:
+        path:
+          type: string
+        size:
+          type: integer
+        kind:
+          $ref: '#/components/schemas/SkillFileKindEnum'
+      required:
+      - kind
+      - path
+      - size
+    SkillFileKindEnum:
+      enum:
+      - text
+      - script
+      - binary
+      type: string
+      description: |-
+        * `text` - text
+        * `script` - script
+        * `binary` - binary
+    SkillGrantListRequest:
+      type: object
+      description: 'The level does not matter: whoever is listed may use the skill.'
+      properties:
+        grants:
+          type: array
+          items:
+            $ref: '#/components/schemas/GrantRequest'
+      required:
+      - grants
+    SkillOriginEnum:
+      enum:
+      - written
+      - imported
+      - builtin
+      type: string
+      description: |-
+        * `written` - Written here
+        * `imported` - Imported from a file
+        * `builtin` - Comes with DMDEGPT
+    SkillOutcomeEnum:
+      enum:
+      - done
+      - failed
+      - stopped
+      type: string
+      description: |-
+        * `done` - Done
+        * `failed` - Failed
+        * `stopped` - Stopped at a limit
+    SkillStatusEnum:
+      enum:
+      - draft
+      - pending
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `draft` - Not submitted for review
+        * `pending` - Waiting for review
+        * `approved` - Approved
+        * `rejected` - Rejected
+    SkillVersion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/SkillOriginEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SkillStatusEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_note:
+          type: string
+          readOnly: true
+      required:
+      - created_at
+      - created_by_name
+      - description
+      - id
+      - number
+      - origin
+      - review_note
+      - reviewed_at
+      - reviewed_by_name
+      - sha256
+      - status
+    SkillVersionDetail:
+      type: object
+      description: Everything that a reviewer reads, apart from the content of the
+        other files.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        number:
+          type: integer
+          readOnly: true
+        origin:
+          allOf:
+          - $ref: '#/components/schemas/SkillOriginEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SkillStatusEnum'
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        sha256:
+          type: string
+          readOnly: true
+        created_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_by_name:
+          type: string
+          readOnly: true
+          default: ''
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_note:
+          type: string
+          readOnly: true
+        skill:
+          type: string
+          format: uuid
+          readOnly: true
+        skill_name:
+          type: string
+          readOnly: true
+        instructions:
+          type: string
+          readOnly: true
+          description: The text of the SKILL.md after its header.
+        license:
+          type: string
+          readOnly: true
+        compatibility:
+          type: string
+          readOnly: true
+        metadata:
+          type: object
+          additionalProperties:
+            type: string
+          readOnly: true
+        tools:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          readOnly: true
+        unknown_tools:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          readOnly: true
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillFile'
+          readOnly: true
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+          readOnly: true
+      required:
+      - compatibility
+      - created_at
+      - created_by_name
+      - description
+      - files
+      - findings
+      - id
+      - instructions
+      - license
+      - metadata
+      - number
+      - origin
+      - review_note
+      - reviewed_at
+      - reviewed_by_name
+      - sha256
+      - skill
+      - skill_name
+      - status
+      - tools
+      - unknown_tools
     SlideOptions:
       type: object
       properties:
@@ -6743,6 +9362,84 @@ components:
             type: string
             format: uuid
           maxItems: 100
+    StartWorkflowRequest:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties:
+            type: string
+            maxLength: 50000
+        sources:
+          allOf:
+          - $ref: '#/components/schemas/SourcesRequest'
+          nullable: true
+        model:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - values
+    Step:
+      type: object
+      properties:
+        number:
+          type: integer
+          readOnly: true
+        tool:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+          description: In the model's words.
+        detail:
+          type: string
+          readOnly: true
+          description: What it was about, in one line.
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StepStatusEnum'
+          readOnly: true
+        output:
+          type: string
+          description: Figures, or why it did not work.
+          readOnly: true
+        documents:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        artifact:
+          allOf:
+          - $ref: '#/components/schemas/Made'
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        finished_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - artifact
+      - created_at
+      - detail
+      - documents
+      - finished_at
+      - number
+      - output
+      - reason
+      - status
+      - title
+      - tool
     StepEnum:
       enum:
       - check
@@ -6755,6 +9452,24 @@ components:
         * `read` - Reading text and pages
         * `split` - Splitting into passages
         * `index` - Adding to the search index
+    StepStatusEnum:
+      enum:
+      - asking
+      - running
+      - done
+      - failed
+      - refused
+      - declined
+      - interrupted
+      type: string
+      description: |-
+        * `asking` - Waiting for approval
+        * `running` - Running
+        * `done` - Done
+        * `failed` - Failed
+        * `refused` - Refused
+        * `declined` - Declined
+        * `interrupted` - Interrupted
     StudioJob:
       type: object
       properties:
@@ -6842,6 +9557,15 @@ components:
       type: string
       description: "* `` - \n* `report` - report\n* `memo` - memo\n* `letter` - letter\n*
         `minutes` - minutes\n* `summary` - summary\n* `study_guide` - study_guide"
+    SuggestRequest:
+      type: object
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 20000
+      required:
+      - text
     ThemeEnum:
       enum:
       - clear
@@ -6856,6 +9580,22 @@ components:
         * `paper` - paper
         * `plum` - plum
         * `night` - night
+    Tool:
+      type: object
+      properties:
+        name:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        effect:
+          $ref: '#/components/schemas/EffectEnum'
+      required:
+      - description
+      - effect
+      - name
+      - title
     UploadRequest:
       type: object
       properties:
@@ -7071,6 +9811,138 @@ components:
         * `processing` - Being read
         * `ready` - Ready
         * `failed` - Failed
+    WaitingForEnum:
+      enum:
+      - approval
+      - plan
+      - parts
+      type: string
+      description: |-
+        * `approval` - Your approval
+        * `plan` - Your view of the plan
+        * `parts` - Its parts
+    Workflow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        graph:
+          type: object
+          additionalProperties: {}
+        revision:
+          type: integer
+          readOnly: true
+        can_edit:
+          type: boolean
+          readOnly: true
+      required:
+      - can_edit
+      - description
+      - graph
+      - id
+      - name
+      - owner_name
+      - project
+      - project_name
+      - revision
+      - updated_at
+    WorkflowBrief:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        owner_name:
+          type: string
+          readOnly: true
+        project:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        project_name:
+          type: string
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - description
+      - id
+      - name
+      - owner_name
+      - project
+      - project_name
+      - updated_at
+    WriteSkillRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        category:
+          $ref: '#/components/schemas/SkillCategoryEnum'
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        instructions:
+          type: string
+          minLength: 1
+          maxLength: 60000
+        tools:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+          maxItems: 30
+        inputs:
+          type: string
+          default: ''
+          maxLength: 300
+        output:
+          type: string
+          default: ''
+          maxLength: 300
+      required:
+      - category
+      - description
+      - instructions
+      - name
+      - tools
   securitySchemes:
     session:
       type: apiKey

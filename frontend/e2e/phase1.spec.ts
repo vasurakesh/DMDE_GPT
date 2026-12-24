@@ -105,7 +105,9 @@ test("administration pages show the real state", async ({ page }) => {
   await signIn(page, ADMIN, ADMIN_PASSWORD);
   await page.getByRole("link", { name: "Administration" }).click();
   const services = page.getByRole("table", { name: "Services" });
-  await expect(services.getByText("Working", { exact: true })).toHaveCount(9);
+  await expect(services).toContainText("Agent worker");
+  // One row is the heading. There is one more service when a sandbox is connected.
+  await expect(services.getByText("Working", { exact: true })).toHaveCount((await services.getByRole("row").count()) - 1);
   await page.getByRole("link", { name: "Roles" }).click();
   await expect(page.getByRole("table", { name: /^Roles/ }).getByRole("row")).toHaveCount(8);
   await page.getByRole("link", { name: "Models", exact: true }).click();

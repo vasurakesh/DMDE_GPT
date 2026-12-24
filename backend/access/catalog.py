@@ -10,6 +10,11 @@ PERMISSIONS = {
     "projects.use": "Make projects and work in them",
     "artifacts.read": "Open documents, presentations and other artifacts, and study with them",
     "artifacts.use": "Make and change artifacts, also with AI models",
+    "agents.use": "Let agents work, start research and run workflows",
+    "skills.use": "Use the skills that are shared with them",
+    "skills.create": "Write and import skills. Imported ones wait for a review",
+    "agents.manage": "Change the agents and see the state of the sandbox",
+    "skills.review": "Approve or reject skills, and turn them on and off",
     "projects.admin": "See which projects exist and change their owners",
     "memory.admin": "Change the facts that every answer in the organization uses",
     "models.manage": "Register, change and activate AI models",
@@ -26,6 +31,7 @@ ADMIN_ROLES = {SUPER_ADMIN, "admin"}
 
 _READ = ["chat.read", "knowledge.read", "projects.read", "artifacts.read"]
 _CHAT = [*_READ, "chat.use", "knowledge.use", "projects.use", "artifacts.use"]
+_CHAT += ["agents.use", "skills.use", "skills.create"]
 ROLES = {
     SUPER_ADMIN: ("Super Administrator", list(PERMISSIONS)),
     "admin": ("Administrator", [p for p in PERMISSIONS if p != "users.manage_admins"]),

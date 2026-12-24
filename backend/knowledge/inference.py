@@ -73,6 +73,21 @@ def rerank(model, query: str, documents: list[str], *, user_id="") -> list[float
     return _post("/v1/rerank", body, seconds=RERANK_SECONDS)["scores"]
 
 
+def reranker(user):
+    """Judges how well texts fit a sentence, or None when no such model is set up."""
+    model = default_model(RegisteredModel.Role.RERANKING)
+    if model is None:
+        return None
+
+    def judge(sentence: str, texts: list[str]) -> list[float]:
+        try:
+            return rerank(model, sentence, texts, user_id=user.pk)
+        except InferenceError:
+            return [0.0] * len(texts)
+
+    return judge
+
+
 def stream(body: dict):
     """The events of an answer, one by one. An answer may wait in the gateway's queue."""
     limits = httpx.Timeout(None, connect=5)

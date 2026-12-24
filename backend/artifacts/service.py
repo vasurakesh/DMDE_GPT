@@ -80,19 +80,19 @@ def _lock(user, artifact, revision: int | None = None) -> Artifact:
 
 
 @transaction.atomic
-def save(request, artifact, *, content, revision: int) -> Artifact:
+def save(request, artifact, *, content, revision: int, by_ai=False) -> Artifact:
     user = request.user
     artifact = _lock(user, artifact, revision)
     content = contents.keep_sources(contents.check(artifact.kind, content), artifact.content)
     if content == artifact.content:
         return artifact
     latest = artifact.versions.defer("content").first()
-    if _goes_on(latest, user):
+    if not by_ai and _goes_on(latest, user):
         ArtifactVersion.objects.filter(pk=latest.pk).update(
             content=content, updated_at=timezone.now()
         )
     else:
-        _add_version(artifact, user, content, Reason.EDITED)
+        _add_version(artifact, user, content, Reason.EDITED, by_ai=by_ai)
         record("artifacts.change", request=request, target=artifact, detail=_place(artifact))
         note_activity(artifact.project_id, user, Action.ARTIFACT_CHANGED, artifact.title)
     return _hold(artifact, user, content)
@@ -103,6 +103,7 @@ def _goes_on(latest, user) -> bool:
         latest.reason == Reason.EDITED
         and latest.author_id == user.pk
         and not latest.name
+        and not latest.by_ai
         and latest.created_at > timezone.now() - ONE_VERSION
     )
 

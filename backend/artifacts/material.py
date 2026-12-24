@@ -8,7 +8,6 @@ from django.conf import settings
 
 from core.tokens import estimate_tokens
 from knowledge import grounding, inference, retrieval
-from models_registry.models import RegisteredModel
 
 from .converter import escaped
 from .models import Artifact
@@ -60,31 +59,25 @@ class Material:
         """Check the citations in a text, and list what they point to below it."""
         if not self.passages:
             return markdown
-        text, drafts = grounding.check_citations(markdown, self.passages, self._rerank())
-        if not drafts:
-            return text
-        lines = []
-        for draft in drafts:
-            place = [draft.passage.document.title, *draft.part.heading_path[-1:]]
-            page = f", page {draft.part.page}" if draft.part.page else ""
-            weak = " (please check: the passage may not support the statement)"
-            lines.append(
-                f"{draft.number}. {escaped(', '.join(place))}{page}{weak if draft.is_weak else ''}"
-            )
-        return "\n\n".join([text.rstrip(), "## Sources", "\n".join(lines)])
+        return with_sources(*grounding.check_citations(markdown, self.passages, self._rerank()))
 
     def _rerank(self):
-        model = inference.default_model(RegisteredModel.Role.RERANKING)
-        if model is None:
-            return None
+        return inference.reranker(self.user)
 
-        def rerank(sentence, texts):
-            try:
-                return inference.rerank(model, sentence, texts, user_id=self.user.pk)
-            except inference.InferenceError:
-                return [0.0] * len(texts)
 
-        return rerank
+def with_sources(text: str, drafts) -> str:
+    """The text, and below it a list of the places that its numbers stand for."""
+    if not drafts:
+        return text
+    lines = []
+    for draft in drafts:
+        place = [draft.passage.document.title, *draft.part.heading_path[-1:]]
+        page = f", page {draft.part.page}" if draft.part.page else ""
+        weak = " (please check: the passage may not support the statement)"
+        lines.append(
+            f"{draft.number}. {escaped(', '.join(place))}{page}{weak if draft.is_weak else ''}"
+        )
+    return "\n\n".join([text.rstrip(), "## Sources", "\n".join(lines)])
 
 
 def describe(draft) -> dict:

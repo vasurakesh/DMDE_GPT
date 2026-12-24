@@ -119,6 +119,8 @@ class MessageListView(APIView):
             level=data["reasoning_level"],
             sources=data["sources"],
             mode=data["mode"],
+            agent=data["agent"],
+            skill=data["skill"],
         )
         result = {"question": question, "answer": answer, "conversation": answer.conversation}
         context = MessageSerializer.context_for(request.user, [question, answer])
