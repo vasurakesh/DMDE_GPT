@@ -137,7 +137,7 @@ def _system(job, known: str, tools) -> str:
         lines = [f"- {tool.name}: {tool.description}" for tool in tools]
         parts.append("\n".join(["Tools:", *lines, f"- {FINISH}: You are done."]))
     if job.skill:
-        parts.append(_skill(job.skill))
+        parts.append(_skill(job.skill, tools))
     elif any(tool.name == "use_skill" for tool in tools) and not job.state.get("skill"):
         parts.append(_offered(job))
     if any(tool.name == "subtasks" for tool in tools):
@@ -147,8 +147,10 @@ def _system(job, known: str, tools) -> str:
     return "\n\n".join(filter(None, [*parts, known]))
 
 
-def _skill(version) -> str:
-    files = "".join(f"\n- {f['path']}" for f in version.files)
+def _skill(version, tools) -> str:
+    can_run = any(tool.name == "run_script" for tool in tools)
+    hint = {"script": " (a script: use run_script)"} if can_run else {}
+    files = "".join(f"\n- {f['path']}{hint.get(f['kind'], '')}" for f in version.files)
     more = f"\n\nFiles of the skill:{files}" if files else ""
     return (
         f"The user started the skill “{version.skill.name}”. It says how to do the work. It "

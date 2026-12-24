@@ -9,6 +9,8 @@ from .tools import TOOLS, Effect
 def detail_of(step) -> str:
     names = ("query", "question", "expression", "name", "path", "title", "request")
     found = next((step.arguments[n] for n in names if step.arguments.get(n)), "")
+    if step.tool == "run_script" and (given := step.arguments.get("input")):
+        found = f"{found} with “{given}”"
     return " ".join(str(found).split())[:200]
 
 

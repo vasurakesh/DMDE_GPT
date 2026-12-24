@@ -25,6 +25,7 @@ from knowledge.parser_client import ParseFailed
 from skills.models import SkillVersion
 from skills.store import Tampered
 
+from . import sandbox
 from .engine import Pause, WaitingFor, mine
 from .models import Approval, Step
 from .sandbox import SandboxUnavailable
@@ -49,9 +50,31 @@ def active_skill(run) -> SkillVersion | None:
     return None
 
 
+def readable_files(skill: SkillVersion) -> list[str]:
+    """A script that can run is not for reading: small models then guess what it would say."""
+    can_run = sandbox.is_set_up() and "run_script" in skill.tools
+    kinds = {"text"} if can_run else {"text", "script"}
+    return [file["path"] for file in skill.files if file["kind"] in kinds]
+
+
 def allowed_tools(run) -> list[Tool]:
     """What the model is offered. The same rules are applied again to what it asks for."""
-    return [tool for tool in TOOLS.values() if _obstacle(run, tool, run.user) is None]
+    pointless = _pointless(active_skill(run))
+    return [
+        tool
+        for tool in TOOLS.values()
+        if tool.name not in pointless and _obstacle(run, tool, run.user) is None
+    ]
+
+
+def _pointless(skill) -> set[str]:
+    """Tools of a skill that can do nothing here. Small models choose them all the same."""
+    if skill is None:
+        return set()
+    without = set() if sandbox.is_set_up() else {"run_script"}
+    if not readable_files(skill):
+        without.add("read_skill_file")
+    return without
 
 
 def _obstacle(run, tool: Tool, user) -> str | None:

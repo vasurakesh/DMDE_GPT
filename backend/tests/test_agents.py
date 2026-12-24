@@ -568,12 +568,35 @@ def test_scripts_go_to_the_sandbox_or_nowhere(ana, install, review, ask, monkeyp
     run = ask(ana, "Count", asked, FINISH, "2", agent=None, skill=skill["id"])
     assert run.steps.get().output == "2\n"
     assert seen == [(["scripts/count.py"], "scripts/count.py", [], "a b", {})]
+    loose = act("run_script", path="scripts/count.py", arguments=[], input="a", artifacts=["a"])
+    run = ask(ana, "Count", loose, FINISH, "2", agent=None, skill=skill["id"])
+    assert "was no id" in run.steps.get().output
+    assert seen.pop()[4] == {}
     other = asked | {"action": {"tool": "run_script", "arguments": {}}}
     other["action"]["arguments"] = asked["action"]["arguments"] | {"path": "../x.py"}
     run = ask(ana, "Count", other, FINISH, "2", agent=None, skill=skill["id"])
     assert run.steps.get().status == "failed"
     assert len(seen) == 1
-    assert SkillExecution.objects.filter(script="scripts/count.py").count() == 1
+    assert SkillExecution.objects.filter(script="scripts/count.py").count() == 2
+
+
+def test_a_script_that_can_run_is_run_and_not_read(ana, install, review, ask, settings):
+    from agents.broker import allowed_tools
+
+    skill = install(ana)
+    review(skill)
+    read = act("read_skill_file", path="scripts/count.py")
+
+    def offered(run):
+        return {tool.name for tool in allowed_tools(run)} & {"read_skill_file", "run_script"}
+
+    settings.SANDBOX_URL = "https://sandbox"
+    run = ask(ana, "Count", read, FINISH, "I guess 7.", agent=None, skill=skill["id"])
+    assert (run.steps.get().status, offered(run)) == ("failed", {"run_script"})
+    assert "run it with run_script" in run.steps.get().output
+    settings.SANDBOX_URL = ""
+    run = ask(ana, "Count", read, FINISH, "It counts words.", agent=None, skill=skill["id"])
+    assert (run.steps.get().status, offered(run)) == ("done", {"read_skill_file"})
 
 
 def test_a_skill_that_was_turned_off_stops_a_paused_run(

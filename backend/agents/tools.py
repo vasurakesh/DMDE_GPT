@@ -199,6 +199,14 @@ def _uuid(text: str):
         raise ToolError("This is not an id. Ids look like 0199a3f2-….") from error
 
 
+def _is_uuid(text: str) -> bool:
+    try:
+        uuid.UUID(text)
+    except ValueError:
+        return False
+    return True
+
+
 def _line(text: str) -> str:
     return " ".join(str(text).split())
 
@@ -571,21 +579,25 @@ def _skill_in_use(use):
     needs=("skills.use",),
 )
 def _read_skill_file(use, asked) -> Result:
+    from .broker import readable_files
+
     version = _skill_in_use(use)
-    kinds = {f["path"]: f["kind"] for f in version.files}
     path = asked["path"].strip()
-    if kinds.get(path) not in {"text", "script"}:
-        raise ToolError("The skill has no such text. Its files: " + ", ".join(kinds or ["none"]))
-    text = skill_store.read(version).files[path].decode(errors="replace")
-    return Result(use.shorten(text))
+    files = readable_files(version)
+    if path in version.scripts and path not in files:
+        raise ToolError("This is a script. Do not read it, run it with run_script.")
+    if path not in files:
+        raise ToolError("The skill has no such text. Its files: " + (", ".join(files) or "none"))
+    return Result(use.shorten(skill_store.read(version).files[path].decode(errors="replace")))
 
 
 @tool(
     "run_script",
     "Run a script of the skill",
-    "Run a script that belongs to the skill in use, in a sandbox without a network. Give its "
-    "path, its arguments, and a text that it reads from its input. The ids of spreadsheets or "
-    "documents in “artifacts” put these beside it as files named 1.csv, 2.md and so on.",
+    "Run a script that belongs to the skill in use, in a sandbox without a network. “path” is the "
+    "script, “arguments” are its options and mostly empty. “input” is the complete text to work "
+    "on, copied word for word. “artifacts” is mostly empty: ids of spreadsheets or documents, "
+    "which the script finds as files named 1.csv, 2.md and so on.",
     shape(
         path={"type": "string", "maxLength": 300},
         arguments=rows({"type": "string", "maxLength": 2000}, least=0, most=20),
@@ -599,8 +611,10 @@ def _run_script(use, asked) -> Result:
     path = asked["path"].strip()
     if path not in version.scripts:
         raise ToolError("The skill has no such script: " + (", ".join(version.scripts) or "none"))
+    # Small models put the text itself here. The script can still run, and they are told.
+    ids = [pk for pk in asked["artifacts"] if _is_uuid(pk)]
     files = {}
-    for number, pk in enumerate(asked["artifacts"], 1):
+    for number, pk in enumerate(ids, 1):
         artifact = _artifact(use, pk)
         name, data = _as_file(artifact)
         files[f"{number}.{name}"] = data
@@ -621,6 +635,8 @@ def _run_script(use, asked) -> Result:
         else outcome.FAILED,
     )
     text = use.shorten(done.output) or "(It wrote nothing.)"
+    if len(ids) < len(asked["artifacts"]):
+        text += "\n(What you gave as “artifacts” was no id, so the script did not get it.)"
     data = {"exit_code": done.exit_code, "duration_ms": done.duration_ms}
     if done.stopped:
         raise ToolError(f"The script was stopped: {done.stopped}\n{text}")
