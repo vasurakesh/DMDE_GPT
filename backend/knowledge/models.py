@@ -48,6 +48,10 @@ class KnowledgeLibrary(BaseModel):
     linked_projects = models.ManyToManyField(Project, related_name="linked_libraries", blank=True)
     # Files added in a chat go here. Each person has one, and it cannot be shared.
     is_personal = models.BooleanField(default=False)
+    # Set by an administrator who approved the material. Research tells the two kinds apart.
+    is_imported = models.BooleanField(
+        default=False, help_text="Material from outside of the organization."
+    )
     deleted_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     objects = LibraryQuerySet.as_manager()

@@ -60,8 +60,18 @@ def ask(
     level,
     sources=None,
     mode=Message.Mode.ASK,
+    agent=None,
+    skill=None,
 ) -> tuple[Message, Message]:
-    """Add a question under `parent_id` and queue its answer."""
+    """Add a question under `parent_id` and queue its answer.
+
+    An agent answers when the mode says so. `agent` and `skill` are ids, and only count then.
+    """
+    chosen = None
+    if mode == Message.Mode.AGENT:
+        from agents import chats
+
+        chosen = chats.choose(request.user, agent, skill)
     conversation = _lock(conversation)
     parent = None
     if parent_id is not None:
@@ -78,7 +88,7 @@ def ask(
     )
     if not conversation.title:
         conversation.title = _title_from(content)
-    return question, _queue_answer(request, conversation, question, model_id, level)
+    return question, _queue_answer(request, conversation, question, model_id, level, chosen)
 
 
 def check_sources(user, sources, project) -> dict | None:
@@ -110,7 +120,12 @@ def regenerate(request, answer: Message, *, model_id, level) -> Message:
     conversation = _lock(answer.conversation)
     if answer.role != Message.Role.ASSISTANT:
         raise ValidationError({"detail": ["Only an answer can be regenerated."]})
-    return _queue_answer(request, conversation, answer.parent, model_id, level)
+    chosen = None
+    if answer.parent.mode == Message.Mode.AGENT:
+        from agents import chats
+
+        chosen = chats.chosen_before(request.user, answer)
+    return _queue_answer(request, conversation, answer.parent, model_id, level, chosen)
 
 
 def _lock(conversation) -> Conversation:
@@ -120,7 +135,7 @@ def _lock(conversation) -> Conversation:
     return locked
 
 
-def _queue_answer(request, conversation, question, model_id, level) -> Message:
+def _queue_answer(request, conversation, question, model_id, level, chosen=None) -> Message:
     model = choose_model(model_id, conversation.project)
     if level == "auto":
         level = recommend_level(question.content)
@@ -146,7 +161,12 @@ def _queue_answer(request, conversation, question, model_id, level) -> Message:
             "documents": question.sources is not None,
         },
     )
-    transaction.on_commit(lambda: enqueue(answer.pk))
+    if chosen is not None:
+        from agents import chats
+
+        chats.start(request, answer, chosen)
+    else:
+        transaction.on_commit(lambda: enqueue(answer.pk))
     return answer
 
 
@@ -174,7 +194,13 @@ def move_into(request, conversation, project):
 
 def stop(message: Message):
     """Ask the worker to stop. It keeps what was written so far."""
-    if message.status in Message.ACTIVE:
+    if message.status not in Message.ACTIVE:
+        return
+    if run := getattr(message, "run", None):
+        from agents import engine
+
+        engine.cancel(run)
+    else:
         valkey.client().set(streams.cancel_key(message.pk), "1", ex=streams.ACTIVE_TTL_SECONDS)
 
 

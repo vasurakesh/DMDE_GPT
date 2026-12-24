@@ -100,12 +100,14 @@ def test_overview(admin, model):
         "Qdrant": True,
         "Document processing": False,
         "Studio worker": False,
+        "Agent worker": False,
         "Valkey": True,
         "Chat worker": True,
         "Model gateway": True,
         "Engine": True,
     }
     assert (body["running"], body["queued"]) == (1, 2)
+    assert (body["active_agents"], body["active_workflows"], body["waiting_approvals"]) == (0, 0, 0)
 
 
 def test_register_provider_command(db):

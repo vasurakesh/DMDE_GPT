@@ -1,0 +1,56 @@
+# Uses a sandbox on another machine for the scripts of skills. install.sh --sandbox ADDRESS adds
+# this file. The only way there is a small forwarder that passes connections to that one address.
+services:
+  remote-sandbox:
+    restart: unless-stopped
+    pull_policy: never
+    image: dmdegpt/frontend:${DMDEGPT_VERSION}
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs: [/tmp]
+    logging:
+      driver: json-file
+      options: { max-size: 20m, max-file: "5" }
+    environment:
+      REMOTE_SANDBOX: ${REMOTE_SANDBOX:?Set REMOTE_SANDBOX in .env, such as 192.168.1.60:8443}
+    command:
+      - sh
+      - -c
+      - |
+        cat >/tmp/nginx.conf <<CONF
+        pid /tmp/nginx.pid;
+        error_log /dev/stderr warn;
+        events {}
+        stream {
+          server {
+            listen 8443;
+            proxy_pass $$REMOTE_SANDBOX;
+            proxy_connect_timeout 5s;
+            proxy_timeout 15m;
+          }
+        }
+        CONF
+        exec nginx -c /tmp/nginx.conf -g "daemon off;"
+    networks: [sandbox, lan]
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8443"]
+      interval: 15s
+
+  web: &user
+    environment:
+      DMDEGPT_SANDBOX_URL: https://remote-sandbox:8443
+      DMDEGPT_SANDBOX_CERTIFICATE: /run/secrets/sandbox_certificate
+      DMDEGPT_SANDBOX_TOKEN_FILE: /run/secrets/sandbox_token
+    secrets: [sandbox_certificate, sandbox_token]
+    networks: [sandbox]
+
+  agent-worker: *user
+
+networks:
+  sandbox: { internal: true }
+  lan:
+
+secrets:
+  sandbox_certificate: { file: ./secrets/sandbox_certificate }
+  sandbox_token: { file: ./secrets/sandbox_token }

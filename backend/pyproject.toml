@@ -1,6 +1,6 @@
 [project]
 name = "dmdegpt-backend"
-version = "0.4.0"
+version = "0.5.0"
 description = "DMDEGPT web API and workers"
 requires-python = ">=3.13,<3.14"
 dependencies = [
@@ -16,6 +16,8 @@ dependencies = [
   "uvicorn[standard]>=0.58,<0.59",
   "structlog>=26.1,<27",
   "psutil>=7,<8",
+  "jsonschema>=4.26,<5",
+  "pyyaml>=6.0,<7",
   "packaging",  # Needed by the Valkey transport of Celery, which does not declare it.
 ]
 

@@ -288,5 +288,13 @@ class LibraryOwnerSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = KnowledgeLibrary
-        fields = ["id", "name", "owner", "owner_name", "owner_is_active", "document_count"]
+        fields = [
+            "id",
+            "name",
+            "owner",
+            "owner_name",
+            "owner_is_active",
+            "is_imported",
+            "document_count",
+        ]
         read_only_fields = ["name"]

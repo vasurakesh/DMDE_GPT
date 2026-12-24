@@ -36,6 +36,9 @@ x-backend: &backend
     DMDEGPT_DELETED_DOCUMENT_DAYS: ${DMDEGPT_DELETED_DOCUMENT_DAYS:-30}
     DMDEGPT_DELETED_ARTIFACT_DAYS: ${DMDEGPT_DELETED_ARTIFACT_DAYS:-30}
     DMDEGPT_CONVERTER_TIMEOUT_MINUTES: ${DMDEGPT_CONVERTER_TIMEOUT_MINUTES:-10}
+    DMDEGPT_APPROVAL_DAYS: ${DMDEGPT_APPROVAL_DAYS:-7}
+    DMDEGPT_FINISHED_RUN_DAYS: ${DMDEGPT_FINISHED_RUN_DAYS:-180}
+    DMDEGPT_SANDBOX_TIMEOUT_SECONDS: ${DMDEGPT_SANDBOX_TIMEOUT_SECONDS:-60}
     DMDEGPT_SOURCE_TOKENS: ${DMDEGPT_SOURCE_TOKENS:-24000}
     DMDEGPT_RATE_UPLOAD: ${DMDEGPT_RATE_UPLOAD:-120/min}
     DMDEGPT_RATE_SEARCH: ${DMDEGPT_RATE_SEARCH:-30/min}
@@ -123,6 +126,18 @@ services:
     networks: [data, ai]
     healthcheck:
       test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "studio@dmdegpt"]
+      interval: 60s
+      timeout: 20s
+      start_period: 30s
+
+  # Works on the runs of agents, researches and workflows. A paused run takes no place here.
+  agent-worker:
+    <<: *backend
+    command: ["celery", "-A", "dmdegpt", "worker", "--queues", "agent", "--concurrency", "${DMDEGPT_AGENT_WORKERS:-4}", "--hostname", "agent@dmdegpt", "--loglevel", "INFO"]
+    volumes: ["files:/data/files", "studio-jobs:/data/studio-jobs"]
+    networks: [data, ai]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "dmdegpt", "inspect", "ping", "--destination", "agent@dmdegpt"]
       interval: 60s
       timeout: 20s
       start_period: 30s

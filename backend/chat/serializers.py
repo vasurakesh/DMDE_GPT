@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db.models import prefetch_related_objects
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from accounts.serializers import REASONING_CHOICES
@@ -114,6 +115,8 @@ class MessageSerializer(serializers.ModelSerializer):
         many=True, read_only=True, help_text="What this answer was told from memory."
     )
 
+    run = serializers.SerializerMethodField(help_text="The run of the agent that answers.")
+
     class Meta:
         model = Message
         fields = [
@@ -136,9 +139,15 @@ class MessageSerializer(serializers.ModelSerializer):
             "citations",
             "instructions_version",
             "memories",
+            "run",
             "created_at",
         ]
         read_only_fields = fields
+
+    @extend_schema_field(serializers.UUIDField(allow_null=True))
+    def get_run(self, message):
+        run = getattr(message, "run", None)
+        return str(run.pk) if run else None
 
     @staticmethod
     def context_for(user, messages) -> dict:
@@ -147,7 +156,7 @@ class MessageSerializer(serializers.ModelSerializer):
 
     @classmethod
     def for_user(cls, user, messages: list[Message]):
-        prefetch_related_objects(messages, "citations", "model", "instruction", "memories")
+        prefetch_related_objects(messages, "citations", "model", "instruction", "memories", "run")
         return cls(messages, many=True, context=cls.context_for(user, messages))
 
 
@@ -163,6 +172,12 @@ class AskSerializer(AnswerOptionsSerializer):
         allow_null=True, default=None, help_text="Leave it out for an answer without documents."
     )
     mode = serializers.ChoiceField(choices=Message.Mode.choices, default=Message.Mode.ASK)
+    agent = serializers.UUIDField(
+        allow_null=True, default=None, help_text="For the mode agent. Empty lets the AI choose."
+    )
+    skill = serializers.UUIDField(
+        allow_null=True, default=None, help_text="For the mode agent: the skill to follow."
+    )
 
     def validate(self, data):
         documents = (data["sources"] or {}).get("documents", [])

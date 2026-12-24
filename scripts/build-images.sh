@@ -12,3 +12,5 @@ done
 for part in backend gateway frontend parser inference; do
   docker build --quiet "${options[@]}" --tag "dmdegpt/$part:$version" "$part"
 done
+docker build --quiet "${options[@]}" --target runner --tag "dmdegpt/sandbox:$version" sandbox
+docker build --quiet "${options[@]}" --target executor --tag "dmdegpt/sandbox-executor:$version" sandbox

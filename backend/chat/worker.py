@@ -427,7 +427,8 @@ def _claim(message_id) -> dict | None:
 
 def _long_active_messages() -> list[str]:
     before = timezone.now() - LOST_AFTER
-    rows = Message.objects.filter(status__in=Message.ACTIVE, created_at__lt=before)
+    # An agent's answer is not in this queue, and may wait for days for its person.
+    rows = Message.objects.filter(status__in=Message.ACTIVE, created_at__lt=before, run=None)
     return [str(pk) for pk in rows.values_list("pk", flat=True)]
 
 

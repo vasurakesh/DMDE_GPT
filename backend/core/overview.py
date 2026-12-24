@@ -24,6 +24,7 @@ def check_dependencies() -> dict[str, bool]:
 
 def build_overview() -> dict:
     from accounts.models import User, UserSession
+    from agents.models import Approval, Run
     from models_registry.models import ModelUsage
     from models_registry.status import read_status
 
@@ -34,6 +35,10 @@ def build_overview() -> dict:
         requests=Count("id"),
         tokens=Coalesce(Sum("tokens_in"), 0) + Coalesce(Sum("tokens_out"), 0),
         failed=Count("id", filter=Q(outcome=ModelUsage.Outcome.FAILED)),
+    )
+    runs = Run.objects.filter(status__in=["queued", "running", "waiting"], parent=None).aggregate(
+        agents=Count("id", filter=~Q(kind="workflow")),
+        workflows=Count("id", filter=Q(kind="workflow")),
     )
     return {
         "version": settings.VERSION,
@@ -47,6 +52,9 @@ def build_overview() -> dict:
         "failed_24h": totals["failed"],
         "running": sum(m["running"] for m in status["models"]),
         "queued": sum(m["queued"] for m in status["models"]),
+        "active_agents": runs["agents"],
+        "active_workflows": runs["workflows"],
+        "waiting_approvals": Approval.objects.filter(decision="pending").count(),
         "services": _services(status),
         "models": _model_rows(day_ago),
         "daily": list(
@@ -86,12 +94,24 @@ def _services(status: dict) -> list[dict]:
         {"name": p["name"], "healthy": p["healthy"], "detail": p["error"]}
         for p in status["providers"]
     ]
+    from agents import sandbox
+
+    if sandbox.is_set_up():
+        try:
+            row = {"healthy": True, "detail": sandbox.health()["runtime"]}
+        except sandbox.SandboxUnavailable as error:
+            row = {"healthy": False, "detail": str(error)}
+        rows.append({"name": "Sandbox"} | row)
     return rows
 
 
 def _worker_rows() -> list[dict]:
     # The main process of a worker answers, even when all of its tasks are long ones.
-    workers = {"ingest@dmdegpt": "Document processing", "studio@dmdegpt": "Studio worker"}
+    workers = {
+        "ingest@dmdegpt": "Document processing",
+        "studio@dmdegpt": "Studio worker",
+        "agent@dmdegpt": "Agent worker",
+    }
     try:
         found = current_app.control.inspect(list(workers), timeout=1, limit=len(workers)).ping()
     except Exception:

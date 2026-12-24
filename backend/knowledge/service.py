@@ -237,3 +237,11 @@ def set_owner(request, library, owner):
         detail={"from": previous.username, "to": owner.username},
     )
     transaction.on_commit(lambda: tasks.sync_library.delay(str(library.pk)))
+
+
+@transaction.atomic
+def set_imported(request, library, is_imported: bool):
+    library.is_imported = is_imported
+    library.save(update_fields=["is_imported", "updated_at"])
+    detail = {"name": library.name, "is_imported": is_imported}
+    record("libraries.set_imported", request=request, target=library, detail=detail)

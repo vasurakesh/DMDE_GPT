@@ -3,11 +3,15 @@
 import io
 import re
 import uuid
+from datetime import timedelta
 
 import pytest
 from django.urls import URLPattern, get_resolver
+from django.utils import timezone
 
 from accounts.models import User, UserGroup
+from agents import tasks as run_tasks
+from agents.models import Agent, Approval, Run, Step, Workflow
 from artifacts import service as artifact_service
 from artifacts import store
 from artifacts import tasks as artifact_tasks
@@ -24,6 +28,10 @@ from knowledge.models import (
 from memory.models import Memory, Note
 from models_registry.models import ModelProvider, RegisteredModel
 from projects.models import Project
+from skills import package as packages
+from skills import store as skill_store
+from skills.models import Skill, SkillVersion
+from skills.package import Package
 
 ALL = {
     "super_admin",
@@ -171,6 +179,52 @@ ENDPOINTS = {
     ("POST", "learning/decks/{deck}/reviews"): ALL,
     ("GET", "learning/quizzes/{quiz}/attempts"): ALL,
     ("POST", "learning/quizzes/{quiz}/attempts"): ALL,
+    ("GET", "skills"): CHATTERS,
+    ("POST", "skills"): CHATTERS,
+    ("POST", "skills/import"): CHATTERS,
+    ("POST", "skills/suggest"): CHATTERS,
+    ("GET", "skills/{skill}"): CHATTERS,
+    ("PUT", "skills/{skill}"): CHATTERS,
+    ("DELETE", "skills/{skill}"): CHATTERS,
+    ("POST", "skills/{skill}/submit"): CHATTERS,
+    ("GET", "skills/{skill}/access"): CHATTERS,
+    ("PUT", "skills/{skill}/access"): CHATTERS,
+    ("PUT", "skills/{skill}/projects/{project}"): CHATTERS,
+    ("DELETE", "skills/{skill}/projects/{project}"): CHATTERS,
+    ("GET", "skills/{skill}/export"): CHATTERS,
+    ("GET", "skills/{skill}/file"): CHATTERS,
+    ("GET", "admin/skills"): ADMINS,
+    ("GET", "admin/skills/pending"): ADMINS,
+    ("GET", "admin/skills/executions"): ADMINS,
+    ("PATCH", "admin/skills/{skill}"): ADMINS,
+    ("POST", "admin/skill-versions/{skill_version}/review"): ADMINS,
+    ("GET", "admin/skill-versions/{skill_version}/file"): ADMINS,
+    ("GET", "agents"): CHATTERS,
+    ("GET", "agents/tools"): ALL,
+    ("GET", "admin/agents"): ADMINS,
+    ("POST", "admin/agents"): ADMINS,
+    ("GET", "admin/agents/{agent}"): ADMINS,
+    ("PATCH", "admin/agents/{agent}"): ADMINS,
+    ("DELETE", "admin/agents/{agent}"): ADMINS,
+    ("GET", "admin/sandbox"): ADMINS,
+    ("GET", "runs"): CHATTERS,
+    ("GET", "runs/{run}"): CHATTERS,
+    ("DELETE", "runs/{run}"): CHATTERS,
+    ("POST", "runs/{run}/cancel"): CHATTERS,
+    ("POST", "runs/{run}/retry"): CHATTERS,
+    ("POST", "runs/{run}/plan"): CHATTERS,
+    ("POST", "runs/{run}/notebook"): CHATTERS,
+    ("GET", "approvals"): CHATTERS,
+    ("POST", "approvals/{approval}/decide"): CHATTERS,
+    ("POST", "research"): CHATTERS,
+    ("GET", "analyses"): CHATTERS,
+    ("POST", "analyses"): CHATTERS,
+    ("GET", "workflows"): CHATTERS,
+    ("POST", "workflows"): CHATTERS,
+    ("GET", "workflows/{workflow}"): CHATTERS,
+    ("PUT", "workflows/{workflow}"): CHATTERS,
+    ("DELETE", "workflows/{workflow}"): CHATTERS,
+    ("POST", "workflows/{workflow}/runs"): CHATTERS,
     ("GET", "admin/audit"): {"super_admin", "admin"},
     ("GET", "admin/overview"): VIEWERS,
 }
@@ -194,6 +248,13 @@ _NAMES = {
     "studio/jobs/": "{job}",
     "learning/decks/": "{deck}",
     "learning/quizzes/": "{quiz}",
+    "skills/": "{skill}",
+    "admin/skills/": "{skill}",
+    "admin/skill-versions/": "{skill_version}",
+    "admin/agents/": "{agent}",
+    "runs/": "{run}",
+    "approvals/": "{approval}",
+    "workflows/": "{workflow}",
 }
 
 
@@ -206,6 +267,7 @@ def _routes(patterns, prefix=""):
                     route = route.replace("<uuid:pk>", name)
             route = route.replace("<int:number>", "1").replace("<uuid:library>", "{library}")
             route = route.replace("<uuid:comment>", "{comment}").replace("<uuid:file>", "{file}")
+            route = route.replace("<uuid:project>", "{project}")
             yield route.removeprefix("api/"), pattern.callback.cls
         else:
             yield from _routes(pattern.url_patterns, route)
@@ -269,6 +331,34 @@ def _artifacts_of(user) -> dict:
     return pks | {"file": file.pk, "job": job.pk, "comment": comment.pk}
 
 
+def _agents_of(user) -> dict:
+    agent = Agent.objects.create(code=f"for-{user}", name="Mine", description="Mine")
+    skill = Skill.objects.create(name="mine", owner=user)
+    files = [{"path": "a.md", "size": 1, "kind": "text"}]
+    about = {"number": 1, "origin": "imported", "status": "pending", "files": files}
+    package = Package("mine", "Mine", "Mine", files={"a.md": b"a"})
+    data = packages.write(package)
+    version = SkillVersion.objects.create(
+        skill=skill, instructions="Mine", sha256=packages.fingerprint(data), **about
+    )
+    skill_store.write(version, data)
+    run = Run.objects.create(user=user, kind="agent", title="Mine", goal="Mine", agent=agent)
+    step = Step.objects.create(run=run, number=1, tool="delete_artifact", status="asking")
+    approval = Approval.objects.create(
+        step=step, question="Mine?", digest="x", expires_at=timezone.now() + timedelta(days=1)
+    )
+    start = {"id": "start", "type": "input", "data": {"fields": []}}
+    graph = {"nodes": [start], "edges": []}
+    return {
+        "agent": agent.pk,
+        "skill": skill.pk,
+        "skill_version": version.pk,
+        "run": run.pk,
+        "approval": approval.pk,
+        "workflow": Workflow.objects.create(name="Mine", owner=user, graph=graph).pk,
+    }
+
+
 @pytest.fixture
 def paths(make_user, model, file_store, monkeypatch):
     monkeypatch.setattr(search_queue, "ask", lambda *args, **kwargs: [])
@@ -276,6 +366,7 @@ def paths(make_user, model, file_store, monkeypatch):
     for task in (tasks.process, tasks.sync_document, tasks.sync_library, tasks.sync_project):
         monkeypatch.setattr(task, "delay", lambda *args: None)
     monkeypatch.setattr(artifact_tasks.run, "delay", lambda *args: None)
+    monkeypatch.setattr(run_tasks.work, "delay", lambda *args: None)
     owned = {}
 
     def build(path, user):
@@ -304,6 +395,7 @@ def paths(make_user, model, file_store, monkeypatch):
             group=UserGroup.objects.create(name=f"Group of {user}").pk,
             **documents,
             **_artifacts_of(user),
+            **_agents_of(user),
         )
         return "/api/" + path.format(**owned)
 
@@ -328,7 +420,8 @@ def test_roles(method, path, paths, make_user, client_for):
 
 
 _PRIVATE = (
-    "{(chat|message|library|document|version|chunk|project|memory|note|artifact|deck|quiz|job)}"
+    "{(chat|message|library|document|version|chunk|project|memory|note|artifact|deck|quiz|job"
+    "|skill|run|approval|workflow)}"
 )
 
 

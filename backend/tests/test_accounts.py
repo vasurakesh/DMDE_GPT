@@ -24,6 +24,7 @@ def test_sign_in_and_out(make_user):
     client, reply = sign_in("ANA")
     assert reply.status_code == 200
     assert reply.json()["permissions"] == [
+        "agents.use",
         "artifacts.read",
         "artifacts.use",
         "chat.read",
@@ -32,6 +33,8 @@ def test_sign_in_and_out(make_user):
         "knowledge.use",
         "projects.read",
         "projects.use",
+        "skills.create",
+        "skills.use",
     ]
     assert client.get("/api/auth/session").json()["user"]["username"] == "ana"
     assert client.post("/api/auth/logout").status_code == 204

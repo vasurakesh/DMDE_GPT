@@ -67,6 +67,27 @@ jobs:
             --env RUFF_NO_CACHE=true parser \
             sh -c "ruff check . && ruff format --check . && python -m pytest -q -p no:cacheprovider"
 
+  sandbox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx install uv==0.11.32
+      - name: Check the code
+        working-directory: sandbox
+        run: uv sync --frozen && uv run ruff check . && uv run ruff format --check .
+      - name: Make the bundle, and install the sandbox from it
+        run: |
+          version=$(cat deploy/VERSION)
+          docker build --quiet --target runner --tag "dmdegpt/sandbox:$version" sandbox
+          docker build --quiet --target executor --tag "dmdegpt/sandbox-executor:$version" sandbox
+          scripts/build-sandbox-bundle.sh "$RUNNER_TEMP"
+          tar -xf "$RUNNER_TEMP/dmdegpt-sandbox-$version.tar" -C "$RUNNER_TEMP"
+          sudo "$RUNNER_TEMP/dmdegpt-sandbox-$version/install.sh" --address 127.0.0.1
+      - name: Try to escape from it, and to use everything up
+        working-directory: sandbox
+        run: SANDBOX_IMAGE="dmdegpt/sandbox-executor:$(cat ../deploy/VERSION)" uv run pytest
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -88,7 +109,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: shellcheck -S warning -x -P deploy deploy/*.sh deploy/postgres/*.sh scripts/*.sh
+      - run: shellcheck -S warning -x -P deploy deploy/*.sh deploy/postgres/*.sh scripts/*.sh sandbox/deploy/*.sh
       - run: scripts/build-images.sh
       - name: Install, and check that nothing can reach the internet
         run: |

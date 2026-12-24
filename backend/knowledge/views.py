@@ -569,14 +569,17 @@ class LibraryOwnersView(generics.ListAPIView):
 
 
 class LibraryOwnerView(APIView):
-    """Give a library to someone else, for example when its owner has left."""
+    """Give a library to someone else, or approve it as material from outside."""
 
     required_permissions = {"PATCH": _ADMIN}
 
     @extend_schema(request=LibraryOwnerSerializer, responses=LibraryOwnerSerializer)
     def patch(self, request, pk):
         library = get_object_or_404(KnowledgeLibrary, pk=pk, deleted_at=None)
-        form = LibraryOwnerSerializer(library, data=request.data)
+        form = LibraryOwnerSerializer(library, data=request.data, partial=True)
         form.is_valid(raise_exception=True)
-        service.set_owner(request, library, form.validated_data["owner"])
+        if owner := form.validated_data.get("owner"):
+            service.set_owner(request, library, owner)
+        if "is_imported" in form.validated_data:
+            service.set_imported(request, library, form.validated_data["is_imported"])
         return Response(LibraryOwnerSerializer(library).data)

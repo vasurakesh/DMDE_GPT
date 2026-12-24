@@ -9,7 +9,6 @@ from core.tokens import estimate_tokens
 from knowledge import grounding, inference, retrieval
 from knowledge.inference import InferenceError
 from knowledge.vectors import VectorStoreError
-from models_registry.models import RegisteredModel
 
 from . import context
 from .models import Citation, Message
@@ -102,17 +101,7 @@ def _find(question, user, model, sources, budget, comparing):
 
 def check(prepared: Prepared, answer: str, user):
     """The answer with corrected numbers, and the passage behind each of them."""
-    model = inference.default_model(RegisteredModel.Role.RERANKING)
-    rerank = None
-    if model is not None:
-
-        def rerank(sentence, texts):
-            try:
-                return inference.rerank(model, sentence, texts, user_id=user.pk)
-            except InferenceError:
-                return [0.0] * len(texts)
-
-    return grounding.check_citations(answer, prepared.passages, rerank)
+    return grounding.check_citations(answer, prepared.passages, inference.reranker(user))
 
 
 def store(job, output) -> dict:
@@ -126,11 +115,22 @@ def store(job, output) -> dict:
     text, drafts = output.checked or grounding.check_citations(
         output.joined()["content"], found.passages, None
     )
+    state = save_citations(job["id"], text, drafts)
+    return {
+        "content": text,
+        "grounding": state,
+        "sources_partial": found.is_partial,
+        "context_trimmed": found.is_trimmed,
+    }
+
+
+def save_citations(message_id, text: str, drafts) -> Message.Grounding:
+    """Store what the numbers in an answer point to. Gives how well the answer is supported."""
     with transaction.atomic():
-        Citation.objects.filter(message=job["id"]).delete()
+        Citation.objects.filter(message=message_id).delete()
         Citation.objects.bulk_create(
             Citation(
-                message_id=job["id"],
+                message_id=message_id,
                 number=draft.number,
                 chunk=draft.part,
                 document=draft.passage.document,
@@ -144,16 +144,9 @@ def store(job, output) -> dict:
             for draft in drafts
         )
     if grounding.NOT_FOUND.rstrip(".") in text and not drafts:
-        state = Message.Grounding.NOT_FOUND
-    elif not drafts:
-        state = Message.Grounding.UNCITED
-    elif any(draft.is_weak for draft in drafts):
-        state = Message.Grounding.WEAK
-    else:
-        state = Message.Grounding.CITED
-    return {
-        "content": text,
-        "grounding": state,
-        "sources_partial": found.is_partial,
-        "context_trimmed": found.is_trimmed,
-    }
+        return Message.Grounding.NOT_FOUND
+    if not drafts:
+        return Message.Grounding.UNCITED
+    if any(draft.is_weak for draft in drafts):
+        return Message.Grounding.WEAK
+    return Message.Grounding.CITED
