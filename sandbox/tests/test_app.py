@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dmdesandbox import app as door
-from dmdesandbox.runner import Done, Runner, RunnerError
+from dmdesandbox.runner import Done, Limits, Runner, RunnerError
 
 TOKEN = "a" * 64
 HEAD = {"Authorization": f"Bearer {TOKEN}"}
@@ -98,3 +98,27 @@ def test_every_wall_is_in_the_command():
         assert wall in command
     assert "--volume" not in command
     assert "--privileged" not in command
+
+
+FAKE_DOCKER = """#!/usr/bin/env python3
+import os, pathlib, sys, time
+here = pathlib.Path(__file__).parent
+if sys.argv[1] == "run":
+    while not (here / "removed").exists():
+        os.write(1, b"x" * 65536)
+    (here / "ended").touch()
+else:
+    (here / "removed").touch()
+    while not (here / "ended").exists():
+        time.sleep(0.01)
+"""
+
+
+def test_the_output_is_read_while_the_container_is_removed(tmp_path):
+    """Docker waits with the removal until its output was read. Both must not wait."""
+    docker = tmp_path / "docker"
+    docker.write_text(FAKE_DOCKER)
+    docker.chmod(0o755)
+    done = Runner("image", "runsc", Limits(output_kb=1), docker=str(docker)).run({})
+    assert (done.output, done.stopped) == ("x" * 1024, "It wrote more than 1 KB.")
+    assert done.duration_ms < 30_000

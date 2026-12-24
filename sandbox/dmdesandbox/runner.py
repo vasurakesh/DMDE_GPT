@@ -72,12 +72,14 @@ class Runner:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
         )
-        stopped = []
+        stopped, removals = [], []
 
         def stop(reason: str):
+            # On its own thread: Docker cannot remove a container whose output nobody reads.
             if not stopped:
                 stopped.append(reason)
-                self.remove(name)
+                removals.append(threading.Thread(target=self.remove, args=[name], daemon=True))
+                removals[0].start()
 
         seconds = self.limits.seconds
         timer = threading.Timer(seconds, stop, [f"It ran for longer than {seconds} seconds."])
@@ -96,6 +98,8 @@ class Runner:
             code = process.wait(timeout=30)
         finally:
             timer.cancel()
+            for removal in removals:
+                removal.join()
             self.remove(name)
             if process.poll() is None:
                 process.kill()
@@ -110,7 +114,11 @@ class Runner:
         return Done(code, text, duration, stopped[0] if stopped else "")
 
     def remove(self, name: str):
-        self._docker("rm", "--force", name)
+        try:
+            self._docker("rm", "--force", name)
+        except subprocess.TimeoutExpired:
+            # There is a second try at the end of the run, and one when the runner starts.
+            log.error("container_not_removed", container=name)
 
     def clean_up(self):
         """Containers that a runner left behind when it was stopped."""
