@@ -18,7 +18,7 @@ You need two machines: one with internet access to prepare the bundle, and the s
 You need Docker and a copy of this repository.
 
 ```sh
-scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.4.0.tar
+scripts/build-bundle.sh                 # makes bundle/dmdegpt-0.5.0.tar
 scripts/download-search-models.sh       # two small models for searching in documents, 1.3 GB
 scripts/download-host-packages.sh       # only if the server does not have Docker yet
 ```
@@ -41,9 +41,9 @@ step has not been tested by us yet, because our test machine has no GPU.
 ## 3. Install DMDEGPT
 
 ```sh
-sha256sum --check dmdegpt-0.4.0.tar.sha256
-sudo tar -xf dmdegpt-0.4.0.tar -C /opt
-cd /opt/dmdegpt-0.4.0
+sha256sum --check dmdegpt-0.5.0.tar.sha256
+sudo tar -xf dmdegpt-0.5.0.tar -C /opt
+cd /opt/dmdegpt-0.5.0
 sudo ./install.sh --hostname dmdegpt.example.lan --admin yourname
 ```
 
@@ -108,6 +108,43 @@ sudo ./verify-offline.sh
 Every container tries to open connections to public addresses, and the script fails if one
 succeeds. Run it while the server still has a connection, if it ever has one: that is when the
 result means most.
+
+## A sandbox for the scripts of skills
+
+Optional. Some skills bring small Python or shell scripts. They run only on a machine of their own, so
+that a script that breaks out of its container finds nothing there. Without it such scripts are
+refused, and everything else works.
+
+You need a second machine, for example a small virtual machine: 64-bit x86, 2 processor cores, 4 GB of
+memory, 10 GB of disk, Docker as above, and nothing else on it.
+
+1. On the connected machine, after `scripts/build-bundle.sh`, run `scripts/build-sandbox-bundle.sh`. It
+   needs `dpkg-deb`. Copy `bundle/dmdegpt-sandbox-0.5.0.tar` to the sandbox machine.
+2. On the sandbox machine, with its own address:
+
+   ```sh
+   sudo tar -xf dmdegpt-sandbox-0.5.0.tar -C /opt
+   sudo /opt/dmdegpt-sandbox-0.5.0/install.sh --address 192.168.1.60
+   ```
+
+   This installs gVisor from the bundle, which stands between the scripts and the kernel, and makes a
+   certificate and a password.
+3. Copy the two files `sandbox_token` and `sandbox_certificate` from its directory `access` to the
+   directory `secrets` of DMDEGPT, and run there:
+
+   ```sh
+   sudo ./install.sh --sandbox 192.168.1.60
+   ```
+
+   The installer runs a test script. Administration, Agents shows the state of the sandbox.
+4. In the firewall of the sandbox machine, accept port 8443 from the DMDEGPT server only, and forbid
+   the machine to open connections to your network.
+
+Every script gets a new container without a network, rights or write access outside of its memory, for
+at most 60 seconds, 512 MB of memory and 64 processes. `.env` on the sandbox machine changes these
+limits. If you raise the time, raise `DMDEGPT_SANDBOX_TIMEOUT_SECONDS` in the `.env` of DMDEGPT too.
+
+Install new sandbox bundles soon: they bring the security fixes of gVisor.
 
 ## Malware scanning
 

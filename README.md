@@ -3,7 +3,7 @@
 A private AI workspace that runs entirely on your own servers. After installation it needs no
 internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
-## What works now (phases 1 to 4, version 0.4.0)
+## What works now (phases 1 to 5, version 0.5.0)
 
 - **Chat** with local models: streaming answers, stop, regenerate, edit, branches, temporary
   chats, search, pinning, Markdown export, code, tables and mathematics.
@@ -32,6 +32,18 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
     page around them, to the API or to the network.
 - **Learning** from documents or a topic: flashcards that come back when it is time to repeat them,
   quizzes with explanations, study guides, progress, and a tutor in the chat.
+- **Agents** that search, calculate, write and work in steps, alone or several at once. Every step is
+  shown and logged. Before an agent changes or deletes something, or adds something that others see,
+  it asks, and it waits for the answer as long as it takes, also over a restart.
+- **Skills** in the open SKILL.md format: write them, install them from a ZIP file, share them, and
+  call them with `/name`. An imported skill runs only after a review, and only with the tools that it
+  declares. Twelve examples are included.
+- **Scripts of skills** in a sandbox on a machine of its own, without network, in a new gVisor
+  container each time. Without that machine, scripts are refused and everything else works.
+- **Workflows** drawn from steps: agents, conditions, questions to the person, results.
+- **Research Studio**: a question becomes a plan, several agents answer its parts, and a report cites
+  every statement, with confidence, contradictions and gaps. Eleven analyses that read documents
+  completely, such as timelines, requirement checks and contradictions.
 - **Accounts** with seven roles, lockout, login history and sign-out of other browsers.
 - **Audit log** that the application cannot change, with a check that finds tampering.
 - **Models** served by Ollama or vLLM, chosen and configured in the browser.
@@ -40,7 +52,7 @@ internet connection: no cloud AI, no outside fonts or scripts, no telemetry.
 
 ## Not built yet
 
-Deep research, agents, the code workspace, shared chats, editing one artifact together, images, plugins, LDAP
+The code workspace, agents for coding, audio and automation, runs on a schedule, shared chats, editing one artifact together, images, plugins, LDAP
 sign-in, and monitoring with Prometheus and Grafana. The application shows no buttons for them.
 
 ## Documentation
@@ -57,6 +69,7 @@ sign-in, and monitoring with Prometheus and Grafana. The application shows no bu
 | nginx | HTTPS and the web pages; the only open ports | edge, app |
 | web | API and answer streams (Django) | app, data |
 | chat-worker | Runs answers, watches the gateway | data, ai |
+| agent-worker | Works on runs of agents, research and workflows | data, ai |
 | ingest-worker | Prepares documents for the search | data, ai |
 | parser | Reads files; it has no network at all | none |
 | studio-worker | The AI in the editors, and jobs for the converter | data, ai |

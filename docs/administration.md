@@ -1,6 +1,6 @@
 # Administration
 
-Run commands in the installation directory, such as `/opt/dmdegpt-0.4.0`.
+Run commands in the installation directory, such as `/opt/dmdegpt-0.5.0`.
 
 ## Accounts and roles
 
@@ -107,6 +107,44 @@ slides, diagrams or apps, and the application then says that the answer was not 
 Apps cannot load anything or send what people type into them. They can still show wrong results,
 because an AI model wrote them, so check an app before others rely on it.
 
+## Agents, skills and workflows
+
+An agent works with the rights of the person who asks, read again before every step. Only users with
+the right "Use agents" can start one. Read-only users cannot.
+
+| What an agent wants to do | What happens |
+|---|---|
+| Search, read, calculate, run a script in the sandbox | It does it, and the step is logged |
+| Add an artifact or a note that only the person sees | It does it |
+| Add something to a project, where others see it | It asks first |
+| Change or delete something that exists | It always asks first |
+
+An approval counts once, for exactly what was shown. If the document changed in the meantime, nothing
+happens. A question without an answer counts as a no after `DMDEGPT_APPROVAL_DAYS`. Agents cannot
+send messages, publish, or reach other systems: there is no tool for it.
+
+**Administration, Agents** changes the instructions and tools of agents, turns them off, and adds new
+ones. It also shows whether the sandbox works. An agent that you changed is left alone by updates.
+
+**Administration, Skills** lists what waits for a review. Before you approve a skill:
+
+1. Read the instructions. They tell the model what to do, so look for orders that the description
+   does not mention.
+2. Open every script. It cannot reach the network or your data, but its output goes into the answer.
+3. Look at "What it may use". A skill that summarizes texts does not need to delete anything.
+4. Read the findings of the automatic check. It finds common signs of trouble, not every trick.
+
+The approval belongs to exactly this package. A changed file or a new version needs a new review. You can
+turn a skill off at any time, which also stops runs that are paused in it. Authors can use a skill
+that they wrote in the browser before a review, but only if it has no files.
+
+**Research on imported material.** Tick "Imported material" for a library under Administration,
+Knowledge, when it holds approved documents from outside. Research on "Documents of the organization"
+leaves these out, and research on imported material uses only them.
+
+The quality depends on the chat model. A very small model often chooses wrong tools or stops too
+early. The rules above hold for every model, because the server enforces them and not the model.
+
 ## Settings
 
 Edit `.env`, then run `sudo ./install.sh`. The file explains each setting.
@@ -123,7 +161,7 @@ machine. The search index is included, so nothing has to be indexed again. Model
 included. For a nightly backup, add this to root's crontab:
 
 ```
-0 2 * * * /opt/dmdegpt-0.4.0/backup.sh /mnt/backup-disk
+0 2 * * * /opt/dmdegpt-0.5.0/backup.sh /mnt/backup-disk
 ```
 
 ## Upgrading
@@ -135,8 +173,8 @@ included. For a nightly backup, add this to root's crontab:
    one, and start the installer there, without `--hostname` and `--admin`:
 
 ```sh
-OLD=/opt/dmdegpt-0.3.0
-NEW=/opt/dmdegpt-0.4.0
+OLD=/opt/dmdegpt-0.4.0
+NEW=/opt/dmdegpt-0.5.0
 sudo "$OLD/backup.sh"
 sudo cp -a "$OLD/.env" "$OLD/secrets" "$OLD/certs" "$OLD/models" "$NEW/"
 sudo "$NEW/install.sh"
@@ -145,6 +183,9 @@ sudo "$NEW/install.sh"
 The data stays in Docker volumes and is migrated. The database keeps the passwords that it was made
 with, so the new version needs the old `secrets/`. Without them the installer stops before it changes
 anything.
+
+Upgrade the sandbox machine too, if you have one: unpack its new bundle there, copy `.env`, `secrets` and
+`access` from its old directory, and run its `install.sh` with the same address.
 
 If the old directory is lost, take the settings and keys from a backup:
 `sudo tar -xzf BACKUP.tar.gz -C "$NEW" ./.env ./secrets ./certs`. To start again with an empty
